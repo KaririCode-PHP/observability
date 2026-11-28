@@ -1,20 +1,24 @@
 # QD-V433-COMPLIANCE: kariricode/observability 4.0.0
 
-- **Status: PENDING**
+- **Status: PASS** (automated gates; G2 and §30 not met, §9)
 - **Date:** 2026-11-27
 - **Component:** kariricode/observability 4.0.0; kariricode/contract ^2.11 (2.12.1 locked, 2.11.0 lowest); kariricode/exception 2.0.2
 - **Standards:** KaririCode Spec V4.3.3 §29 (gates) and §32 (supply chain); ARFA 1.3 level 1; OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 
-Every automated gate of §29.1 passes on a local run. The status stays
-PENDING until the first CI run on GitHub passes; it then turns PASS, and
-FAIL if a gate fails. PASS covers the automated gates (G1, G4, G5, G6).
-G2 is not met (§4) and G3 needs a second reviewer (§9), so production
-readiness (§29.3) is not claimed. No score is assigned (E-006).
+Every automated gate of §29.1 passes, locally and in CI: run
+[46093925263](https://github.com/KaririCode-PHP/observability/actions/runs/46093925263)
+passed the gates on PHP 8.4 and the suites on PHP 8.5 with the lowest
+dependencies, at `4027407`. The status turns FAIL if a gate fails. PASS
+covers the automated gates (G1, G4, G5, G6). G2 is not met (§4) and G3
+needs a second reviewer (§9), so production readiness (§29.3) is not
+claimed. No score is assigned (E-006).
 
 ## 1. Gates (Spec V4.3.3 §29.1)
 
-Measured locally on 2026-11-27 (§2).
+Measured locally on 2026-11-27 (§2). CI reported the same tests and the
+same MSI: of its 1,786 detected mutants, it classed 65 as syntax errors and
+33 as errors, where the local run counted them as killed.
 
 | Gate | Command | Budget | Measured | Result |
 |---|---|---|---|---|
@@ -122,10 +126,9 @@ objects and method extraction (ADR-016).
 
 | # | Item | Closes when |
 |---|---|---|
-| 1 | First CI run on GitHub | a green run on `main`; the status turns PASS |
-| 2 | G2: docblock elements C2–C5 on the older classes (§4) | every type carries C1–C5 and the conformance suite checks the markers |
-| 3 | §30: 113 calls without named arguments | the calls name their arguments and the conformance suite checks it |
-| 4 | G3: independent review for P0 findings | a second reviewer signs off |
-| 5 | §19: MSI headroom is 3 points; most escaped mutants sit in `ObservabilityServiceProvider`, `DecoratorFactory`, `InstrumentedCallable` and `PrometheusExporter` | tests raise the MSI, or the gate fails first |
-| 6 | G6: ASVS chapters other than V16 (V11 cryptography, V13 configuration) | they are mapped in `docs/security/` |
-| 7 | P5: profiles signal | OpenTelemetry Profiles reaches beta (ADR-019) |
+| 1 | G2: docblock elements C2–C5 on the older classes (§4) | every type carries C1–C5 and the conformance suite checks the markers |
+| 2 | §30: 113 calls without named arguments | the calls name their arguments and the conformance suite checks it |
+| 3 | G3: independent review for P0 findings | a second reviewer signs off |
+| 4 | §19: MSI headroom is 3 points; most escaped mutants sit in `ObservabilityServiceProvider`, `DecoratorFactory`, `InstrumentedCallable` and `PrometheusExporter` | tests raise the MSI, or the gate fails first |
+| 5 | G6: ASVS chapters other than V16 (V11 cryptography, V13 configuration) | they are mapped in `docs/security/` |
+| 6 | P5: profiles signal | OpenTelemetry Profiles reaches beta (ADR-019) |
