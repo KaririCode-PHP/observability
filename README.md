@@ -2,7 +2,7 @@
 
 Traces, metrics and structured logs for PHP 8.4: three pillars behind one facade, with OpenTelemetry-compatible wire formats.
 
-**Dependencies:** `kariricode/contract` and the PSR interfaces only.
+**Dependencies:** `kariricode/contract`, `kariricode/exception` and the PSR interfaces only.
 
 **ARFA 1.3 Level 1 · ASVS 5.0 Level 2 (declared) · Spec V4.3.3 · PHP 8.4 · MIT**
 
@@ -21,9 +21,7 @@ Traces, metrics and structured logs for PHP 8.4: three pillars behind one facade
 composer require kariricode/observability
 ```
 
-**Requirements:** PHP 8.4, `kariricode/contract ^2.11`, PSR-3, PSR-7, PSR-15 and PSR-20.
-
-**Pre-release note:** contract 2.11 is not on Packagist yet (latest: 2.8.6), so installation outside the KaririCode workspace fails until it is published. The test suite runs against the 2.9–2.11 signatures copied from the contract specification.
+**Requirements:** PHP 8.4, `kariricode/contract ^2.11`, `kariricode/exception ^2.0.2`, PSR-3, PSR-7, PSR-15 and PSR-20.
 
 ## 3. Quick Start
 
@@ -570,7 +568,19 @@ echo json_encode([
 - `DatabaseCheck` — `SELECT 1`; tolerates drivers without `ATTR_TIMEOUT`, e.g. pgsql;
 - `CacheCheck` — write → read → delete.
 
-Every exception extends `ObservabilityException` and implements one family of kariricode/contract, so the edge maps it without knowing this package. Messages never repeat the rejected value.
+Every exception extends the kariricode/exception base of one kariricode/contract family, so the edge maps it without knowing this package (ADR-021). `$e->errorCode` is an `ObCode` case, `getCode()` its integer, and the message starts with `[OB_<code>]`. Messages never repeat the rejected value.
+
+```php
+use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Sampling\TraceIdRatioSampler;
+
+try {
+    new TraceIdRatioSampler(1.5);
+} catch (ConfigurationException $e) {
+    $e->errorCode;     // ObCode::InvalidSamplingRatio
+    $e->getMessage();  // "[OB_8203] Sampling ratio must be within [0.0, 1.0]."
+}
+```
 
 | Code | Class (family) | Meaning |
 |---|---|---|
@@ -583,32 +593,34 @@ Every exception extends `ObservabilityException` and implements one family of ka
 | 8230 | `LogHandlerException` (Runtime) | log destination unavailable |
 | 8241 / 8242 | `ServiceResolutionException` (ContainerFailure) | instrumented service missing · container entry of the wrong type |
 
-The codes come from the registry block 8200–8249. Codes 8202, 8211–8213, 8222 and 8240 are retired.
+The codes come from the block 8200–8249 that [CODE-BLOCKS.md](https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md) of kariricode/exception assigns to this package under the prefix OB. Codes 8202, 8211–8213, 8222 and 8240 are retired.
 
 ## 13. Quality, Conformance and License
 
-Measured on 2026-10-01 with PHP 8.4.23:
+Measured on 2026-11-27 with PHP 8.4.28, pcov and KaririCode Devkit 1.2.2 ([QD-V433](docs/quality/QD-V433-COMPLIANCE.md) has the details):
 
-| Gate (Spec V4.3.3 §29) | Result |
+| Gate (Spec V4.3.3 §29.1) | Result |
 |---|---|
-| `composer test` | 463 tests, 8815 assertions — 0 failures, 0 errors; line coverage 84.68 % (1597/1886), methods 79.84 %, classes 69.09 % (pcov) |
-| `composer phpstan` (level max, src + tests) | 0 errors |
+| `composer test` | 468 tests, 8,820 assertions (unit 436, integration 3, conformance 29); line coverage 84.78 % (1610/1899), methods 80.24 %, classes 69.37 % |
+| `composer phpstan` (level max, cognitive ≤ 15; src, tests, tools, benchmarks) | 0 errors |
 | `composer psalm` (level 1, src) | 0 errors, 2 written exemptions |
-| `composer cs-check` (PER-CS 3.0 + PHP 8.4 migration) | 0 of 213 files to fix |
-| `composer complexity` | 0 breaches; the baseline is empty and can only stay that way |
-| `composer security` | secret scan clean; `audit --locked` waits for the lock file |
-| `composer infection` | MSI 83.20 % (2172 mutants: 1793 killed, 4 timed out, 10 errors, 365 escaped) — above the required 80 |
-| Size | src 128 files / 8.626 LOC · tests 64 files / 6.248 LOC |
+| `composer cs-check` (PER-CS 3.0 + PHP 8.4 migration) | 0 of 214 files to fix |
+| `composer complexity` | 553 methods within the budgets; the baseline is empty |
+| `composer mutation` | MSI 83.11 % (2,149 mutants: 1,772 killed, 5 timed out, 9 errors, 363 escaped, 0 not covered) — above the required 80 |
+| `composer security` | no advisories in either lock; secret scan clean; `fail-closed` group green |
+| Size | src 131 files / 8,921 lines · tests 79 files / 7,696 lines |
+
+The suites also pass against the lowest versions the constraints allow (kariricode/contract 2.11.0, psr/log 3.0.0).
 
 **Conformance.** `tests/Conformance/ArfaConformanceTest.php` enforces Spec V4.3.3:
 - **Errata:** E-001 … E-009, E-040, E-044 and E-047.
-- **Rules:** no mutable static state (§12), no duck typing (§31), one contract family per exception, registry codes.
+- **Rules:** no mutable static state (§12), no duck typing (§31), every exception on a kariricode/exception base with one contract family and an `ObCode` case, codes in step with the registry (`CodeBlockRegistryTest`), the toolchain pinned in `devkit.php`.
 - **Properties:** `tests/Unit/Property` checks nine invariants on 200 seeded inputs each — propagation round trips, untrusted-header parsing, sampling monotonicity, redaction idempotence, label escaping, backoff bounds, the span stack and payload signatures.
 - **Structure:** 72-character section markers, one class per file, strict types, no vague names.
 
 Open items and known deviations are listed in [QD-V433](docs/quality/QD-V433-COMPLIANCE.md).
 
-**Micro-benchmarks** (`composer bench`) ran on a static PHP CLI without opcache or JIT. They are host-specific: compare on the same machine only.
+**Micro-benchmarks** (`composer bench`, 2026-10-01) ran on a static PHP CLI without opcache or JIT. They are host-specific: compare on the same machine only.
 
 | Operation                                |     µs/op |
 |------------------------------------------|------------|
@@ -627,17 +639,14 @@ Open items and known deviations are listed in [QD-V433](docs/quality/QD-V433-COM
 Absolute figures on this host move by up to a quarter between runs (the same span measured 5.31 µs in an earlier run), so compare within one run: a sampled span now costs about 5× a counter increment (4.11 / 0.77 here, 5.31 / 1.06 before), against 3.5× before per-context span state (3.58 / 1.02) — the price of per-context span state ([REVIEW-003](docs/quality/REVIEW-003-v433-alignment.md)).
 
 ```bash
-composer test            # PHPUnit
-composer phpstan         # level max
-composer psalm           # level 1
-composer cs-check        # PER-CS 3.0
-composer complexity      # §13 budgets against tools/complexity-baseline.json
-composer infection       # mutation testing, MSI ≥ 80
-composer security        # composer audit --locked + secret scan
+kcode init               # once: the toolchain pinned in devkit.php (ADR-020)
+composer check           # cs-check, phpstan, psalm, complexity, the three suites, mutation
+composer security        # validate, audit of both locks, secret scan, fail-closed group
 composer sbom            # CycloneDX 1.5 from composer.lock
-composer quality         # cs-check, phpstan, psalm, complexity, test, security
 composer bench
 ```
+
+Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
 
 Documentation: [SPEC-001](docs/spec/SPEC-001-observability.md) · [ADRs](docs/README.md) · [ASVS V16 map](docs/security/ASVS-5.0-V16-MAP.md) · [REVIEW-003](docs/quality/REVIEW-003-v433-alignment.md) · [CHANGELOG](CHANGELOG.md)
 

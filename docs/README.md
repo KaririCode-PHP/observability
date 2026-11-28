@@ -15,14 +15,16 @@
 | [ADR-009](adr/ADR-009-span-status-enum.md) | SpanStatus enum and OTel status semantics | Accepted |
 | [ADR-010](adr/ADR-010-export-correctness.md) | Epoch timestamps and exposition formats | Accepted |
 | [ADR-011](adr/ADR-011-span-data-as-properties.md) | Span data as PHP 8.4 properties | Accepted |
-| [ADR-012](adr/ADR-012-contract-2-11-alignment.md) | Alignment with kariricode/contract 2.11 | Accepted |
+| [ADR-012](adr/ADR-012-contract-2-11-alignment.md) | Alignment with kariricode/contract 2.11 | Accepted, amended by ADR-021 |
 | [ADR-013](adr/ADR-013-resilience-and-transport-ports.md) | Resilience and transport ports with built-in fallbacks | Accepted |
 | [ADR-014](adr/ADR-014-psr-interoperability.md) | PSR-3, PSR-7/15, PSR-20 and Random\Randomizer | Accepted |
-| [ADR-015](adr/ADR-015-quality-gates-and-supply-chain.md) | Quality gates and supply chain for Spec V4.3.3 | Accepted |
+| [ADR-015](adr/ADR-015-quality-gates-and-supply-chain.md) | Quality gates and supply chain for Spec V4.3.3 | Accepted, superseded in part by ADR-020 |
 | [ADR-016](adr/ADR-016-parameter-objects-and-typed-snapshot.md) | Parameter objects, typed metric snapshot, property-based tests | Accepted |
 | [ADR-017](adr/ADR-017-telemetry-integrity.md) | Signed queue payloads and mandatory redaction | Accepted |
 | [ADR-018](adr/ADR-018-security-events.md) | Security events in the OWASP Logging Vocabulary | Accepted |
 | [ADR-019](adr/ADR-019-profiles-signal-deferred.md) | Profiles signal waits for OpenTelemetry Profiles to leave alpha | Accepted |
+| [ADR-020](adr/ADR-020-toolchain-through-kcode.md) | Quality gates through KaririCode Devkit, with the root configs | Accepted |
+| [ADR-021](adr/ADR-021-exceptions-and-the-ob-code-block.md) | Exceptions on the kariricode/exception bases, codes in ObCode | Accepted |
 
 ## Specification
 

@@ -2,16 +2,20 @@
 
 All notable changes to `kariricode/observability`. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased] — 4.0.0 (Spec V4.3.3 and contract 2.11 alignment, 2026-10-01)
+## [4.0.0] — 2026-11-27
 
-Release blocker: `kariricode/contract ^2.11` is not published on Packagist yet (latest: 2.8.6). The lock file, `composer audit --locked` and CI wait for it.
+Spec V4.3.3 and kariricode/contract 2.11 alignment (2026-10-01), then the exception model of kariricode/exception 2.0 and the ecosystem toolchain (2026-11-27). First release on Packagist.
 
 ### Breaking
+- **Exception bases** (ADR-021):
+  - the eight exceptions extend the kariricode/exception base of their family; `ObservabilityException` is removed, so catch a family or check `$e->errorCode instanceof ObCode`;
+  - `$e->errorCode` is an `ObCode` case (`getCode()` keeps the integer), and messages start with `[OB_<code>]`;
+  - the SPL parent follows the family: `\InvalidArgumentException` (Configuration), `\DomainException` (Validation), `\LogicException` (ContainerFailure), `\RuntimeException` (Runtime).
 - **Context.** Trace context lives in `KaririCode\Contract\Context\ContextStorage` (ADR-012):
   - `Contract\ContextStorage`, `StaticContextStorage`, `ContextPropagation` and the baggage API are removed;
   - `FiberContextStorage` now implements the contract (`store`, `find`, `clear`).
 - **Tracer.** `Tracer::startSpan()` and `Observability::startSpan()` accept `Span|SpanContext|null $parent`.
-- **Exceptions.** `ObservabilityException` is abstract. Factories moved to final family classes:
+- **Exceptions.** Factories moved to final family classes (on the kariricode/exception bases since ADR-021, above):
   - `InvalidTraceContextException`, `InvalidMetricException`, `ConfigurationException`;
   - `ExportException`, `LogHandlerException`, `ContextSlotException`, `ServiceResolutionException`.
 - **Codes:**
@@ -41,6 +45,8 @@ Release blocker: `kariricode/contract ^2.11` is not published on Packagist yet (
   - `logging.redaction = false` is rejected in production (8215).
 
 ### Added
+- **`Exception\ObCode`**: the eighteen codes of block 8200–8249, prefix OB, checked against CODE-BLOCKS.md of kariricode/exception (ADR-021).
+- **`CONTRIBUTING.md`** and **`SECURITY.md`**.
 - **Security events** (ADR-018):
   - `Security\SecurityEvent` (OWASP Logging Vocabulary) and `Security\SecurityEventRecorder`;
   - the provider binds a recorder on a `security` channel that is never rate limited;
@@ -74,6 +80,13 @@ Release blocker: `kariricode/contract ^2.11` is not published on Packagist yet (
 - **Conformance checks:** no static state, no duck typing, one family per exception, registry codes, G4 keys, root configs, committed lock.
 
 ### Changed
+- **Toolchain** (ADR-020): KaririCode Devkit installs PHPUnit 11.5.56, PHPStan 2.3.7 with the cognitive-complexity rule, Psalm 6.19.1, PHP-CS-Fixer 3.95.27 and Infection 0.35.5 from `devkit.php`; `require-dev` keeps only `nyholm/psr7 ^1.8.2` and `psr/http-factory ^1.1`.
+  - the ecosystem's `tools/complexity.php`, `tools/sbom.php` and secret scan (with a self-test) replace the package's own;
+  - `composer infection` → `composer mutation`, `composer quality` → `composer check`; `infection.json.dist` → `infection.json5`;
+  - `composer.lock` is committed, resolved from Packagist; `composer security` audits it and the toolchain's lock, and runs the new `fail-closed` test group;
+  - CI runs the gates on PHP 8.4 and the suites on PHP 8.5 with the lowest dependencies; kcode is pinned by version and SHA-256.
+- **Dependencies:** `kariricode/exception ^2.0.2` is required.
+- **Metadata:** `extra.kariricode.error-code-range` is `OB 8200–8249`; `branch-alias` `dev-main` → `4.x-dev`.
 - **Dev dependencies:** `infection/infection` constraint `^0.35`; `^0.29` excluded the version the gate was measured with.
 - **Dependencies:** `kariricode/contract ^2.11`, `psr/clock`, `psr/http-message`, `psr/http-server-middleware` and `psr/log` are required.
 - **Metadata:** `extra.kariricode` declares ARFA 1.3 L1, ASVS 5.0 L2 and spec 4.3.3.

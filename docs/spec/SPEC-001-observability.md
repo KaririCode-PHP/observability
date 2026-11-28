@@ -44,6 +44,8 @@ The facade never throws into application code: every pillar call is wrapped. Req
 | `Resilience\RateLimiter`, `RateLimitDecision`, `RetryPolicy` | 2.10 | `RateLimitedLogger`, batch exporters, `ExponentialBackoffPolicy` |
 | `Processor\Processor` | 2.8 | processor-pipeline decorators |
 
+From kariricode/exception 2.0: the family bases `ValidationException`, `ConfigurationException`, `RuntimeException` and `ContainerException`, which every exception extends, and `ErrorCode` with `CodeBlock`, which `ObCode` implements (§13, ADR-021).
+
 ### 3.2 From PHP-FIG
 
 | Type | Used by |
@@ -251,6 +253,8 @@ A throwing check, or a callable that returns anything other than a `HealthResult
 
 ## 13. Error codes (registry block 8200–8249)
 
+Every exception extends the kariricode/exception base of its family, keeps a private constructor behind named factories, and passes an `ObCode` case: `$e->errorCode` is the case, `getCode()` its integer, and the message starts with `[OB_<code>]`, with control characters escaped (ADR-021). The block and the prefix OB come from CODE-BLOCKS.md of kariricode/exception.
+
 | Code | Class (family) | Factory | Meaning |
 |---|---|---|---|
 | 8200 / 8201 | `InvalidTraceContextException` (Validation) | `invalidTraceId` / `invalidSpanId` | malformed or all-zero ID |
@@ -281,8 +285,8 @@ A throwing check, or a callable that returns anything other than a `HealthResult
 - **Structure:** 72-character section markers, one class-like per file, `strict_types` everywhere, no vague names, no magic property accessors, no string span status.
 - **Spec V4.3.3:**
   - no mutable static state (§12) and no duck typing (§31);
-  - one contract family per exception, codes inside 8200–8249 and never a retired one;
-  - root quality configuration present and `composer.lock` not ignored.
+  - every exception extends a kariricode/exception base, implements one contract family and passes an `ObCode` case; `ObCode` stays inside 8200–8249, never uses a retired value and matches its CODE-BLOCKS.md row (`CodeBlockRegistryTest`);
+  - root quality configuration and `devkit.php` present, the toolchain pinned to exact versions, `composer.lock` committed.
 
 **Documented design choices:**
 - The metric accumulators keep query methods (`value()`): their values are aggregates, not plain data.
@@ -290,23 +294,25 @@ A throwing check, or a callable that returns anything other than a `HealthResult
 
 **Known deviations**, tracked in QD-V433:
 - docblock elements C2–C5 on older classes;
-- no profiles signal (E-038) and MSI not measured;
+- no profiles signal (E-038);
+- §30 named arguments are not enforced: 113 calls in `src` pass three or more arguments without naming them;
 - ASVS chapters other than V16 not mapped.
 
-## 15. Verification (measured 2026-10-01, PHP 8.4.23)
+## 15. Verification (measured 2026-11-27, PHP 8.4.28, KaririCode Devkit 1.2.2)
 
 | Check | Result |
 |---|---|
-| PHPUnit 11.5 | 463 tests, 8815 assertions — 0 failures, 0 errors; line coverage 84.68 % (1597/1886), methods 79.84 %, classes 69.09 % with pcov |
-| PHPStan 2 level max (src + tests) | 0 errors |
-| Psalm 6 level 1 (src) | 0 errors (2 written exemptions, QD-V433 §5) |
-| PHP-CS-Fixer (PER-CS 3.0 + PHP 8.4 migration) | 0 of 213 files to fix |
-| Complexity gate | 0 breaches, empty baseline |
-| Secret scan | clean |
-| Infection | MSI 83.20 % (2172 mutants: 1793 killed, 4 timed out, 10 errors, 365 escaped), six path groups covering all of `src` |
-| Size | src 128 files / 8.626 LOC · tests 64 files / 6.248 LOC |
+| PHPUnit 11.5.56 | 468 tests, 8,820 assertions — 0 failures, 0 errors; line coverage 84.78 % (1610/1899), methods 80.24 %, classes 69.37 % with pcov |
+| PHPStan 2.3.7 level max, cognitive ≤ 15 (src, tests, tools, benchmarks) | 0 errors |
+| Psalm 6.19.1 level 1 (src) | 0 errors (2 written exemptions, QD-V433 §6) |
+| PHP-CS-Fixer 3.95.27 (PER-CS 3.0 + PHP 8.4 migration) | 0 of 214 files to fix |
+| Complexity gate | 553 methods, 0 breaches, empty baseline |
+| Security | no advisories in the runtime or toolchain lock; secret scan clean; `fail-closed` group green |
+| Infection 0.35.5 | MSI 83.11 % (2,149 mutants: 1,772 killed, 5 timed out, 9 errors, 363 escaped, 0 not covered), one run over all of `src` |
+| Lowest dependencies | the suites pass with kariricode/contract 2.11.0, psr/log 3.0.0 and psr/http-factory 1.1.0 |
+| Size | src 131 files / 8,921 lines · tests 79 files / 7,696 lines |
 
-Performance (`benchmarks/run.php`, static CLI build without opcache/JIT, median of five runs):
+Performance (`benchmarks/run.php`, measured 2026-10-01 on PHP 8.4.23, static CLI build without opcache/JIT, median of five runs):
 
 | Operation                                |     µs/op |
 |------------------------------------------|------------|
@@ -327,5 +333,3 @@ Performance (`benchmarks/run.php`, static CLI build without opcache/JIT, median 
 - "< 1 % of request time" depends on the request. Example: 20 spans + 50 metric operations + 20 enriched log lines ≈ 0.19 ms — 0.9 % of a 20 ms request, 0.19 % of a 100 ms one.
 
 All figures are host-specific.
-
-**Release blocker:** `composer.json` requires `kariricode/contract ^2.11`; Packagist's latest is 2.8.6. The suite runs against a stub of the 2.9–2.11 types copied from the contract SPEC. The lock file, `composer audit --locked` and CI follow the 2.11 release.
