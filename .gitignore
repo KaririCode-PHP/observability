@@ -1,4 +1,5 @@
 /vendor/
+/.kcode/
 /coverage/
 .phpunit.cache/
 .phpunit.result.cache
@@ -6,3 +7,4 @@
 .php-cs-fixer.cache
 /build/
 .psalm-cache/
+/sbom.cdx.json

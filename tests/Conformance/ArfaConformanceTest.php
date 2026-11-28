@@ -230,10 +230,29 @@ final class ArfaConformanceTest extends TestCase
 
     public function testRootQualityConfigurationIsPresentAndTheLockIsCommitted(): void
     {
-        foreach (['phpstan.neon', 'psalm.xml', 'phpunit.xml.dist', '.php-cs-fixer.dist.php', 'infection.json.dist'] as $config) {
+        foreach (['phpstan.neon', 'psalm.xml', 'phpunit.xml.dist', '.php-cs-fixer.dist.php', 'infection.json5', 'devkit.php', 'composer.lock'] as $config) {
             self::assertFileExists(self::ROOT . '/' . $config, '§31');
         }
         self::assertStringNotContainsString('composer.lock', (string) @file_get_contents(self::ROOT . '/.gitignore'), '§32');
+    }
+
+    public function testKaririCodeDevkitInstallsThePinnedToolchain(): void
+    {
+        $devkit = require self::ROOT . '/devkit.php';
+        self::assertIsArray($devkit);
+        self::assertTrue($devkit['root_configs'] ?? false, 'kcode runs the configs committed at the root (§31, ADR-020)');
+
+        $tools = $devkit['tools'] ?? null;
+        self::assertIsArray($tools);
+        foreach (['phpunit', 'phpstan', 'psalm', 'php-cs-fixer', 'infection/infection', 'tomasvotruba/cognitive-complexity'] as $tool) {
+            self::assertArrayHasKey($tool, $tools);
+            self::assertIsString($tools[$tool]);
+            self::assertMatchesRegularExpression('/\A\d+\.\d+\.\d+\z/', $tools[$tool], "§32: {$tool} is pinned to one version");
+        }
+
+        $development = self::path($this->composer(), 'require-dev');
+        self::assertIsArray($development);
+        self::assertSame(['nyholm/psr7', 'psr/http-factory'], array_keys($development), 'the tools come from devkit.php; require-dev keeps the PSR-7 implementation the tests use');
     }
 
     /** Reserved block 8200–8299; codes in use: 8200–8251. */

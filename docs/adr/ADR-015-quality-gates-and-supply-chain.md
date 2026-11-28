@@ -1,6 +1,6 @@
 # ADR-015: Quality gates and supply chain for Spec V4.3.3
 
-**Status:** Accepted
+**Status:** Accepted; superseded by ADR-020 in how the tools are installed and run (the gates and budgets stay)
 **Date:** 2026-10-01
 **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 

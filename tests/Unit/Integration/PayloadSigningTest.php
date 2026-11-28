@@ -14,6 +14,7 @@ use KaririCode\Observability\Tests\Fixtures\Exporter\SpyExporter;
 use KaririCode\Observability\Tests\Fixtures\Queue\InMemoryQueue;
 use KaririCode\Observability\Tracing\SpanContext;
 use KaririCode\Observability\Tracing\SpanImpl;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -24,8 +25,9 @@ final class PayloadSigningTest extends TestCase
 {
     private const string CHANNEL = 'observability.telemetry';
 
-    private const string KEY = 'test-key-0123456789abcdef0123456789abcdef'; // secret-scan: allow
+    private const string KEY = 'test-key-0123456789abcdef0123456789abcdef';
 
+    #[Group('fail-closed')]
     public function testASignedPayloadVerifiesAndAnAlteredOneDoesNot(): void
     {
         $signer = new PayloadSigner(self::KEY);
@@ -38,6 +40,7 @@ final class PayloadSigningTest extends TestCase
         self::assertNull($signer->verify('payload'), 'Unsigned');
     }
 
+    #[Group('fail-closed')]
     public function testAShortKeyIsRejected(): void
     {
         $this->expectException(ConfigurationException::class);
@@ -46,6 +49,7 @@ final class PayloadSigningTest extends TestCase
         new PayloadSigner('too-short');
     }
 
+    #[Group('fail-closed')]
     public function testTheWorkerExportsSignedBatchesAndDropsEverythingElse(): void
     {
         $signer = new PayloadSigner(self::KEY);
@@ -72,6 +76,7 @@ final class PayloadSigningTest extends TestCase
         return $span;
     }
 
+    #[Group('fail-closed')]
     public function testRotationAcceptsThePreviousKeyUntilItIsDropped(): void
     {
         $old = new PayloadSigner(self::KEY);
@@ -83,6 +88,7 @@ final class PayloadSigningTest extends TestCase
         self::assertStringStartsWith('kc1.' . hash_hmac('sha256', 'x', $next), new PayloadSigner($next, self::KEY)->sign('x'), 'Signing always uses the current key');
     }
 
+    #[Group('fail-closed')]
     public function testEveryAcceptedKeyMustBeLongEnough(): void
     {
         $this->expectException(ConfigurationException::class);

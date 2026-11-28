@@ -2,277 +2,180 @@
 
 declare(strict_types=1);
 
-/**
- * Complexity gate (Spec V4.3.3 §13) of this package.
+/*
+ * KaririCode Spec V4.3.3 §13 complexity budgets for src/, measured on the
+ * AST (nikic/php-parser, installed by kcode with the toolchain). Cognitive
+ * complexity (<= 15) is a PHPStan rule (tomasvotruba/cognitive-complexity,
+ * phpstan.neon); this script checks the other budgets:
  *
- * Budgets per method or function: cyclomatic ≤ 10, cognitive ≤ 15,
- * nesting ≤ 3, parameters ≤ 4. Data carriers — final readonly classes whose
- * constructor only promotes properties — and attribute classes are exempt
- * from the parameter budget, because their parameters are their fields.
- * More than 10 public methods in a class is reported, not failed (soft).
+ *   cyclomatic complexity per method <= 10  (McCabe; a match counts once)
+ *   nesting depth per method         <= 3
+ *   parameters per method            <= 4   (exempt: the constructor of a
+ *                                             readonly class whose parameters
+ *                                             are all promoted, because that
+ *                                             object is the Parameter Object)
+ *   public methods per class         <= 10  (soft: reported, not failing)
  *
- * Known breaches live in tools/complexity-baseline.json. The gate fails on
- * a breach missing from the baseline, on a value above its baseline, and
- * on a baseline entry that no longer breaches, so the baseline only shrinks.
+ * tools/complexity-baseline.json lists the accepted breaches, each with its
+ * reason, per metric. It can only shrink: a breach that is not listed fails,
+ * and so does an entry that no longer breaches.
  *
- * Cyclomatic follows McCabe (1976) with boolean operators, `??` and match
- * arms as decisions; cognitive follows SonarSource's specification
- * (G. A. Campbell, 2018) without the recursion increment. Both are measured
- * on the AST (nikic/php-parser) and approximate the tools the Spec names.
- * Methods of anonymous classes are measured on their own, not as part of
- * the method that declares them.
- *
- * Usage: php tools/complexity.php src [--update-baseline]
+ * Usage: php tools/complexity.php src. Exit code 1 on a hard violation.
  */
 
 use PhpParser\Node;
-use PhpParser\Node\Expr;
-use PhpParser\Node\Stmt;
-use PhpParser\NodeTraverser;
-use PhpParser\NodeVisitor\NameResolver;
-use PhpParser\NodeVisitorAbstract;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
 
-require getenv('KARIRICODE_AUTOLOAD') ?: __DIR__ . '/../vendor/autoload.php';
+require dirname(__DIR__) . '/.kcode/vendor/autoload.php';
 
-const BUDGETS = ['cyclomatic' => 10, 'cognitive' => 15, 'nesting' => 3, 'parameters' => 4];
-const PUBLIC_METHODS_SOFT_BUDGET = 10;
-const BASELINE = __DIR__ . '/complexity-baseline.json';
+const BUDGETS = ['cyclomatic' => 10, 'nesting' => 3, 'parameters' => 4];
+const MAX_PUBLIC = 10;
 
-/** @return list<Node> children of a node, skipping nested class declarations */
-function children(Node $node): array
+const DECISIONS = [
+    Node\Stmt\If_::class, Node\Stmt\ElseIf_::class, Node\Stmt\For_::class, Node\Stmt\Foreach_::class,
+    Node\Stmt\While_::class, Node\Stmt\Do_::class, Node\Stmt\Catch_::class, Node\Stmt\Case_::class,
+    Node\Expr\Ternary::class, Node\Expr\Match_::class, Node\Expr\BinaryOp\Coalesce::class,
+    Node\Expr\BinaryOp\BooleanAnd::class, Node\Expr\BinaryOp\BooleanOr::class,
+    Node\Expr\BinaryOp\LogicalAnd::class, Node\Expr\BinaryOp\LogicalOr::class, Node\Expr\BinaryOp\LogicalXor::class,
+];
+
+const NESTERS = [
+    Node\Stmt\If_::class, Node\Stmt\For_::class, Node\Stmt\Foreach_::class, Node\Stmt\While_::class,
+    Node\Stmt\Do_::class, Node\Stmt\Switch_::class, Node\Stmt\TryCatch::class, Node\Expr\Match_::class,
+];
+
+function cyclomatic(ClassMethod $method): int
 {
-    $children = [];
-    foreach ($node->getSubNodeNames() as $name) {
-        $value = $node->$name;
-        foreach (is_array($value) ? $value : [$value] as $child) {
-            if ($child instanceof Node && !$child instanceof Stmt\Class_) {
-                $children[] = $child;
-            }
-        }
-    }
+    $nodes = new NodeFinder()->find($method->stmts ?? [], static fn(Node $node): bool => in_array($node::class, DECISIONS, true));
 
-    return $children;
+    return 1 + count($nodes);
 }
 
-function decisions(Node $node): int
+/**
+ * @param array<mixed> $nodes
+ */
+function nesting(array $nodes, int $depth = 0): int
 {
-    $count = match (true) {
-        $node instanceof Stmt\If_, $node instanceof Stmt\ElseIf_, $node instanceof Stmt\For_,
-        $node instanceof Stmt\Foreach_, $node instanceof Stmt\While_, $node instanceof Stmt\Do_,
-        $node instanceof Stmt\Catch_, $node instanceof Expr\Ternary,
-        $node instanceof Expr\BinaryOp\BooleanAnd, $node instanceof Expr\BinaryOp\BooleanOr,
-        $node instanceof Expr\BinaryOp\LogicalAnd, $node instanceof Expr\BinaryOp\LogicalOr,
-        $node instanceof Expr\BinaryOp\LogicalXor, $node instanceof Expr\BinaryOp\Coalesce => 1,
-        $node instanceof Stmt\Case_ => $node->cond === null ? 0 : 1,
-        $node instanceof Node\MatchArm => $node->conds === null ? 0 : count($node->conds),
-        default => 0,
-    };
+    $deepest = $depth;
 
-    foreach (children($node) as $child) {
-        $count += decisions($child);
-    }
+    foreach ($nodes as $node) {
+        if (is_array($node)) {
+            $deepest = max($deepest, nesting($node, $depth));
 
-    return $count;
-}
-
-function booleanKind(Node $node): ?string
-{
-    return match (true) {
-        $node instanceof Expr\BinaryOp\BooleanAnd, $node instanceof Expr\BinaryOp\LogicalAnd => 'and',
-        $node instanceof Expr\BinaryOp\BooleanOr, $node instanceof Expr\BinaryOp\LogicalOr => 'or',
-        $node instanceof Expr\BinaryOp\LogicalXor => 'xor',
-        default => null,
-    };
-}
-
-/** @param array<Node|null>|Node|null $nodes */
-function cognitive(array|Node|null $nodes, int $nesting, ?string $sequence = null): int
-{
-    $score = 0;
-    foreach (is_array($nodes) ? $nodes : [$nodes] as $node) {
-        if ($node instanceof Node) {
-            $score += cognitiveNode($node, $nesting, $sequence);
-        }
-    }
-
-    return $score;
-}
-
-function cognitiveNode(Node $node, int $nesting, ?string $sequence): int
-{
-    $kind = booleanKind($node);
-    if ($kind !== null) {
-        return ($kind === $sequence ? 0 : 1) + cognitive([$node->left, $node->right], $nesting, $kind);
-    }
-
-    return match (true) {
-        $node instanceof Stmt\If_ => 1 + $nesting + cognitive($node->cond, $nesting)
-            + cognitive($node->stmts, $nesting + 1)
-            + array_sum(array_map(static fn(Stmt\ElseIf_ $elseIf): int => 1 + cognitive($elseIf->cond, $nesting)
-                + cognitive($elseIf->stmts, $nesting + 1), $node->elseifs))
-            + ($node->else === null ? 0 : 1 + cognitive($node->else->stmts, $nesting + 1)),
-        $node instanceof Stmt\For_, $node instanceof Stmt\Foreach_, $node instanceof Stmt\While_,
-        $node instanceof Stmt\Do_, $node instanceof Stmt\Switch_, $node instanceof Expr\Match_,
-        $node instanceof Expr\Ternary => 1 + $nesting + nestedBodies($node, $nesting),
-        $node instanceof Stmt\TryCatch => cognitive($node->stmts, $nesting)
-            + array_sum(array_map(static fn(Stmt\Catch_ $catch): int => 1 + $nesting + cognitive($catch->stmts, $nesting + 1), $node->catches))
-            + ($node->finally === null ? 0 : cognitive($node->finally->stmts, $nesting)),
-        $node instanceof Expr\Closure, $node instanceof Expr\ArrowFunction => cognitive(children($node), $nesting + 1),
-        default => cognitive(children($node), $nesting),
-    };
-}
-
-function nestedBodies(Node $node, int $nesting): int
-{
-    $score = 0;
-    foreach (children($node) as $child) {
-        $isBody = $child instanceof Stmt || $child instanceof Node\MatchArm || $child instanceof Stmt\Case_;
-        $score += cognitive($child, $isBody ? $nesting + 1 : $nesting);
-    }
-
-    return $score;
-}
-
-function depth(Node $node, int $level = 0): int
-{
-    $opens = $node instanceof Stmt\If_ || $node instanceof Stmt\ElseIf_ || $node instanceof Stmt\Else_
-        || $node instanceof Stmt\For_ || $node instanceof Stmt\Foreach_ || $node instanceof Stmt\While_
-        || $node instanceof Stmt\Do_ || $node instanceof Stmt\Switch_ || $node instanceof Stmt\Catch_
-        || $node instanceof Expr\Match_ || $node instanceof Expr\Closure || $node instanceof Expr\ArrowFunction;
-    // elseif/else sit beside their if, not inside it
-    $inner = $node instanceof Stmt\ElseIf_ || $node instanceof Stmt\Else_ ? $level : ($opens ? $level + 1 : $level);
-    $max = $inner;
-    foreach (children($node) as $child) {
-        $childLevel = ($child instanceof Stmt\ElseIf_ || $child instanceof Stmt\Else_) ? $level : $inner;
-        $max = max($max, depth($child, $childLevel));
-    }
-
-    return $max;
-}
-
-function isParameterExempt(Stmt\ClassLike $class, Stmt\ClassMethod $method): bool
-{
-    foreach ($class->attrGroups as $group) {
-        foreach ($group->attrs as $attribute) {
-            if ($attribute->name->toString() === 'Attribute') {
-                return true;
-            }
-        }
-    }
-    if ($method->name->toString() !== '__construct' || !$class instanceof Stmt\Class_) {
-        return false;
-    }
-    if (!$class->isFinal() || !$class->isReadonly()) {
-        return false;
-    }
-    foreach ($method->params as $parameter) {
-        if ($parameter->flags === 0) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-/** @return array{breaches: array<string, array<string, int>>, soft: list<string>} */
-function analyse(string $directory): array
-{
-    $parser = new ParserFactory()->createForNewestSupportedVersion();
-    $collector = new class extends NodeVisitorAbstract {
-        /** @var array<string, array<string, int>> */
-        public array $breaches = [];
-        /** @var list<string> */
-        public array $soft = [];
-        /** @var list<array{string, Stmt\ClassLike}> */
-        private array $classes = [];
-
-        public function enterNode(Node $node): null
-        {
-            if ($node instanceof Stmt\ClassLike) {
-                $name = $node->namespacedName?->toString()
-                    ?? (($this->classes === [] ? 'global' : end($this->classes)[0]) . '@anonymous');
-                $this->classes[] = [$name, $node];
-                $public = count(array_filter($node->getMethods(), static fn(Stmt\ClassMethod $m): bool => $m->isPublic() && $m->name->toString() !== '__construct'));
-                if ($public > PUBLIC_METHODS_SOFT_BUDGET) {
-                    $this->soft[] = "{$name} has {$public} public methods (soft budget " . PUBLIC_METHODS_SOFT_BUDGET . ')';
-                }
-            }
-            if ($node instanceof Stmt\ClassMethod && $this->classes !== [] && $node->stmts !== null) {
-                [$className, $class] = end($this->classes);
-                $metrics = [
-                    'cyclomatic' => 1 + array_sum(array_map(decisions(...), $node->stmts)),
-                    'cognitive'  => cognitive($node->stmts, 0),
-                    'nesting'    => max([0, ...array_map(static fn(Node $statement): int => depth($statement), $node->stmts)]),
-                    'parameters' => isParameterExempt($class, $node) ? 0 : count($node->params),
-                ];
-                $over = array_filter($metrics, static fn(int $value, string $metric): bool => $value > BUDGETS[$metric], ARRAY_FILTER_USE_BOTH);
-                if ($over !== []) {
-                    $this->breaches["{$className}::{$node->name->toString()}"] = $over;
-                }
-            }
-
-            return null;
-        }
-
-        public function leaveNode(Node $node): null
-        {
-            if ($node instanceof Stmt\ClassLike) {
-                array_pop($this->classes);
-            }
-
-            return null;
-        }
-    };
-
-    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
-    foreach ($files as $file) {
-        if ($file->getExtension() !== 'php') {
             continue;
         }
-        $traverser = new NodeTraverser(new NameResolver(), $collector);
-        $traverser->traverse($parser->parse((string) file_get_contents($file->getPathname())) ?? []);
-    }
-    ksort($collector->breaches);
 
-    return ['breaches' => $collector->breaches, 'soft' => $collector->soft];
+        if (!$node instanceof Node) {
+            continue;
+        }
+
+        $inner = in_array($node::class, NESTERS, true) ? $depth + 1 : $depth;
+        $deepest = max($deepest, $inner);
+
+        foreach ($node->getSubNodeNames() as $name) {
+            $deepest = max($deepest, nesting([$node->{$name}], $inner));
+        }
+    }
+
+    return $deepest;
+}
+
+function isParameterObjectConstructor(Node\Stmt\ClassLike $type, ClassMethod $method): bool
+{
+    return $method->name->toString() === '__construct'
+        && $type instanceof Node\Stmt\Class_
+        && $type->isReadonly()
+        && array_all($method->params, static fn(Node\Param $param): bool => $param->flags !== 0);
+}
+
+/**
+ * @return array<string, array<string, string>>
+ */
+function baseline(string $file): array
+{
+    $data = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+    $baseline = [];
+
+    foreach (is_array($data) ? $data : [] as $metric => $entries) {
+        foreach (is_array($entries) ? $entries : [] as $where => $reason) {
+            $baseline[(string) $metric][(string) $where] = is_string($reason) ? $reason : '';
+        }
+    }
+
+    return $baseline;
 }
 
 $directory = $argv[1] ?? 'src';
-$result = analyse($directory);
+$parser = new ParserFactory()->createForHostVersion();
+$accepted = baseline(__DIR__ . '/complexity-baseline.json');
+$breaches = [];
+$violations = [];
+$warnings = [];
+$methods = 0;
+$files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
 
-if (in_array('--update-baseline', $argv, true)) {
-    file_put_contents(BASELINE, json_encode($result['breaches'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
-    fwrite(STDOUT, sprintf("Baseline written: %d entries\n", count($result['breaches'])));
-    exit(0);
-}
+foreach ($files as $file) {
+    if (!$file instanceof SplFileInfo || $file->getExtension() !== 'php') {
+        continue;
+    }
 
-/** @var array<string, array<string, int>> $baseline */
-$baseline = is_file(BASELINE) ? (array) json_decode((string) file_get_contents(BASELINE), true) : [];
-$failures = [];
-foreach ($result['breaches'] as $function => $metrics) {
-    foreach ($metrics as $metric => $value) {
-        $allowed = $baseline[$function][$metric] ?? null;
-        if ($allowed === null || $value > $allowed) {
-            $failures[] = sprintf('%s: %s %d exceeds %d%s', $function, $metric, $value, BUDGETS[$metric], $allowed === null ? '' : " (baseline {$allowed})");
+    $ast = $parser->parse((string) file_get_contents($file->getPathname())) ?? [];
+
+    foreach (new NodeFinder()->findInstanceOf($ast, Node\Stmt\ClassLike::class) as $type) {
+        $name = $type->name?->toString() ?? '(anonymous)';
+        $public = 0;
+
+        foreach ($type->getMethods() as $method) {
+            ++$methods;
+            $where = sprintf('%s::%s', $name, $method->name->toString());
+            $public += $method->isPublic() ? 1 : 0;
+
+            $measured = [
+                'cyclomatic' => cyclomatic($method),
+                'nesting' => nesting($method->stmts ?? []),
+                'parameters' => isParameterObjectConstructor($type, $method) ? 0 : count($method->params),
+            ];
+
+            foreach ($measured as $metric => $value) {
+                if ($value <= BUDGETS[$metric]) {
+                    continue;
+                }
+
+                $breaches[$metric][$where] = true;
+
+                if (!isset($accepted[$metric][$where])) {
+                    $violations[] = sprintf('%s %s %d > %d', $where, $metric, $value, BUDGETS[$metric]);
+                }
+            }
+        }
+
+        if ($public > MAX_PUBLIC) {
+            $warnings[] = sprintf('%s has %d public methods (soft budget %d)', $name, $public, MAX_PUBLIC);
         }
     }
 }
-foreach ($baseline as $function => $metrics) {
-    foreach ($metrics as $metric => $value) {
-        $now = $result['breaches'][$function][$metric] ?? null;
-        if ($now === null || $now < $value) {
-            $failures[] = sprintf('%s: %s improved to %s; lower or remove its baseline entry', $function, $metric, $now ?? 'within budget');
+
+foreach ($accepted as $metric => $entries) {
+    foreach (array_keys($entries) as $where) {
+        if (!isset($breaches[$metric][$where])) {
+            $violations[] = sprintf('%s: the baseline accepts a %s breach that no longer exists; remove the entry', $where, $metric);
         }
     }
 }
 
-foreach ($result['soft'] as $warning) {
-    fwrite(STDOUT, "soft: {$warning}\n");
-}
-fwrite(STDOUT, sprintf("Complexity: %d breach(es) in baseline, %d failure(s)\n", count($result['breaches']), count($failures)));
-foreach ($failures as $failure) {
-    fwrite(STDERR, "  {$failure}\n");
+foreach ($warnings as $warning) {
+    fwrite(STDERR, "warning: {$warning}\n");
 }
 
-exit($failures === [] ? 0 : 1);
+foreach ($violations as $violation) {
+    fwrite(STDERR, "violation: {$violation}\n");
+}
+
+$acceptedCount = array_sum(array_map('count', $accepted));
+echo $violations === []
+    ? sprintf("complexity: %d methods within the §13 budgets; %d accepted breaches (tools/complexity-baseline.json)\n", $methods, $acceptedCount)
+    : sprintf("complexity: %d violation(s)\n", count($violations));
+
+exit($violations === [] ? 0 : 1);

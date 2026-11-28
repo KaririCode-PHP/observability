@@ -20,6 +20,7 @@ use KaririCode\Observability\Provider\ObservabilityServiceProvider;
 use KaririCode\Observability\Security\SecurityEventRecorder;
 use KaririCode\Observability\Tests\Fixtures\Container\ArrayContainer;
 use KaririCode\Observability\ValueObject\Resource;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -214,6 +215,7 @@ final class ObservabilityServiceProviderTest extends TestCase
         $this->assertInstanceOf(Tracer::class, $provider->tracerFactory());
     }
 
+    #[Group('fail-closed')]
     public function testRedactionCannotBeDisabledInProduction(): void
     {
         $this->expectException(ConfigurationException::class);

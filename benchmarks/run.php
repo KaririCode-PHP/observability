@@ -92,12 +92,9 @@ $cases = [
     'log, enrichment + redaction'              => static function () use ($fullLogger): void {
         $fullLogger->info('Order processed for bob@example.org', ['order_id' => 42]);
     },
-    'direct call (baseline)'                   => static function () use ($work): void {
-        $work(1);
-    },
-    'instrumented call (span + 2 metrics)'     => static function () use ($instrumented): void {
-        $instrumented(1);
-    },
+    // Both calls return their result, so neither is a call whose value is dropped.
+    'direct call (baseline)'                   => static fn(): int => $work(1),
+    'instrumented call (span + 2 metrics)'     => static fn(): mixed => $instrumented(1),
 ];
 
 printf(

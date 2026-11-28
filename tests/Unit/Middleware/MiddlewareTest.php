@@ -20,6 +20,7 @@ use KaririCode\Observability\Tracing\SpanImpl;
 use KaririCode\Observability\Tracing\TracerImpl;
 use KaririCode\Observability\ValueObject\RequestId;
 use Nyholm\Psr7\Factory\Psr17Factory;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -174,6 +175,7 @@ final class MiddlewareTest extends TestCase
         self::assertSame('custom-id.123', $storage->find(RequestId::class)?->value);
     }
 
+    #[Group('fail-closed')]
     public function testRequestIdMiddlewareReplacesAnIdThatCouldInjectLogLines(): void
     {
         $storage = new FiberContextStorage();

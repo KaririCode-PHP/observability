@@ -19,6 +19,7 @@ use KaririCode\Observability\Tracing\Propagator\B3Propagator;
 use KaririCode\Observability\Tracing\Propagator\W3CTraceContext;
 use KaririCode\Observability\Tracing\SpanContext;
 use KaririCode\Observability\ValueObject\LogEntry;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -101,7 +102,7 @@ final class PropertyTest extends TestCase
 
     public function testRedactionIsIdempotent(): void
     {
-        $tokens = ['user@example.com', '4111 1111 1111 1111', '123.456.789-09', '12.345.678/0001-90', 'Bearer abc.def.ghi', 'password=hunter2', 'hello', 'world', '42']; // secret-scan: allow
+        $tokens = ['user@example.com', '4111 1111 1111 1111', '123.456.789-09', '12.345.678/0001-90', 'Bearer abc.def.ghi', 'password=hunter2', 'hello', 'world', '42'];
         $redaction = new RedactionProcessor();
 
         $this->forAll(static function (Randomizer $random, int $seed) use ($tokens, $redaction): void {
@@ -166,6 +167,7 @@ final class PropertyTest extends TestCase
         });
     }
 
+    #[Group('fail-closed')]
     public function testSignedEnvelopesVerifyAndAnySingleByteChangeIsRejected(): void
     {
         $signer = new PayloadSigner(str_repeat('k', 32));

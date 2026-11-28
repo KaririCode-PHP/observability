@@ -2,59 +2,72 @@
 
 declare(strict_types=1);
 
-/**
- * Secret scan of the security gate (Spec V4.3.3 §24, §29 G6).
+/*
+ * Secret scan for `composer security` (Spec V4.3.3 §29.1 and §32): fails when
+ * a text file holds something shaped like a credential. vendor/, build/ and
+ * .git/ are skipped.
  *
- * Looks for credentials that must never be committed: private keys, cloud
- * and VCS tokens, and assignments of long literal values to names such as
- * password, secret or token. Test fixtures that need a fake credential mark
- * the line with `secret-scan: allow`.
- *
- * Usage: php tools/secret-scan.php [paths...]   (default: src tests docs tools benchmarks)
- * Exit status: 0 clean, 1 findings.
+ * Usage: php tools/secret-scan.php [--self-test]
+ * --self-test plants a fake key in a temporary directory and fails unless the
+ * scan reports it, so a broken pattern cannot pass silently.
  */
 
-const PATTERNS = [
-    'private key'          => '/-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----/',
-    'AWS access key'       => '/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/',
-    'GitHub token'         => '/\bgh[pousr]_[A-Za-z0-9]{36,}\b/',
-    'Slack token'          => '/\bxox[abprs]-[A-Za-z0-9-]{10,}\b/',
-    'Google API key'       => '/\bAIza[0-9A-Za-z_-]{35}\b/',
-    'Stripe live key'      => '/\b(?:sk|rk)_live_[0-9A-Za-z]{16,}\b/',
-    'credential assignment' => '/(?i)\b(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\b["\']?\s*(?:=>|=|:)\s*["\'][^"\'\s$]{16,}["\']/',
+$patterns = [
+    'private key' => '/-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----/',
+    'AWS access key id' => '/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/',
+    'GitHub token' => '/\bgh[pousr]_[A-Za-z0-9]{36,}\b/',
+    'Slack token' => '/\bxox[abposr]-[A-Za-z0-9-]{10,}\b/',
+    'credential in a URL' => '#\b[a-z][a-z0-9+.-]*://[^\s:/@]+:[^\s/@]{3,}@#i',
+    'hard-coded secret' => '/\b(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\b\s*(?:=>|[:=])\s*[\'"][^\'"\s]{12,}[\'"]/i',
 ];
 
-$paths = array_slice($argv, 1) ?: ['src', 'tests', 'docs', 'tools', 'benchmarks'];
-$root = dirname(__DIR__);
-$findings = 0;
-
-foreach ($paths as $path) {
-    $absolute = str_starts_with($path, '/') ? $path : "{$root}/{$path}";
-    if (!file_exists($absolute)) {
-        continue;
-    }
-    $files = is_dir($absolute)
-        ? new RecursiveIteratorIterator(new RecursiveDirectoryIterator($absolute, FilesystemIterator::SKIP_DOTS))
-        : [new SplFileInfo($absolute)];
+$scan = static function (string $root) use ($patterns): array {
+    $findings = [];
+    $files = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(
+        new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+        static fn(SplFileInfo $entry): bool => !in_array($entry->getFilename(), ['vendor', 'build', '.git'], true),
+    ));
 
     foreach ($files as $file) {
-        if (!in_array($file->getExtension(), ['php', 'md', 'json', 'yml', 'yaml', 'neon', 'xml', 'dist', 'txt'], true)) {
+        if (!$file instanceof SplFileInfo || !$file->isFile() || $file->getSize() > 1_048_576) {
             continue;
         }
-        foreach (file($file->getPathname()) ?: [] as $number => $line) {
-            if (str_contains($line, 'secret-scan: allow')) {
-                continue;
-            }
-            foreach (PATTERNS as $label => $pattern) {
-                if (preg_match($pattern, $line) === 1) {
-                    $findings++;
-                    $shown = str_starts_with($file->getPathname(), $root . '/') ? substr($file->getPathname(), strlen($root) + 1) : $file->getPathname();
-                    fwrite(STDERR, sprintf("%s:%d: possible %s\n", $shown, $number + 1, $label));
+
+        $text = (string) file_get_contents($file->getPathname());
+
+        if (str_contains($text, "\0")) {
+            continue;
+        }
+
+        foreach ($patterns as $label => $pattern) {
+            if (preg_match_all($pattern, $text, $matches, PREG_OFFSET_CAPTURE) > 0) {
+                foreach ($matches[0] as [, $offset]) {
+                    $line = substr_count($text, "\n", 0, $offset) + 1;
+                    $findings[] = sprintf('%s:%d: %s', substr($file->getPathname(), strlen($root) + 1), $line, $label);
                 }
             }
         }
     }
+
+    return $findings;
+};
+
+if (in_array('--self-test', $argv, true)) {
+    $sandbox = sys_get_temp_dir() . '/secret-scan-' . bin2hex(random_bytes(4));
+    mkdir($sandbox);
+    file_put_contents($sandbox . '/planted.env', 'AWS_KEY=AKIA' . strtoupper(bin2hex(random_bytes(8))) . "\n");
+    $found = $scan($sandbox);
+    unlink($sandbox . '/planted.env');
+    rmdir($sandbox);
+    fwrite(STDOUT, [] === $found ? "secret-scan self-test: FAILED (planted key not found)\n" : "secret-scan self-test: ok\n");
+    exit([] === $found ? 1 : 0);
 }
 
-fwrite(STDOUT, $findings === 0 ? "Secret scan: clean\n" : "Secret scan: {$findings} finding(s)\n");
-exit($findings === 0 ? 0 : 1);
+$findings = $scan(dirname(__DIR__));
+
+foreach ($findings as $finding) {
+    fwrite(STDERR, $finding . "\n");
+}
+
+fwrite(STDOUT, sprintf("secret-scan: %d finding(s)\n", count($findings)));
+exit([] === $findings ? 0 : 1);
