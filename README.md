@@ -1,0 +1,644 @@
+# KaririCode\Observability
+
+Traces, metrics and structured logs for PHP 8.4: three pillars behind one facade, with OpenTelemetry-compatible wire formats.
+
+**Dependencies:** `kariricode/contract` and the PSR interfaces only.
+
+**ARFA 1.3 Level 1 · ASVS 5.0 Level 2 (declared) · Spec V4.3.3 · PHP 8.4 · MIT**
+
+## 1. Overview
+
+- **Tracing** — W3C Trace Context and B3 propagation, parent-based ratio sampling, span limits, OTLP/HTTP JSON export. Span state is kept per execution context, so one process can serve concurrent requests.
+- **Metrics** — counters, gauges and histograms with exemplars, views for label cardinality, Prometheus text 0.0.4 and OpenMetrics 1.0.
+- **Logging** — structured logger with trace and request correlation, PII redaction, fingerprinting and rate limiting, plus a PSR-3 adapter.
+- **HTTP** — PSR-15 middleware for server spans, request metrics and request IDs.
+- **Instrumentation** — `#[Traced]`, `#[Metered]`, `#[Logged]`, `#[Observable]` on methods.
+- **Resilience** — batching, retries, circuit breaking and queue export through kariricode/contract ports, each with a built-in fallback. Telemetry failures never reach application code.
+
+## 2. Installation
+
+```bash
+composer require kariricode/observability
+```
+
+**Requirements:** PHP 8.4, `kariricode/contract ^2.11`, PSR-3, PSR-7, PSR-15 and PSR-20.
+
+**Pre-release note:** contract 2.11 is not on Packagist yet (latest: 2.8.6), so installation outside the KaririCode workspace fails until it is published. The test suite runs against the 2.9–2.11 signatures copied from the contract specification.
+
+## 3. Quick Start
+
+```php
+use KaririCode\Observability\Enum\LogLevel;
+use KaririCode\Observability\Enum\SpanKind;
+use KaririCode\Observability\Provider\ObservabilityServiceProvider;
+
+$provider = new ObservabilityServiceProvider([
+    'service_name'    => 'order-service',
+    'service_version' => '1.4.0',
+    'environment'     => 'production',
+    'tracing'         => [
+        'sample_rate'   => 0.25,
+        'otlp_endpoint' => 'http://otel-collector:4318/v1/traces',
+    ],
+]);
+
+$obs = $provider->observabilityFactory();
+
+$span = $obs->startSpan('order.checkout', SpanKind::Server);
+$obs->log(LogLevel::Info, 'Checkout started', ['order_id' => 42]);
+$obs->increment('orders_total', 1.0, ['channel' => 'web']);
+$obs->histogram('checkout_duration_ms', 184.2);
+$span->end();
+```
+
+The provider registers a shutdown function that drains every batching layer when the process exits.
+
+### With a container
+
+The provider implements the contract's `ServiceProvider`:
+
+```php
+$provider->register($container); // BindableContainer: 11 singleton bindings, nothing resolved
+$provider->boot();               // facade, shutdown hook, instrumentation (§10)
+```
+
+`register()` keeps a `ContextStorage` or a PSR-3 `LoggerInterface` the container already has — the runtime's storage, the application's logger. `boot()` before `register()` throws `ConfigurationException` 8207. A failing optional instrumentation step is logged as a warning and does not stop the boot.
+
+### Long-running workers
+
+RoadRunner, Swoole and queue consumers own their signals. Call `shutdown()` from your own handler:
+
+```php
+pcntl_signal(SIGTERM, static function () use ($obs): void {
+    $obs->shutdown(); // exports the tail of the last batch
+    exit(0);
+});
+```
+
+### Provider configuration
+
+| Key | Default | Effect |
+|---|---|---|
+| `service_name`, `service_version`, `environment` | `unknown`, `0.0.0`, `production` | `Resource` attributes on every export |
+| `logging.level`, `logging.channel`, `logging.redaction` | `Debug`, `app`, `true` | structured logger (redaction cannot be disabled in production) |
+| `logging.stream` | `php://stderr` | where the provider's `StreamHandler` writes |
+| `logging.rate_limit` (float) / `logging.rate_limiter` (`RateLimiter`) | off | wraps the logger in `RateLimitedLogger` |
+| `tracing.enabled` | `true` | `false` → no-op spans, nothing exported |
+| `tracing.sample_rate`, `tracing.batch_size` | `1.0`, `512` | root sampling ratio, batch threshold |
+| `tracing.max_attributes`, `tracing.max_events` | `128`, `128` | span limits |
+| `tracing.exporter` | — | any `Exporter` instance |
+| `tracing.otlp_endpoint`, `otlp_headers`, `otlp_timeout_ms` | —, `[]`, `10000` | builds an `OtlpJsonExporter` |
+| `tracing.circuit_breaker`, `cb_threshold`, `cb_cooldown` | `false`, `5`, `30` | inserts `CircuitBreakingExporter` (`true` for the built-in breaker, or a contract `CircuitBreaker`) |
+| `tracing.retry_policy` | `ExponentialBackoffPolicy` | any contract `RetryPolicy` for the batch exporter |
+| `metrics.buckets` | registry defaults | histogram buckets |
+| `instrumentation.classes` / `scan_dirs` + `discovery` | — | classes to instrument at boot (`discovery` is a class-finder closure) |
+| `instrumentation.decorate`, `instrumentation.cache_dir` | — | interface → implementation bindings served by generated decorators (§10) |
+
+Without `tracing.exporter` or `tracing.otlp_endpoint`, spans go to `NullExporter`.
+
+## 4. Architecture
+
+```
+Application ──► ObservabilityFacade (Contract\Observability) — fail-open
+                  ├── Logger ─► processors ─► handlers            PsrLogger: PSR-3 view
+                  ├── MetricRegistry ─► PrometheusExporter (scrape)
+                  └── TracerImpl ── ActiveSpans / SpanContext ──► ContextStorage (contract)
+                        └── BatchExporter ─[RetryPolicy]─► [CircuitBreakingExporter] ─► exporter
+```
+
+`Tracer::flush()` exports finished spans and force-flushes the whole chain (ADR-003).
+
+```
+src/
+├── Attribute/       Traced, Metered, Logged, Observable, InstrumentedCallable, Handler/
+├── Configuration/   SpanLimits, MetricView, TracerOptions, LogRate, BreakerThresholds, QueueWorkerOptions, ObservabilityConfigProvider
+├── Contract/        13 interfaces (Observability, Tracer, Span, Exporter, Clock, TelemetryQueue, ...)
+├── Core/            ObservabilityFacade, Telemetry, SystemClock, FrozenClock, FiberContextStorage
+├── Enum/            SpanKind, SpanStatus, LogLevel, MetricType, CircuitState, ...
+├── Event/           SpanStarted/SpanEnded/MetricRecorded/ExportCompleted events
+├── Exception/       abstract base + 7 final classes, one contract family each
+├── Exporter/        OtlpJson, Json, Prometheus (+ ExpositionWriter), Batch, AsyncBatch, Null, ExponentialBackoffPolicy, ExportRetrier
+├── HealthCheck/     HealthChecker, HealthResult, HealthReport, Check/
+├── Integration/     circuit breaker, rate limiter, queue export, worker and PayloadSigner, discovery, pipeline, events
+├── Logging/         StructuredLogger, BufferedLogger, PsrLogger, Formatter/, Handler/, Processor/
+├── Metrics/         MetricRegistry, MetricSnapshot, Metric/, MetricDescriptor, Exemplar
+├── Middleware/      Tracing, Metrics, RequestId (PSR-15)
+├── Provider/        ObservabilityServiceProvider
+├── Sampling/        AlwaysOn, AlwaysOff, TraceIdRatio, ParentBased
+├── Tracing/         TracerImpl, SpanImpl, SpanOptions, NoopSpan, SpanContext, ActiveSpans, CurrentContext, ContextCarrier, IdGenerator, Propagator/
+└── ValueObject/     TraceId, RequestId, Resource, LogEntry, MetricPoint
+```
+
+## 5. Tracing
+
+### Span status
+
+```php
+use KaririCode\Observability\Enum\SpanStatus;
+
+$span->setStatus(SpanStatus::Error, 'payment gateway timeout');
+```
+
+OpenTelemetry semantics (ADR-009):
+- setting `Unset` is ignored and `Ok` is final;
+- the description is kept only for `Error`;
+- nothing changes after `end()`.
+
+Instrumentation leaves successful spans `Unset`; HTTP server spans become `Error` only for 5xx.
+
+### Span data
+
+Identity is read through properties: `$span->traceId`, `$span->spanId`, `$span->parentSpanId`, `$span->name`, `$span->kind` and `$span->spanContext`. A `SpanImpl` also exposes `status`, `statusDescription`, `attributes`, `events`, `startNano` and `endNano`, public to read and private to write (ADR-011).
+
+### Sampling
+
+```php
+use KaririCode\Observability\Configuration\TracerOptions;
+use KaririCode\Observability\Sampling\ParentBasedSampler;
+use KaririCode\Observability\Sampling\TraceIdRatioSampler;
+use KaririCode\Observability\Tracing\TracerImpl;
+
+$tracer = new TracerImpl(
+    $exporter,
+    new TracerOptions(sampler: new ParentBasedSampler(new TraceIdRatioSampler(0.01))), // 1 %, same decision in every service
+    $contextStorage,
+);
+```
+
+A dropped trace yields a `NoopSpan`: nothing is recorded, but the IDs stay valid for propagation. Available samplers: `AlwaysOnSampler`, `AlwaysOffSampler`, `TraceIdRatioSampler`, `ParentBasedSampler`.
+
+### Span limits
+
+```php
+use KaririCode\Observability\Configuration\SpanLimits;
+
+$limits = new SpanLimits(maxAttributes: 128, maxEvents: 128, maxAttributeValueLength: 1024, maxLinks: 128);
+$limits = SpanLimits::unlimited(); // tests only
+```
+
+String values are cut by characters, so UTF-8 sequences stay valid.
+
+### Execution context
+
+The tracer keeps no request state. The active spans live in the `ContextStorage` of kariricode/contract, one per execution context, so concurrent requests on one process never see each other's parents (Spec V4.3.3 §12):
+
+- **PHP-FPM and the CLI:** `FiberContextStorage` is the default.
+- **Swoole, RoadRunner and FrankenPHP:** bind the runtime's storage before `register()`, and the runtime clears it at the end of each request:
+
+```php
+use KaririCode\Contract\Context\ContextStorage;
+
+$container->instance(ContextStorage::class, $runtimeContextStorage);
+$provider->register($container);
+```
+
+The parent of a new span is, in order:
+1. the explicit parent (a span, or a `SpanContext` extracted from headers);
+2. the innermost active span;
+3. a remote parent restored into the storage.
+
+Otherwise the span starts a new trace, so workers never merge unrelated requests. Spans must end in the fiber that started them.
+
+### Context propagation
+
+```php
+use KaririCode\Observability\Tracing\ContextCarrier;
+use KaririCode\Observability\Tracing\Propagator\B3Propagator;
+use KaririCode\Observability\Tracing\Propagator\W3CTraceContext;
+
+$propagator = new W3CTraceContext();
+$headers  = $propagator->inject($span->spanContext);  // ['traceparent' => '00-{trace}-{span}-01', ...]
+$upstream = $propagator->extract($requestHeaders);    // ?SpanContext from untrusted input
+$span     = $tracer->startSpan('message.consume', SpanKind::Consumer, $upstream);
+
+// Across a queue: capture at dispatch, restore in the worker before the job runs
+$envelopeHeaders = new ContextCarrier($contextStorage)->capture();
+new ContextCarrier($workerContextStorage)->restore($envelopeHeaders);
+
+$b3 = new B3Propagator(); // injects the single `b3` header; extracts single and X-B3-* headers
+```
+
+`ContextCarrier` uses the method names of kariricode/queue's `ContextPropagator` (Queue ADR-016), so an adapter there only delegates. `CurrentContext::of($storage)` returns the context a log line or an outgoing call should carry: the active span, else the remote parent.
+
+## 6. Metrics
+
+```php
+use KaririCode\Observability\Configuration\MetricView;
+use KaririCode\Observability\Enum\MetricType;
+use KaririCode\Observability\Metrics\Exemplar;
+use KaririCode\Observability\Metrics\MetricDescriptor;
+use KaririCode\Observability\Metrics\MetricRegistry;
+
+$registry = new MetricRegistry();
+
+// Views strip high-cardinality labels before storage
+$registry->addView(new MetricView('http.*', allowedLabels: ['method', 'status']));
+
+// Descriptors feed # HELP (and # UNIT in OpenMetrics)
+$registry->describe(new MetricDescriptor('http_request_duration_seconds', MetricType::Histogram, 'HTTP latency', 'seconds'));
+
+// Exemplars link a sample to a trace (rendered only in OpenMetrics mode)
+$exemplar = Exemplar::fromContext($span->traceId, $span->spanId, $seconds);
+$registry->histogramWithExemplar('http_request_duration_seconds', $seconds, ['method' => 'GET'], $exemplar);
+```
+
+- **Names** may contain dots internally (`http.server.requests`); exposition sanitizes them.
+- **Labels** are sorted before storage, so `['b' => 1, 'a' => 2]` and `['a' => 2, 'b' => 1]` are the same series.
+- **Counters** reject negative increments (8221).
+- **Cardinality** has no hard per-metric limit; control it with `MetricView`.
+- **Collection:** `collect()` returns a `MetricSnapshot` of clones (`->counters`, `->gauges`, `->histograms`), so a scrape is consistent while requests keep recording.
+
+## 7. Logging
+
+```php
+use KaririCode\Observability\Enum\LogLevel;
+use KaririCode\Observability\Logging\Handler\StreamHandler;
+use KaririCode\Observability\Logging\Processor\ContextEnrichmentProcessor;
+use KaririCode\Observability\Logging\Processor\FingerprintProcessor;
+use KaririCode\Observability\Logging\Processor\RedactionProcessor;
+use KaririCode\Observability\Logging\Processor\SamplingProcessor;
+use KaririCode\Observability\Logging\StructuredLogger;
+
+$logger = new StructuredLogger(LogLevel::Debug, clock: $clock);
+$logger->addProcessor(new ContextEnrichmentProcessor($contextStorage)); // trace_id, span_id, request_id, hostname, pid
+$logger->addProcessor(new SamplingProcessor(maxPerSecond: 100.0));      // per fingerprint; Error+ always passes
+$logger->addProcessor(new RedactionProcessor());                        // email, CPF, CNPJ, cards, tokens, API keys
+$logger->addProcessor(new FingerprintProcessor());                      // log.fingerprint for grouping
+$logger->addHandler(new StreamHandler());
+```
+
+A processor returning `null` drops the entry. Through the provider, redaction is on by default and `logging.redaction = false` is rejected when `environment` is `production` (8215). For custom redaction, pass the patterns: `new RedactionProcessor(['/\bSSN-\d{3}-\d{2}-\d{4}\b/' => '[SSN_REDACTED]'])`.
+
+### PSR-3
+
+Libraries typed against PSR-3 get the same pipeline:
+
+```php
+$psr = $provider->psrLoggerFactory(); // Psr\Log\LoggerInterface — also bound by register()
+$psr->warning('Payment retried for order {id}', ['id' => 42]);
+```
+
+Levels are the eight RFC 5424 names; any other level throws `Psr\Log\InvalidArgumentException`.
+
+### Rate limiting
+
+Error and above are never dropped:
+
+```php
+use KaririCode\Observability\Configuration\LogRate;
+use KaririCode\Observability\Integration\RateLimitedLogger;
+
+$logger = new RateLimitedLogger($structured, $rateLimiter);                 // contract RateLimiter, key "observability.log"
+$logger = new RateLimitedLogger($structured, rate: new LogRate(100.0, 200.0)); // built-in token bucket
+$logger->droppedCount;
+```
+
+### Security events
+
+Authentication, authorization and bypass attempts are recorded in the OWASP Application Logging Vocabulary. They go to a `security` channel that accepts Info and above and is never rate limited (ADR-018, ASVS 5.0 V16.3):
+
+```php
+use KaririCode\Observability\Security\SecurityEvent;
+
+$security = $provider->securityEventRecorderFactory();
+$security->record(SecurityEvent::authnLoginFail($userId));            // authn_login_fail:joebob1, WARN
+$security->record(SecurityEvent::authzFail($userId, 'orders/42'));    // authz_fail:joebob1,orders/42, CRITICAL
+```
+
+Arguments are cleaned of separators and control characters. Every event also increments `security_events_total{event}`.
+
+### Buffered logging
+
+`BufferedLogger` logs immediately and also batches entries to an exporter. It flushes on batch size, on Critical and above, or on destruction:
+
+```php
+use KaririCode\Observability\Logging\BufferedLogger;
+
+$buffered = new BufferedLogger(delegate: $logger, exporter: $exporter, batchSize: 100);
+```
+
+## 8. Exporters
+
+| Exporter | Use |
+|---|---|
+| `OtlpJsonExporter` | OTLP/HTTP JSON to Jaeger, Tempo or any collector — no `ext-curl`; only 2xx counts as success |
+| `JsonExporter` | NDJSON to a stream (`php://stderr` by default) |
+| `PrometheusExporter` | scrape endpoint or node_exporter textfile |
+| `BatchExporter` | batching + `RetryPolicy` (default: 2 retries, 10 ms base, ±25 % jitter) |
+| `AsyncBatchExporter` | same with 3 retries and a 100 ms base; counts dropped batches (blocking, despite the name) |
+| `NullExporter` | discard |
+
+```php
+use KaririCode\Observability\Exporter\BatchExporter;
+use KaririCode\Observability\Exporter\ExponentialBackoffPolicy;
+use KaririCode\Observability\Exporter\OtlpJsonExporter;
+use KaririCode\Observability\Exporter\PrometheusExporter;
+
+$otlp = new OtlpJsonExporter(
+    endpoint: 'http://tempo:4318/v1/traces',
+    resource: $resource,
+    timeoutMs: 10_000,
+    headers: ['Authorization' => 'Bearer ' . getenv('OTLP_TOKEN')],
+);
+
+// Any contract RetryPolicy works; the built-in one is exponential with jitter
+$batched = new BatchExporter($otlp, batchSize: 512, retryPolicy: new ExponentialBackoffPolicy(maxRetries: 5, baseDelayMs: 50));
+
+// Prometheus text 0.0.4 — accepted by every Prometheus server
+$prometheus = new PrometheusExporter($registry);
+header('Content-Type: ' . $prometheus->contentType());
+echo $prometheus->render();
+
+// OpenMetrics 1.0 — exemplars, # UNIT (when the name ends with the unit), _total samples, # EOF
+$openMetrics = new PrometheusExporter($registry, openMetrics: true);
+
+// node_exporter textfile collector — written through temp file + rename
+(new PrometheusExporter($registry, outputPath: '/var/lib/node_exporter/app.prom'))->export([]);
+```
+
+Timestamps are Unix-epoch nanoseconds, as OTLP requires (ADR-010). `SystemClock` produces them from a wall-clock anchor plus a monotonic delta.
+
+## 9. Middleware
+
+PSR-15 middleware. Pipe them after routing, so that the matched route is in the `_route` request attribute, which kariricode/http sets:
+
+```php
+use KaririCode\Observability\Middleware\MetricsMiddleware;
+use KaririCode\Observability\Middleware\RequestIdMiddleware;
+use KaririCode\Observability\Middleware\TracingMiddleware;
+
+$handler->pipe(new RequestIdMiddleware($provider->contextStorageFactory()));
+$handler->pipe(new TracingMiddleware($provider->tracerFactory()));
+$handler->pipe(new MetricsMiddleware($provider->metricCollectorFactory()));
+```
+
+**`RequestIdMiddleware`:**
+- keeps an incoming `X-Request-ID` only when it matches `[A-Za-z0-9._-]{1,128}`, and otherwise generates one, so a client cannot inject text into the logs;
+- stores the ID for log enrichment and echoes it in the response.
+
+**`TracingMiddleware`:**
+- continues the incoming `traceparent` and names the span `METHOD route`;
+- records the status code and marks only 5xx as `Error`;
+- records an exception by class, never by message.
+
+**`MetricsMiddleware`:**
+- records `http.server.requests`, `http.server.responses`, `http.server.errors` and `http.server.duration_ms`;
+- labels them with the method and the route — `unmatched` when routing did not match — never with the raw path.
+
+## 10. Auto-Instrumentation
+
+```php
+use KaririCode\Observability\Attribute\Metered;
+use KaririCode\Observability\Attribute\Traced;
+use KaririCode\Observability\Enum\SpanKind;
+
+final class OrderService
+{
+    #[Traced(spanName: 'order.process', kind: SpanKind::Server)]
+    #[Metered(metricName: 'orders')]
+    public function process(Order $order): Receipt { /* ... */ }
+}
+
+$instrumentor = $provider->instrumentorFactory();
+
+// Call-site wrapper: the service keeps its type
+$process = $instrumentor->wrapMethod($orderService, 'process');
+$receipt = $process($order);
+
+// Explicit proxy: NOT a subtype of OrderService (ADR-008)
+$proxy = $instrumentor->createProxy($orderService);
+$proxy->process($order);
+$proxy->unwrap(); // the original instance
+```
+
+Each call produces a span, `orders_total`, `orders_errors_total` and `orders_duration_ms`. Success leaves the span `Unset`. An exception sets `Error`, records an `exception` event and is rethrown. `#[Observable]` expands into all three attributes.
+
+Container registration never replaces the service. Proxies live under an alias:
+
+```php
+use KaririCode\Observability\Integration\ClassDiscoveryScanner;
+
+$provider = new ObservabilityServiceProvider(['instrumentation' => ['classes' => [OrderService::class]]]);
+$provider->register($container);
+$provider->boot();
+
+$container->get(OrderService::class);                                   // original, type-safe
+$container->get(ClassDiscoveryScanner::proxyId(OrderService::class));   // 'observability.instrumented.App\OrderService'
+```
+
+Directory scanning takes a class-finder closure, for example from kariricode/class-discovery:
+
+```php
+'instrumentation' => ['scan_dirs' => ['src/'], 'discovery' => $attributeDiscovery->discover(...)]
+```
+
+### Type-safe decorators
+
+When consumers depend on an interface, a generated decorator replaces the binding without breaking types (ADR-008):
+
+```php
+use KaririCode\Observability\Attribute\Handler\DecoratorFactory;
+
+$decorators = new DecoratorFactory($instrumentor, cacheDirectory: '/var/cache/app/observability');
+$orders = $decorators->decorate($orderService, OrderServiceInterface::class); // instanceof OrderServiceInterface
+
+$decorators->warmUp([OrderServiceInterface::class => OrderService::class]); // deploy step, no generation at runtime
+```
+
+Through the provider, two keys bind the decorator:
+
+```php
+'instrumentation' => [
+    'decorate'  => [OrderServiceInterface::class => OrderService::class],
+    'cache_dir' => '/var/cache/app/observability',
+]
+```
+
+`$container->get(OrderServiceInterface::class)` then returns the decorator; `OrderService` must resolve under its own class id.
+
+**The generated class:**
+- is `final`, implements only the interface and copies the implementation's signatures, so its default values keep applying;
+- is written once (temp file + rename) and loaded with `require_once` — never `eval()`.
+
+Keep the cache directory outside the web root and writable only by the deploy/runtime user.
+
+**Rejected with 8205:** `static` return types, by-reference returns, instrumented methods with by-reference parameters, interface properties and anonymous implementations. A missing or unwritable cache directory raises 8206.
+
+## 11. Ecosystem Integration
+
+Every integration point is a contract port, a local port or a typed closure. Each is optional, with a built-in fallback (ADR-012, ADR-013):
+
+| Package | Port | Without it |
+|---|---|---|
+| runtime (Swoole, RoadRunner, FrankenPHP) | `ContextStorage` bound in the container | `FiberContextStorage` |
+| dependency-injection | `BindableContainer`, `ServiceProvider` | factories called directly |
+| circuit-breaker | `CircuitBreaker` | built-in breaker (`BreakerThresholds`) |
+| rate-limiter | `RateLimiter` | token bucket (`LogRate`) |
+| async-primitives or any policy | `RetryPolicy` | `ExponentialBackoffPolicy` |
+| queue | `TelemetryQueue` (local port), `ContextCarrier` | in-memory buffer |
+| class-discovery | finder closure | `instrumentation.classes` |
+| configurator | `ConfigProvider`, reader closure | array config |
+
+```php
+use KaririCode\Observability\Configuration\BreakerThresholds;
+use KaririCode\Observability\Contract\TelemetryQueue;
+use KaririCode\Observability\Integration\CircuitBreakingExporter;
+use KaririCode\Observability\Configuration\QueueWorkerOptions;
+use KaririCode\Observability\Integration\PayloadSigner;
+use KaririCode\Observability\Integration\QueueExporter;
+use KaririCode\Observability\Integration\QueueWorker;
+
+// Circuit breaker (ADR-005): a contract CircuitBreaker, or the built-in one
+$exporter = new CircuitBreakingExporter($otlp, $circuitBreaker);
+$exporter = new CircuitBreakingExporter($otlp, thresholds: new BreakerThresholds(failureThreshold: 5, cooldownSeconds: 30));
+$exporter->state;               // CircuitState::Closed|Open|HalfOpen — null when a contract breaker decides
+$exporter->consecutiveFailures; // public read, private write
+
+// Queue export (ADR-006): the request enqueues, a worker exports
+final class RedisTelemetryQueue implements TelemetryQueue
+{
+    public function __construct(private \Redis $redis) {}
+
+    public function push(string $channel, string $payload): void { $this->redis->rPush($channel, $payload); }
+
+    public function pop(string $channel): ?string { return $this->redis->lPop($channel) ?: null; }
+}
+
+$queue = new RedisTelemetryQueue($redis);
+$signer = new PayloadSigner((string) getenv('OBSERVABILITY_QUEUE_KEY'));  // ≥ 32 bytes, never in code
+
+$exporter = new QueueExporter($otlp, queue: $queue, signer: $signer);    // request side: serialize, sign, push
+new QueueWorker($otlp, $queue, new QueueWorkerOptions(signer: $signer))   // worker side: verify, then unserialize
+    ->run(static fn (): bool => $stopping);
+```
+
+### Processor pipeline
+
+Markers and decorators implement the contract's `Processor`; call `process()`:
+
+```php
+use KaririCode\Observability\Core\Telemetry;
+use KaririCode\Observability\Integration\ProcessorPipeline\MetricsProcessor;
+use KaririCode\Observability\Integration\ProcessorPipeline\ObservabilityProcessor;
+use KaririCode\Observability\Integration\ProcessorPipeline\TracingProcessor;
+
+$traced   = TracingProcessor::decorate($tracer, $emailValidator, 'validate.email');
+$metered  = MetricsProcessor::decorate($metrics, $emailValidator, 'validate_email');
+$observed = ObservabilityProcessor::decorate(new Telemetry($tracer, $metrics), $emailValidator, 'validate_email');
+
+$result = $observed->process($input);
+```
+
+### Events, routing and configuration
+
+| Class | Purpose |
+|---|---|
+| `ObservabilityEventPublisher` | dispatches `SpanStartedEvent`, `SpanEndedEvent` (with `SpanStatus`), `MetricRecordedEvent`, `ExportCompletedEvent` through any callable |
+| `EventDispatcherBridge` | metrics and spans around event dispatch |
+| `ObservabilityBridge` | request lifecycle hooks for routers without PSR-15 |
+| `ObservabilityConfigProvider` | declares the `observability.*` defaults and types to kariricode/configurator (contract `ConfigProvider`) |
+| `ConfiguratorBridge` | `createFromConfigReader($configurator->get(...))`, `providerFromConfigReader()`, `createFromConfig(array)` |
+
+## 12. Health Checks and Error Codes
+
+```php
+use KaririCode\Observability\HealthCheck\Check\DatabaseCheck;
+use KaririCode\Observability\HealthCheck\HealthChecker;
+use KaririCode\Observability\HealthCheck\HealthResult;
+
+$health = new HealthChecker();
+$health->register('database', new DatabaseCheck($pdo));
+$health->register('queue', static fn (): HealthResult => $queue->ping() ? HealthResult::healthy() : HealthResult::unhealthy('no pong'));
+
+$report = $health->run(); // HealthReport: $status (HealthStatus), $checks (name → HealthResult with durationMs)
+
+http_response_code($report->isHealthy() ? 200 : 503);
+echo json_encode([
+    'status' => $report->status->name,
+    'checks' => array_map(static fn (HealthResult $r): array => [
+        'status' => $r->status->name, 'message' => $r->message, 'duration_ms' => $r->durationMs,
+    ], $report->checks),
+]);
+```
+
+**Rules:**
+- A check that throws, or a callable that returns anything but a `HealthResult`, counts as `Unhealthy`.
+- The report's status is derived from its checks.
+- There is no `degraded` state, and the wire format belongs to your endpoint.
+
+**Built-in checks:**
+- `DatabaseCheck` — `SELECT 1`; tolerates drivers without `ATTR_TIMEOUT`, e.g. pgsql;
+- `CacheCheck` — write → read → delete.
+
+Every exception extends `ObservabilityException` and implements one family of kariricode/contract, so the edge maps it without knowing this package. Messages never repeat the rejected value.
+
+| Code | Class (family) | Meaning |
+|---|---|---|
+| 8200 / 8201 | `InvalidTraceContextException` (Validation) | invalid trace / span ID |
+| 8203–8208, 8215 | `ConfigurationException` (Configuration) | sampling ratio · class finder missing · decorator unsupported · decorator cache · `boot()` before `register()` · setting out of range · redaction disabled in production |
+| 8209 | `ContextSlotException` (Runtime) | value of another type stored in a context slot |
+| 8210 / 8214 | `ExportException` (Runtime) | export failed · stream unavailable |
+| 8216 | `InvalidSecurityEventException` (Validation) | security event type outside the vocabulary shape |
+| 8220 / 8221 | `InvalidMetricException` (Validation) | invalid name · negative increment |
+| 8230 | `LogHandlerException` (Runtime) | log destination unavailable |
+| 8241 / 8242 | `ServiceResolutionException` (ContainerFailure) | instrumented service missing · container entry of the wrong type |
+
+The codes come from the registry block 8200–8249. Codes 8202, 8211–8213, 8222 and 8240 are retired.
+
+## 13. Quality, Conformance and License
+
+Measured on 2026-10-01 with PHP 8.4.23:
+
+| Gate (Spec V4.3.3 §29) | Result |
+|---|---|
+| `composer test` | 463 tests, 8815 assertions — 0 failures, 0 errors; line coverage 84.68 % (1597/1886), methods 79.84 %, classes 69.09 % (pcov) |
+| `composer phpstan` (level max, src + tests) | 0 errors |
+| `composer psalm` (level 1, src) | 0 errors, 2 written exemptions |
+| `composer cs-check` (PER-CS 3.0 + PHP 8.4 migration) | 0 of 213 files to fix |
+| `composer complexity` | 0 breaches; the baseline is empty and can only stay that way |
+| `composer security` | secret scan clean; `audit --locked` waits for the lock file |
+| `composer infection` | MSI 83.20 % (2172 mutants: 1793 killed, 4 timed out, 10 errors, 365 escaped) — above the required 80 |
+| Size | src 128 files / 8.626 LOC · tests 64 files / 6.248 LOC |
+
+**Conformance.** `tests/Conformance/ArfaConformanceTest.php` enforces Spec V4.3.3:
+- **Errata:** E-001 … E-009, E-040, E-044 and E-047.
+- **Rules:** no mutable static state (§12), no duck typing (§31), one contract family per exception, registry codes.
+- **Properties:** `tests/Unit/Property` checks nine invariants on 200 seeded inputs each — propagation round trips, untrusted-header parsing, sampling monotonicity, redaction idempotence, label escaping, backoff bounds, the span stack and payload signatures.
+- **Structure:** 72-character section markers, one class per file, strict types, no vague names.
+
+Open items and known deviations are listed in [QD-V433](docs/quality/QD-V433-COMPLIANCE.md).
+
+**Micro-benchmarks** (`composer bench`) ran on a static PHP CLI without opcache or JIT. They are host-specific: compare on the same machine only.
+
+| Operation                                |     µs/op |
+|------------------------------------------|------------|
+| span start + end (sampled)               |       4.11 |
+| span start + end (dropped by sampler)    |       3.85 |
+| span with 5 attributes                   |       4.81 |
+| counter increment (2 labels)             |       0.77 |
+| histogram observe (2 labels)             |       0.87 |
+| log, no processors                       |       0.85 |
+| log, enrichment + redaction              |       3.42 |
+| direct call (baseline)                   |       0.05 |
+| instrumented call (span + 2 metrics)     |       8.94 |
+
+<sub>PHP 8.4.23 | opcache not loaded | JIT off | 100000 iterations × 5 runs (median)</sub>
+
+Absolute figures on this host move by up to a quarter between runs (the same span measured 5.31 µs in an earlier run), so compare within one run: a sampled span now costs about 5× a counter increment (4.11 / 0.77 here, 5.31 / 1.06 before), against 3.5× before per-context span state (3.58 / 1.02) — the price of per-context span state ([REVIEW-003](docs/quality/REVIEW-003-v433-alignment.md)).
+
+```bash
+composer test            # PHPUnit
+composer phpstan         # level max
+composer psalm           # level 1
+composer cs-check        # PER-CS 3.0
+composer complexity      # §13 budgets against tools/complexity-baseline.json
+composer infection       # mutation testing, MSI ≥ 80
+composer security        # composer audit --locked + secret scan
+composer sbom            # CycloneDX 1.5 from composer.lock
+composer quality         # cs-check, phpstan, psalm, complexity, test, security
+composer bench
+```
+
+Documentation: [SPEC-001](docs/spec/SPEC-001-observability.md) · [ADRs](docs/README.md) · [ASVS V16 map](docs/security/ASVS-5.0-V16-MAP.md) · [REVIEW-003](docs/quality/REVIEW-003-v433-alignment.md) · [CHANGELOG](CHANGELOG.md)
+
+MIT © Walmir Silva — see [LICENSE](LICENSE).

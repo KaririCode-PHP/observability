@@ -1,0 +1,339 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Tests\Conformance;
+
+use KaririCode\Contract\Exception\Configuration;
+use KaririCode\Contract\Exception\ContainerFailure;
+use KaririCode\Contract\Exception\ExceptionInterface;
+use KaririCode\Contract\Exception\NotFound;
+use KaririCode\Contract\Exception\Protocol;
+use KaririCode\Contract\Exception\Runtime;
+use KaririCode\Contract\Exception\Validation;
+use KaririCode\Observability\Contract\Propagator;
+use KaririCode\Observability\Contract\Sampler;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * ARFA 1.3 Level 1 and Spec V4.3.3 rules checked on the source tree, so a
+ * violation fails CI instead of depending on review. Errata IDs follow the
+ * canonical numbering (E-008 type taxonomy, E-009 levels, E-044 G4 keys,
+ * E-047 messages); section numbers refer to Spec V4.3.3.
+ */
+final class ArfaConformanceTest extends TestCase
+{
+    private const string ROOT = __DIR__ . '/../..';
+
+    /** Bases extended inside the component stay open (E-006 exception). */
+    private const array EXTENSIBLE = ['src/Exception/ObservabilityException.php'];
+
+    private const array FAMILIES = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class];
+
+    private const array RETIRED_CODES = [8202, 8211, 8212, 8213, 8222, 8240];
+
+    private const string CLASS_DECLARATION = '/^\s*((?:(?:final|abstract|readonly)\s+)*)(class|interface|trait|enum)\s+(\w+)/m';
+
+    // ── Spec V4.0 errata ─────────────────────────────────────────────────
+
+    public function testNoJsonSerialize(): void
+    {
+        self::assertSame([], $this->filesMatching('src', '/function\s+jsonSerialize\s*\(/'), 'E-001');
+    }
+
+    public function testNoPropertyHooksOnReadonlyClasses(): void
+    {
+        $violations = [];
+        foreach ($this->files('src') as $file) {
+            $content = $this->read($file);
+            if (str_contains($content, 'readonly class') && preg_match('/\{\s*(?:get|set)\s*(?:=>|\{)/', $content) === 1) {
+                $violations[] = $this->relative($file);
+            }
+        }
+
+        self::assertSame([], $violations, 'E-002');
+    }
+
+    public function testEnumsArePure(): void
+    {
+        self::assertSame([], $this->filesMatching('src', '/^\s*enum\s+\w+\s*:\s*\w+/m'), 'E-003');
+    }
+
+    public function testNoToArrayOrFromArray(): void
+    {
+        self::assertSame([], $this->filesMatching('src', '/function\s+(?:toArray|fromArray)\s*\(/'), 'E-004');
+    }
+
+    public function testDocblocksHaveNoTautologicalOpeners(): void
+    {
+        self::assertSame(
+            [],
+            $this->filesMatching('src', '/\*\s+(?:Gets the|Sets the|Returns the|Represents an?|Executes the)\b/'),
+            'E-005',
+        );
+    }
+
+    public function testConcreteClassesAreFinal(): void
+    {
+        $violations = [];
+        foreach ($this->files('src') as $file) {
+            if (in_array($this->relative($file), self::EXTENSIBLE, true)) {
+                continue;
+            }
+            preg_match_all(self::CLASS_DECLARATION, $this->read($file), $matches, PREG_SET_ORDER);
+            foreach ($matches as $match) {
+                if ($match[2] === 'class' && !str_contains($match[1], 'final')) {
+                    $violations[] = $this->relative($file);
+                }
+            }
+        }
+
+        self::assertSame([], $violations, 'E-006');
+    }
+
+    public function testDataCarriersAreFinalReadonly(): void
+    {
+        $violations = [];
+        foreach (['src/ValueObject', 'src/Event', 'src/Configuration'] as $directory) {
+            foreach ($this->files($directory) as $file) {
+                if (!str_contains($this->read($file), 'final readonly class')) {
+                    $violations[] = $this->relative($file);
+                }
+            }
+        }
+
+        self::assertSame([], $violations, 'E-008');
+    }
+
+    public function testComposerDeclaresConformanceLevelOne(): void
+    {
+        $declared = self::path($this->composer(), 'extra', 'kariricode');
+
+        self::assertSame(1, self::path($declared, 'arfa', 'level'), 'E-009, §29 G4');
+        self::assertContains(self::path($declared, 'asvs', 'level'), [1, 2, 3], '§29 G4');
+        self::assertSame('4.3.3', self::path($declared, 'spec'), 'E-044');
+    }
+
+    // ── Code Quality Directive V4.0 ──────────────────────────────────────
+
+    public function testSectionMarkersAreSeventyTwoCharacters(): void
+    {
+        $violations = [];
+        foreach (array_merge($this->files('src'), $this->files('tests')) as $file) {
+            foreach (explode("\n", $this->read($file)) as $number => $line) {
+                if (str_starts_with(trim($line), '// ──') && mb_strlen(trim($line)) !== 72) {
+                    $violations[] = $this->relative($file) . ':' . ($number + 1);
+                }
+            }
+        }
+
+        self::assertSame([], $violations);
+    }
+
+    public function testOneClassLikePerFile(): void
+    {
+        $violations = [];
+        foreach (array_merge($this->files('src'), $this->files('tests')) as $file) {
+            if (preg_match_all(self::CLASS_DECLARATION, $this->read($file)) !== 1) {
+                $violations[] = $this->relative($file);
+            }
+        }
+
+        self::assertSame([], $violations);
+    }
+
+    public function testStrictTypesEverywhere(): void
+    {
+        $violations = [];
+        foreach (array_merge($this->files('src'), $this->files('tests')) as $file) {
+            if (!str_contains($this->read($file), 'declare(strict_types=1);')) {
+                $violations[] = $this->relative($file);
+            }
+        }
+
+        self::assertSame([], $violations);
+    }
+
+    public function testNoInterfaceSuffixOrVagueNames(): void
+    {
+        $violations = [];
+        foreach ($this->files('src') as $file) {
+            preg_match_all(self::CLASS_DECLARATION, $this->read($file), $matches, PREG_SET_ORDER);
+            foreach ($matches as $match) {
+                if (preg_match('/(?:Interface|Manager|Helper|Utils?)$/', $match[3]) === 1) {
+                    $violations[] = $match[3];
+                }
+            }
+        }
+
+        self::assertSame([], $violations);
+    }
+
+    public function testNoMagicPropertyAccessors(): void
+    {
+        self::assertSame([], $this->filesMatching('src', '/function\s+__(?:get|set|isset|unset)\s*\(/'));
+    }
+
+    public function testSpanStatusIsNeverAString(): void
+    {
+        self::assertSame([], $this->filesMatching('src', '/setStatus\(\s*[\'"]/'));
+    }
+
+    // ── Structure ────────────────────────────────────────────────────────
+
+    public function testContractsAreInterfaces(): void
+    {
+        foreach ($this->files('src/Contract') as $file) {
+            self::assertTrue(interface_exists($this->className($file)), $this->relative($file));
+        }
+    }
+
+    public function testExceptionsExposeStaticFactories(): void
+    {
+        foreach ($this->files('src/Exception') as $file) {
+            if (in_array($this->relative($file), self::EXTENSIBLE, true)) {
+                continue; // The abstract base has no factories of its own
+            }
+            self::assertStringContainsString('public static function', $this->read($file), $this->relative($file));
+        }
+    }
+
+    public function testEachExceptionImplementsExactlyOneContractFamily(): void
+    {
+        foreach ($this->files('src/Exception') as $file) {
+            $class = new \ReflectionClass($this->className($file));
+            self::assertTrue($class->implementsInterface(ExceptionInterface::class), $class->getName());
+            if ($class->isAbstract()) {
+                continue;
+            }
+
+            $families = array_filter(self::FAMILIES, $class->implementsInterface(...));
+            self::assertCount(1, $families, "{$class->getShortName()} must implement exactly one family");
+        }
+    }
+
+    public function testNoMutableStaticState(): void
+    {
+        foreach ($this->files('src') as $file) {
+            self::assertDoesNotMatchRegularExpression('/^\s*(?:(?:public|protected|private)\s+)?static\s+(?!function\b|fn\b)[\w?\\\\|]*\s*\$/m', $this->read($file), '§12: ' . $this->relative($file));
+        }
+    }
+
+    public function testNoDuckTyping(): void
+    {
+        foreach ($this->files('src') as $file) {
+            $source = $this->read($file);
+            self::assertStringNotContainsString('method_exists(', $source, '§31: ' . $this->relative($file));
+            self::assertDoesNotMatchRegularExpression('/is_callable\(\s*\[/', $source, '§31: ' . $this->relative($file));
+        }
+    }
+
+    public function testRootQualityConfigurationIsPresentAndTheLockIsCommitted(): void
+    {
+        foreach (['phpstan.neon', 'psalm.xml', 'phpunit.xml.dist', '.php-cs-fixer.dist.php', 'infection.json.dist'] as $config) {
+            self::assertFileExists(self::ROOT . '/' . $config, '§31');
+        }
+        self::assertStringNotContainsString('composer.lock', (string) @file_get_contents(self::ROOT . '/.gitignore'), '§32');
+    }
+
+    /** Reserved block 8200–8299; codes in use: 8200–8251. */
+    public function testErrorCodesStayInTheComponentRange(): void
+    {
+        foreach ($this->files('src/Exception') as $file) {
+            preg_match_all('/,\s*(8\d{3}),?\s*\)/', $this->read($file), $matches); // codes passed to the constructor, not docblock mentions
+            foreach ($matches[1] as $code) {
+                self::assertGreaterThanOrEqual(8200, (int) $code, 'Registry block 8200–8249');
+                self::assertLessThanOrEqual(8249, (int) $code, 'Registry block 8200–8249');
+                self::assertNotContains((int) $code, self::RETIRED_CODES, 'Retired codes are never reused');
+            }
+        }
+    }
+
+    public function testSamplersAndPropagatorsImplementTheirContracts(): void
+    {
+        foreach (glob(self::ROOT . '/src/Sampling/*Sampler.php') ?: [] as $file) {
+            self::assertContains(Sampler::class, class_implements($this->className($file)) ?: []);
+        }
+        foreach ($this->files('src/Tracing/Propagator') as $file) {
+            self::assertContains(Propagator::class, class_implements($this->className($file)) ?: []);
+        }
+    }
+
+    public function testComposerRequiresTheContractPackage(): void
+    {
+        self::assertIsString(self::path($this->composer(), 'require', 'kariricode/contract'));
+    }
+
+    public function testRequiredDirectoriesExist(): void
+    {
+        foreach (['src/Contract', 'src/Core', 'src/Tracing', 'src/Metrics', 'src/Logging', 'src/Exporter', 'src/Integration', 'src/Attribute', 'src/Provider', 'docs/adr', 'docs/spec'] as $directory) {
+            self::assertDirectoryExists(self::ROOT . '/' . $directory);
+        }
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────
+
+    /** @return list<string> */
+    private function files(string $directory): array
+    {
+        $files = [];
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator(self::ROOT . '/' . $directory, \FilesystemIterator::SKIP_DOTS),
+        );
+        foreach ($iterator as $file) {
+            if ($file instanceof \SplFileInfo && $file->isFile() && $file->getExtension() === 'php') {
+                $files[] = $file->getPathname();
+            }
+        }
+        sort($files);
+
+        return $files;
+    }
+
+    /** @return list<string> */
+    private function filesMatching(string $directory, string $pattern): array
+    {
+        return array_values(array_map(
+            $this->relative(...),
+            array_filter($this->files($directory), fn(string $file): bool => preg_match($pattern, $this->read($file)) === 1),
+        ));
+    }
+
+    private function read(string $path): string
+    {
+        $content = file_get_contents($path);
+
+        return $content !== false ? $content : self::fail("Cannot read {$path}");
+    }
+
+    private function relative(string $path): string
+    {
+        return ltrim(substr($path, strlen(self::ROOT)), '/');
+    }
+
+    /** @return class-string */
+    private function className(string $file): string
+    {
+        $relative = substr($this->relative($file), strlen('src/'), -strlen('.php'));
+        $class = 'KaririCode\\Observability\\' . str_replace('/', '\\', $relative);
+
+        return class_exists($class) || interface_exists($class) ? $class : self::fail("Not autoloadable: {$class}");
+    }
+
+    private function composer(): mixed
+    {
+        return json_decode($this->read(self::ROOT . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    private static function path(mixed $data, string ...$keys): mixed
+    {
+        foreach ($keys as $key) {
+            if (!is_array($data) || !array_key_exists($key, $data)) {
+                return null;
+            }
+            $data = $data[$key];
+        }
+
+        return $data;
+    }
+}

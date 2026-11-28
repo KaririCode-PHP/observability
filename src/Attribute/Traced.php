@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Attribute;
+
+use KaririCode\Observability\Enum\SpanKind;
+
+/**
+ * Marks a method for tracing by {@see Handler\ServiceInstrumentor}.
+ *
+ * The span records duration and, on exception, Error status plus an
+ * "exception" event. Successful calls stay Unset: per the OpenTelemetry
+ * Trace API, instrumentation does not claim Ok on the application's behalf.
+ */
+#[\Attribute(\Attribute::TARGET_METHOD | \Attribute::IS_REPEATABLE)]
+final readonly class Traced
+{
+    /**
+     * @param ?string $spanName Defaults to "{snake_class}.{snake_method}"
+     * @param array<string, string|int|float|bool> $attributes Static attributes on every span
+     * @param bool $recordArgs Adds arguments as arg.0, arg.1, ... (strings capped at 256 chars)
+     * @param bool $recordResult Adds the return value as "result"
+     * @param bool $recordException Adds an "exception" event when the call throws
+     */
+    public function __construct(
+        public ?string $spanName = null,
+        public SpanKind $kind = SpanKind::Internal,
+        public array $attributes = [],
+        public bool $recordArgs = false,
+        public bool $recordResult = false,
+        public bool $recordException = true,
+    ) {}
+}

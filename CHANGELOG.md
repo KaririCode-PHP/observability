@@ -1,0 +1,134 @@
+# Changelog
+
+All notable changes to `kariricode/observability`. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased] — 4.0.0 (Spec V4.3.3 and contract 2.11 alignment, 2026-10-01)
+
+Release blocker: `kariricode/contract ^2.11` is not published on Packagist yet (latest: 2.8.6). The lock file, `composer audit --locked` and CI wait for it.
+
+### Breaking
+- **Context.** Trace context lives in `KaririCode\Contract\Context\ContextStorage` (ADR-012):
+  - `Contract\ContextStorage`, `StaticContextStorage`, `ContextPropagation` and the baggage API are removed;
+  - `FiberContextStorage` now implements the contract (`store`, `find`, `clear`).
+- **Tracer.** `Tracer::startSpan()` and `Observability::startSpan()` accept `Span|SpanContext|null $parent`.
+- **Exceptions.** `ObservabilityException` is abstract. Factories moved to final family classes:
+  - `InvalidTraceContextException`, `InvalidMetricException`, `ConfigurationException`;
+  - `ExportException`, `LogHandlerException`, `ContextSlotException`, `ServiceResolutionException`.
+- **Codes:**
+  - moved: 8250→8204, 8251→8241, 8252→8205, 8253→8206;
+  - retired: 8202, 8211–8213, 8222, 8240.
+- **Provider.** `ObservabilityServiceProvider` implements contract `DI\ServiceProvider`: `register(BindableContainer)` then `boot()` with no argument.
+- **Configuration readers:**
+  - `fromConfigurator(object)` → `fromConfigReader(\Closure)`;
+  - `ConfiguratorBridge::createFromConfigurator()` / `providerFromConfigurator()` → `createFromConfigReader()` / `providerFromConfigReader()`.
+- **Middleware.** The three middlewares are PSR-15 (`process(ServerRequestInterface, RequestHandlerInterface)`); the route comes from the `_route` attribute.
+- **Integrations.** `ObservabilityBridge` no longer takes a context storage.
+- **Resilience constructors** (ADR-013):
+  - `CircuitBreakingExporter($delegate, ?CircuitBreaker, ?BreakerThresholds, ?Clock)`;
+  - `RateLimitedLogger($delegate, ?RateLimiter, ?LogRate, ?Clock)`;
+  - `BatchExporter` / `AsyncBatchExporter($delegate, $batchSize, ?RetryPolicy, ?Closure $sleep)`.
+- **Queue.** `QueueExporter` takes a `TelemetryQueue`; `QueueExporter::runWorker()` → `QueueWorker::run()`.
+- **Class discovery.** `ClassDiscoveryScanner` takes a class-finder closure, and its `register*()` methods take a `BindableContainer`.
+- **Smaller signatures.** `LogEntry::create()` keeps `(level, message, context)`; `Contract\Clock` extends PSR-20.
+- **P2 round** (ADR-016, ADR-017):
+  - `TracerImpl($exporter, ?TracerOptions, ?ContextStorage, ?Clock)`;
+  - `SpanImpl($context, $name, $kind, ?SpanOptions)`;
+  - `InstrumentedCallable(Closure, MethodMetadata, Telemetry)`;
+  - `ServiceInstrumentor(..., Clock)`;
+  - `ObservabilityProcessor::decorate(Telemetry, Processor, ?string)`;
+  - `ObservabilityEventPublisher::onSpanStarted(Span)` and `onSpanEnded(SpanImpl)`;
+  - `MetricCollector::collect()` returns `MetricSnapshot` (`->counters`, not `['counters']`);
+  - `logging.redaction = false` is rejected in production (8215).
+
+### Added
+- **Security events** (ADR-018):
+  - `Security\SecurityEvent` (OWASP Logging Vocabulary) and `Security\SecurityEventRecorder`;
+  - the provider binds a recorder on a `security` channel that is never rate limited;
+  - `RequestIdMiddleware` and `QueueWorker` report their own refusals when given a recorder.
+- **Configuration:** `logging.stream` sets where the provider's log handler writes (default `php://stderr`).
+- **Tests:** mutation-driven tests for the pipeline decorators, the metric registry, health checks and the log pipeline; MSI 83.20 % over all of `src`.
+- **Signing-key rotation:** `PayloadSigner($current, ...$previousKeys)`.
+- **Documentation:**
+  - ASVS 5.0 Level 2 map for V16 (`docs/security/`);
+  - ADR-019: profiles signal deferred while OpenTelemetry Profiles is alpha.
+- **Parameter objects:** `Core\Telemetry`, `Configuration\TracerOptions`, `Tracing\SpanOptions`.
+- **Metrics:** `Metrics\MetricSnapshot` (clones).
+- **Export:** `Exporter\ExpositionWriter`.
+- **Queue signing:** `Integration\PayloadSigner` (HMAC-SHA-256) and `QueueWorkerOptions::$signer`.
+- **Tests:** seeded property-based suite in `tests/Unit/Property` (9 properties × 200 runs).
+- **Tracing context:**
+  - `Tracing\ActiveSpans`, `CurrentContext`, `ContextCarrier` (capture/restore, Queue ADR-016 names);
+  - `IdGenerator` (`Random\Randomizer`);
+  - `ValueObject\RequestId`.
+- **Interoperability:** `Logging\PsrLogger` (PSR-3), `Configuration\ObservabilityConfigProvider` (contract `ConfigProvider`).
+- **Resilience settings:**
+  - `Configuration\LogRate`, `BreakerThresholds`, `QueueWorkerOptions` (code 8208 when out of range);
+  - `Exporter\ExponentialBackoffPolicy` (contract `RetryPolicy`) and `ExportRetrier`.
+- **Ports:** `Contract\TelemetryQueue` and `Integration\QueueWorker`.
+- **Tooling** (ADR-015):
+  - `tools/complexity.php` with a shrink-only baseline;
+  - `tools/secret-scan.php`, `tools/sbom.php` (CycloneDX 1.5);
+  - `infection.json.dist`;
+  - CI with actions pinned by commit SHA;
+  - scripts `complexity`, `infection`, `security`, `sbom`.
+- **Conformance checks:** no static state, no duck typing, one family per exception, registry codes, G4 keys, root configs, committed lock.
+
+### Changed
+- **Dev dependencies:** `infection/infection` constraint `^0.35`; `^0.29` excluded the version the gate was measured with.
+- **Dependencies:** `kariricode/contract ^2.11`, `psr/clock`, `psr/http-message`, `psr/http-server-middleware` and `psr/log` are required.
+- **Metadata:** `extra.kariricode` declares ARFA 1.3 L1, ASVS 5.0 L2 and spec 4.3.3.
+- **Time through `Clock`:** the logger, sampling processor, health checker, HTTP metrics and rate limiter read it; randomness goes through `Randomizer`.
+- **Messages** never contain the rejected value (E-047).
+- **Performance:** a sampled span costs about 5× a counter increment in the same run, up from 3.5×, for per-context span state; absolute figures vary by up to a quarter between runs on the reference host (REVIEW-003).
+
+### Fixed
+- **Complexity.** Every §13 breach is fixed; the complexity baseline is empty.
+- **Time.** The last direct `hrtime()` reads (instrumented calls, pipeline decorators) go through `Clock`.
+- **Concurrency:** concurrent requests on one process no longer share the active-span stack.
+- **Security:** a malformed or hostile `X-Request-ID` is replaced instead of being copied into every log line.
+- **Docs:** the documentation no longer promises a per-metric cardinality guard.
+
+## 4.0.0 development — verified review (2026-09-29)
+
+Superseded note: the `kariricode/contract ^4.0` requirement of this pass was wrong — the contract stays on 2.x (see the section above).
+
+### Breaking
+- `Span::setStatus()` takes `SpanStatus` (pure enum) instead of `'ok'|'error'|'unset'` (ADR-009).
+- `ObservabilityManager` renamed to `ObservabilityFacade` (Spec V4.0: no vague names).
+- `ConfiguratorBridge::fromArray()` renamed to `createFromConfig()` (E-004).
+- `Traced::$errorStatus` removed (it was never read).
+- `CircuitBreakingExporter::state()` / `consecutiveFailures()`, `QueueExporter::pendingCount()`, `RateLimitedLogger::droppedCount()` became properties (property hooks / asymmetric visibility).
+- `ObservabilityProxy` no longer forwards property access (`__get`/`__set`/`__isset` removed); use `unwrap()`.
+- Provider: `circuitBreakingExporterFactory()` and `rateLimitedLoggerFactory()` replaced by config keys wired into the real chain; SIGTERM/SIGINT handlers are no longer installed.
+- `SpanEndedEvent::$status` and `ObservabilityEventPublisher::onSpanEnded()` use `SpanStatus`.
+- `Span` identity is exposed as properties (`$span->traceId`, `->spanId`, `->parentSpanId`, `->name`, `->kind`, `->spanContext`); `SpanImpl` export accessors (`status()`, `attributes()`, `events()`, `startNano()`, `endNano()`, `statusDescription()`) and `TracerImpl::resource()`/`sampler()` became properties (ADR-011).
+- `HealthChecker::run()` returns a `HealthReport`; `HealthResult` carries a `HealthStatus` enum and the probe duration instead of `bool $healthy`. `CacheCheck`/`DatabaseCheck` no longer implement `__invoke()`.
+
+### Fixed
+- Provider exported every span to `NullExporter`; `tracing.exporter` / `tracing.otlp_endpoint` now feed the chain the tracer actually uses.
+- The final partial batch stayed in `BatchExporter` at request end: `Tracer::flush()` now force-flushes the chain.
+- OTLP timestamps came from `hrtime()` (arbitrary origin); `SystemClock` now yields Unix-epoch nanoseconds.
+- Prometheus text output contained dotted names and exemplars, which make a scrape fail; names are sanitized and exemplars move to the OpenMetrics mode.
+- Sequential root spans shared one trace ID for the tracer's lifetime (fatal in long-running workers).
+- Finished spans accumulated forever when the tracer had no exporter; exporter exceptions escaped `Span::end()`.
+- `QueueExporter` JSON-encoded spans (private state lost); it now uses `serialize()` with `allowed_classes`.
+- Registering instrumented proxies replaced typed services (TypeError for consumers); they are now registered under `observability.instrumented.{FQCN}`.
+- Pipeline decorators produced invalid metric names for anonymous processors.
+- Log timestamps came from `hrtime()` and were rendered near 1970; `JsonFormatter` also formatted local time with a `Z` (UTC) suffix.
+- `OtlpJsonExporter` judged success by the first status line; after a redirect the final one decides.
+- `SamplingProcessor` kept one bucket per distinct message forever (unbounded memory in workers); it now evicts the least recently used beyond `maxTrackedMessages`.
+- `DatabaseCheck` reported a healthy PostgreSQL server as unreachable (pdo_pgsql rejects `ATTR_TIMEOUT`).
+- `CircuitBreakingExporter` read `microtime()` directly; it now takes a `Clock`.
+- Metric labels are canonicalized (sorted), so exposition no longer depends on call order.
+- `phpstan.neon` was invalid for PHPStan 2 (removed option, missing excluded path).
+- The test suite never ran (duplicate class declaration); tests restructured one class per file.
+
+### Added
+- `SpanStatus` and `CircuitState` pure enums; `PrometheusExporter` OpenMetrics mode and `contentType()`.
+- `ClassDiscoveryScanner::registerClassesInContainer()` and `proxyId()`; `QueueExporter::runWorker(shouldStop:)`.
+- Conformance suite for errata E-001…E-009, section markers, one class per file, strict types, vague names.
+- `DecoratorFactory` / `DecoratorSourceGenerator`: generated, type-safe decorators for interface-typed services; Provider keys `instrumentation.decorate` and `instrumentation.cache_dir`; error codes 8252/8253.
+- `HealthStatus` enum, `HealthReport` value object.
+- `#[\Override]` on every method that implements or overrides a parent (131 methods).
+- `benchmarks/run.php`, `.php-cs-fixer.dist.php` (PER-CS 3.0), Psalm issue handlers with written rationale.
+- LICENSE, CHANGELOG, `.gitignore`, `.gitattributes`.

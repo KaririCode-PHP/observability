@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\HealthCheck;
+
+use KaririCode\Observability\Enum\HealthStatus;
+
+/**
+ * Aggregated outcome of HealthChecker::run().
+ *
+ * The status is derived from the checks in the constructor, so a report
+ * can never claim Healthy while holding a failed check. A report without
+ * checks is Healthy. Rendering (JSON body, 200/503) belongs to the
+ * endpoint that serves it; the report carries no wire format (E-004).
+ */
+final readonly class HealthReport
+{
+    public HealthStatus $status;
+
+    /** @param array<string, HealthResult> $checks keyed by check name, in registration order */
+    public function __construct(
+        public array $checks,
+    ) {
+        $this->status = array_any($checks, static fn(HealthResult $result): bool => !$result->isHealthy())
+            ? HealthStatus::Unhealthy
+            : HealthStatus::Healthy;
+    }
+
+    public function isHealthy(): bool
+    {
+        return $this->status === HealthStatus::Healthy;
+    }
+
+    /** @return array<string, HealthResult> */
+    public function failures(): array
+    {
+        return array_filter($this->checks, static fn(HealthResult $result): bool => !$result->isHealthy());
+    }
+}

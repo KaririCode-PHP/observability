@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Logging\Processor;
+
+use KaririCode\Contract\Context\ContextStorage;
+use KaririCode\Observability\Contract\LogProcessor;
+use KaririCode\Observability\Tracing\CurrentContext;
+use KaririCode\Observability\ValueObject\LogEntry;
+use KaririCode\Observability\ValueObject\RequestId;
+
+/**
+ * Correlates every log line with the trace and the request it belongs to.
+ *
+ * Adds hostname and PID, the trace and span IDs of the CurrentContext when
+ * the entry has none, and the RequestId stored by RequestIdMiddleware —
+ * the log half of ARFA 1.3 P5's correlated signals.
+ *
+ * Side effects: none; it returns a new LogEntry.
+ *
+ * Example: `$logger->addProcessor(new ContextEnrichmentProcessor($storage));`
+ *
+ * References: ADR-012, SPEC-001 §6.
+ */
+final class ContextEnrichmentProcessor implements LogProcessor
+{
+    private readonly string $hostname;
+
+    private readonly int $pid;
+
+    public function __construct(
+        private readonly ?ContextStorage $contextStorage = null,
+    ) {
+        $host = gethostname();
+        $this->hostname = $host === false || $host === '' ? 'unknown' : $host;
+        $pid = getmypid();
+        $this->pid = $pid === false ? 0 : $pid;
+    }
+
+    #[\Override]
+    public function process(LogEntry $entry): LogEntry
+    {
+        $current = $this->contextStorage === null ? null : CurrentContext::of($this->contextStorage);
+        $requestId = $this->contextStorage?->find(RequestId::class);
+
+        $context = array_merge($entry->context, ['hostname' => $this->hostname, 'pid' => $this->pid]);
+        if ($requestId !== null) {
+            $context['request_id'] = $requestId->value;
+        }
+
+        return new LogEntry(
+            $entry->level,
+            $entry->message,
+            $context,
+            $entry->timestamp,
+            $entry->traceId ?? $current?->traceId,
+            $entry->spanId ?? $current?->spanId,
+            $entry->channel,
+        );
+    }
+}

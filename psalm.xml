@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<psalm
+    errorLevel="1"
+    phpVersion="8.4"
+    resolveFromConfigFile="true"
+    findUnusedBaselineEntry="true"
+    findUnusedCode="false"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns="https://getpsalm.org/schema/config"
+    xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
+>
+    <projectFiles>
+        <directory name="src"/>
+        <ignoreFiles allowMissingFiles="true">
+            <directory name="vendor"/>
+        </ignoreFiles>
+    </projectFiles>
+
+    <issueHandlers>
+        <!--
+            mixed is the honest type where values cross a typed boundary that
+            cannot know them: BindableContainer::get(), PSR-7 request attributes,
+            results of instrumented callables and configuration readers
+            (21 sites, measured 2026-10-01). Assigning it is allowed; every use
+            must still narrow it, which MixedArgument, MixedMethodCall and
+            friends keep enforcing.
+        -->
+        <MixedAssignment errorLevel="suppress"/>
+
+        <!-- Psalm 6 treats virtual (get-hook-only) properties as uninitialized; they have no backing value. -->
+        <PropertyNotSetInConstructor>
+            <errorLevel type="suppress">
+                <referencedProperty name="KaririCode\Observability\Tracing\SpanImpl::$traceId"/>
+                <referencedProperty name="KaririCode\Observability\Tracing\SpanImpl::$spanId"/>
+                <referencedProperty name="KaririCode\Observability\Tracing\SpanImpl::$parentSpanId"/>
+                <referencedProperty name="KaririCode\Observability\Tracing\NoopSpan::$traceId"/>
+                <referencedProperty name="KaririCode\Observability\Tracing\NoopSpan::$spanId"/>
+                <referencedProperty name="KaririCode\Observability\Tracing\NoopSpan::$parentSpanId"/>
+                <referencedProperty name="KaririCode\Observability\Integration\CircuitBreakingExporter::$state"/>
+                <referencedProperty name="KaririCode\Observability\Integration\QueueExporter::$pendingCount"/>
+            </errorLevel>
+        </PropertyNotSetInConstructor>
+    </issueHandlers>
+</psalm>

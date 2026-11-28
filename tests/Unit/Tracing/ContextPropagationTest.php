@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Tests\Unit\Tracing;
+
+use KaririCode\Observability\Configuration\TracerOptions;
+use KaririCode\Observability\Core\FiberContextStorage;
+use KaririCode\Observability\Enum\SpanKind;
+use KaririCode\Observability\Sampling\AlwaysOnSampler;
+use KaririCode\Observability\Tracing\ActiveSpans;
+use KaririCode\Observability\Tracing\ContextCarrier;
+use KaririCode\Observability\Tracing\CurrentContext;
+use KaririCode\Observability\Tracing\IdGenerator;
+use KaririCode\Observability\Tracing\SpanContext;
+use KaririCode\Observability\Tracing\TracerImpl;
+use PHPUnit\Framework\TestCase;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
+
+/**
+ * Trace context kept in the contract ContextStorage: active spans per
+ * execution context, carrier capture/restore, seeded IDs.
+ */
+final class ContextPropagationTest extends TestCase
+{
+    private const string REMOTE_TRACE = '4bf92f3577b34da6a3ce929d0e0e4736';
+
+    private const string REMOTE_SPAN = '00f067aa0ba902b7';
+
+    public function testConcurrentFibersSharingOneTracerKeepTheirOwnParents(): void
+    {
+        $storage = new FiberContextStorage();
+        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $storage);
+        $observed = [];
+
+        $request = static function (string $name) use ($tracer, &$observed): void {
+            $root = $tracer->startSpan("{$name}.root", SpanKind::Server);
+            \Fiber::suspend(); // The other request runs here
+            $child = $tracer->startSpan("{$name}.child");
+            $observed[$name] = [$root->spanId, $child->parentSpanId, $tracer->activeSpan()?->name];
+            $child->end();
+            $root->end();
+        };
+        $first = new \Fiber($request);
+        $second = new \Fiber($request);
+        $first->start('first');
+        $second->start('second');
+        $first->resume();
+        $second->resume();
+
+        self::assertSame($observed['first'][0], $observed['first'][1], 'first.child must descend from first.root');
+        self::assertSame($observed['second'][0], $observed['second'][1], 'second.child must descend from second.root');
+        self::assertSame(['first.child', 'second.child'], [$observed['first'][2], $observed['second'][2]]);
+        self::assertNull($tracer->activeSpan(), 'Nothing leaks into the main context');
+    }
+
+    public function testAnExplicitSpanContextParentContinuesARemoteTrace(): void
+    {
+        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()));
+
+        $span = $tracer->startSpan('consume', SpanKind::Consumer, new SpanContext(self::REMOTE_TRACE, self::REMOTE_SPAN));
+
+        self::assertSame(self::REMOTE_TRACE, $span->traceId);
+        self::assertSame(self::REMOTE_SPAN, $span->parentSpanId);
+    }
+
+    public function testCarrierCapturesTheActiveSpanAndRestoresItAsTheNextParent(): void
+    {
+        $producer = new FiberContextStorage();
+        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $producer);
+        $dispatch = $tracer->startSpan('orders.dispatch', SpanKind::Producer);
+        $headers = new ContextCarrier($producer)->capture();
+        $dispatch->end();
+
+        $worker = new FiberContextStorage();
+        new ContextCarrier($worker)->restore($headers);
+        $job = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $worker)->startSpan('orders.handle', SpanKind::Consumer);
+
+        self::assertSame($dispatch->traceId, $job->traceId);
+        self::assertSame($dispatch->spanId, $job->parentSpanId);
+    }
+
+    public function testCarrierCapturesNothingWithoutAContextAndIgnoresGarbage(): void
+    {
+        $storage = new FiberContextStorage();
+        $carrier = new ContextCarrier($storage);
+
+        $carrier->restore(['traceparent' => "00-zz-\n-01"]);
+
+        self::assertSame([], $carrier->capture());
+        self::assertNull(CurrentContext::of($storage));
+    }
+
+    public function testCurrentContextPrefersTheActiveSpanOverARemoteParent(): void
+    {
+        $storage = new FiberContextStorage();
+        $storage->store(SpanContext::class, new SpanContext(self::REMOTE_TRACE, self::REMOTE_SPAN));
+        $span = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $storage)->startSpan('local');
+
+        self::assertSame($span->spanId, CurrentContext::of($storage)?->spanId);
+        $span->end();
+        self::assertSame(self::REMOTE_SPAN, CurrentContext::of($storage)?->spanId);
+    }
+
+    public function testActiveSpansRemovesSpansThatEndOutOfOrder(): void
+    {
+        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()));
+        $outer = $tracer->startSpan('outer');
+        $inner = $tracer->startSpan('inner');
+
+        $outer->end();
+
+        self::assertSame($inner, $tracer->activeSpan());
+        self::assertSame([$inner], new ActiveSpans([$outer, $inner])->without($outer)->spans);
+    }
+
+    public function testSeededGeneratorsRepeatAndNeverProduceInvalidIds(): void
+    {
+        $first = new IdGenerator(new Randomizer(new Mt19937(42)));
+        $second = new IdGenerator(new Randomizer(new Mt19937(42)));
+
+        self::assertSame($first->traceId(), $second->traceId());
+        self::assertMatchesRegularExpression('/^(?!0{16}$)[0-9a-f]{16}$/', $first->spanId());
+        self::assertMatchesRegularExpression('/^(?!0{32}$)[0-9a-f]{32}$/', new IdGenerator()->traceId());
+    }
+}

@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Exporter;
+
+use KaririCode\Contract\Resilience\RetryPolicy;
+use KaririCode\Observability\Exception\ConfigurationException;
+use Random\Randomizer;
+
+/**
+ * Built-in RetryPolicy of the batch exporters: retries every failure up to
+ * maxRetries times, waiting baseDelayMs × 2^(attempt−1) ± 25 %, capped at
+ * maxDelayMs.
+ *
+ * It applies only when no RetryPolicy of kariricode/contract 2.10 is
+ * injected; kariricode/async-primitives' JitteredBackoff replaces it
+ * without any change to the exporters. `$attempt` counts the calls already
+ * made, all failed (contract semantics).
+ *
+ * Preconditions: maxRetries ≥ 0, baseDelayMs ≥ 0, maxDelayMs ≥ baseDelayMs,
+ * else ConfigurationException 8208.
+ *
+ * Example: `new BatchExporter($otlp, retryPolicy: new ExponentialBackoffPolicy(maxRetries: 5))`.
+ *
+ * References: Brooker, "Exponential Backoff And Jitter" (AWS, 2015); ADR-013.
+ */
+final readonly class ExponentialBackoffPolicy implements RetryPolicy
+{
+    public function __construct(
+        private int $maxRetries = 2,
+        private int $baseDelayMs = 10,
+        private int $maxDelayMs = 10_000,
+        private Randomizer $randomizer = new Randomizer(),
+    ) {
+        if ($maxRetries < 0 || $baseDelayMs < 0 || $maxDelayMs < $baseDelayMs) {
+            throw ConfigurationException::invalidSetting('retry policy');
+        }
+    }
+
+    #[\Override]
+    public function shouldRetry(\Throwable $error, int $attempt): bool
+    {
+        return $attempt <= $this->maxRetries;
+    }
+
+    #[\Override]
+    public function delayMilliseconds(\Throwable $error, int $attempt): int
+    {
+        $delay = min($this->maxDelayMs, $this->baseDelayMs * (1 << min(30, max(0, $attempt - 1))));
+        $jitter = (int) round((float) $delay * 0.25 * ($this->randomizer->nextFloat() * 2.0 - 1.0));
+
+        return max(0, $delay + $jitter);
+    }
+}

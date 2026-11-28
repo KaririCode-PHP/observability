@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Tests\Unit\HealthCheck;
+
+use KaririCode\Observability\Contract\HealthCheck;
+use KaririCode\Observability\Enum\HealthStatus;
+use KaririCode\Observability\HealthCheck\Check\CacheCheck;
+use KaririCode\Observability\HealthCheck\Check\DatabaseCheck;
+use KaririCode\Observability\HealthCheck\HealthChecker;
+use KaririCode\Observability\HealthCheck\HealthReport;
+use KaririCode\Observability\HealthCheck\HealthResult;
+use PHPUnit\Framework\TestCase;
+
+final class HealthCheckerTest extends TestCase
+{
+    public function testReportIsHealthyWhenEveryCheckPasses(): void
+    {
+        $checker = new HealthChecker();
+        $checker->register('db', static fn(): HealthResult => HealthResult::healthy());
+        $checker->register('cache', new class implements HealthCheck {
+            public function check(): HealthResult
+            {
+                return HealthResult::healthy('warm');
+            }
+        });
+
+        $report = $checker->run();
+
+        self::assertSame(HealthStatus::Healthy, $report->status);
+        self::assertTrue($report->isHealthy());
+        self::assertSame(['db', 'cache'], array_keys($report->checks));
+        self::assertSame('warm', $report->checks['cache']->message);
+        self::assertSame([], $report->failures());
+    }
+
+    public function testOneFailingCheckMakesTheReportUnhealthy(): void
+    {
+        $checker = new HealthChecker();
+        $checker->register('db', static fn(): HealthResult => HealthResult::healthy());
+        $checker->register('queue', static fn(): HealthResult => HealthResult::unhealthy('broker down'));
+
+        $report = $checker->run();
+
+        self::assertSame(HealthStatus::Unhealthy, $report->status);
+        self::assertSame(['queue'], array_keys($report->failures()));
+    }
+
+    public function testThrowingCheckIsUnhealthyAndDoesNotEscape(): void
+    {
+        $checker = new HealthChecker();
+        $checker->register('db', static fn(): never => throw new \RuntimeException('connection refused'));
+
+        $result = $checker->run()->checks['db'];
+
+        self::assertSame(HealthStatus::Unhealthy, $result->status);
+        self::assertSame('connection refused', $result->message);
+    }
+
+    public function testCallableReturningAnythingElseIsUnhealthy(): void
+    {
+        $checker = new HealthChecker();
+        // @phpstan-ignore argument.type (deliberate contract violation: the checker must survive it)
+        $checker->register('legacy', static fn(): bool => true);
+
+        $result = $checker->run()->checks['legacy'];
+
+        self::assertFalse($result->isHealthy());
+        self::assertStringContainsString('bool', $result->message);
+    }
+
+    public function testEveryResultCarriesItsMeasuredDuration(): void
+    {
+        $checker = new HealthChecker();
+        $checker->register('slow', static function (): HealthResult {
+            usleep(2_000);
+
+            return HealthResult::healthy();
+        });
+
+        self::assertGreaterThanOrEqual(1.0, $checker->run()->checks['slow']->durationMs);
+    }
+
+    public function testStatusIsDerivedFromTheChecks(): void
+    {
+        self::assertSame(HealthStatus::Healthy, new HealthReport([])->status);
+        self::assertSame(
+            HealthStatus::Unhealthy,
+            new HealthReport(['a' => HealthResult::healthy(), 'b' => HealthResult::unhealthy('x')])->status,
+        );
+    }
+
+    public function testDatabaseCheckRunsSelectOne(): void
+    {
+        self::assertTrue(new DatabaseCheck(new \PDO('sqlite::memory:'))->check()->isHealthy());
+    }
+
+    public function testCacheCheckCompletesTheRoundTripAndCleansUp(): void
+    {
+        /** @var array<string, string> $store */
+        $store = [];
+        $check = new CacheCheck(
+            static function (string $key, string $value, int $ttl) use (&$store): bool {
+                $store[$key] = $value;
+
+                return true;
+            },
+            static function (string $key) use (&$store): mixed {
+                return $store[$key] ?? null;
+            },
+            static function (string $key) use (&$store): bool {
+                unset($store[$key]);
+
+                return true;
+            },
+        );
+
+        self::assertTrue($check->check()->isHealthy());
+        self::assertSame([], $store);
+    }
+
+    public function testCacheCheckReportsAFailedWrite(): void
+    {
+        $check = new CacheCheck(
+            static fn(string $key, string $value, int $ttl): bool => false,
+            static fn(string $key): mixed => null,
+            static fn(string $key): bool => true,
+        );
+
+        $result = $check->check();
+
+        self::assertFalse($result->isHealthy());
+        self::assertSame('Cache SET failed', $result->message);
+    }
+}

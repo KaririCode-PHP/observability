@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Metrics;
+
+use KaririCode\Observability\Metrics\Metric\Counter;
+use KaririCode\Observability\Metrics\Metric\Gauge;
+use KaririCode\Observability\Metrics\Metric\Histogram;
+
+/**
+ * Point-in-time copy of every series a MetricCollector holds, keyed by
+ * series identity (name plus canonical labels).
+ *
+ * Replaces the array shape `collect()` used to return (Spec V4.3.3 §18).
+ * The instruments are clones, so a scrape renders consistent values even
+ * while requests keep recording.
+ *
+ * Example: `foreach ($registry->collect()->counters as $counter) { ... }`
+ *
+ * References: ADR-016.
+ */
+final readonly class MetricSnapshot
+{
+    /**
+     * @param array<string, Counter> $counters
+     * @param array<string, Gauge> $gauges
+     * @param array<string, Histogram> $histograms
+     */
+    public function __construct(
+        public array $counters = [],
+        public array $gauges = [],
+        public array $histograms = [],
+    ) {}
+}

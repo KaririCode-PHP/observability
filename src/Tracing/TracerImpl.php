@@ -1,0 +1,201 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Tracing;
+
+use KaririCode\Contract\Context\ContextStorage;
+use KaririCode\Observability\Configuration\TracerOptions;
+use KaririCode\Observability\Contract\Clock;
+use KaririCode\Observability\Contract\Exporter;
+use KaririCode\Observability\Contract\Sampler;
+use KaririCode\Observability\Contract\Span as SpanContract;
+use KaririCode\Observability\Contract\Tracer as TracerContract;
+use KaririCode\Observability\Core\FiberContextStorage;
+use KaririCode\Observability\Core\SystemClock;
+use KaririCode\Observability\Enum\SpanKind;
+use KaririCode\Observability\ValueObject\Resource;
+
+/**
+ * Distributed tracer: span creation, parent resolution, sampling and
+ * hand-off to the exporter chain.
+ *
+ * Parent resolution order: the explicit parent (a span, or a SpanContext
+ * extracted from headers), the innermost active span, then a SpanContext
+ * a propagator stored in the ContextStorage. Without any of these the span
+ * is a root and starts a new trace (OpenTelemetry Trace API), so workers
+ * never merge unrelated requests into one trace.
+ *
+ * The active-span stack lives in the ContextStorage of kariricode/contract,
+ * never on this object: one tracer serves every concurrent request of a
+ * process, and each must see its own parent (Spec V4.3.3 §12). Spans end
+ * in the fiber that started them.
+ *
+ * Unsampled spans become {@see NoopSpan}: valid IDs for propagation,
+ * nothing recorded. Export failures are swallowed here — ending a span
+ * never throws into application code (ADR-003).
+ *
+ * Side effects: startSpan() and ending a span write the ActiveSpans slot
+ * of the current context; ending a sampled span may export a full batch.
+ *
+ * Example:
+ *
+ *     $tracer = new TracerImpl($exporter, new TracerOptions(batchSize: 512), $contextStorage);
+ *     $span = $tracer->startSpan('orders.checkout');
+ *     try { ... } finally { $span->end(); }
+ *
+ * References: ADR-002, ADR-003, ADR-012, ADR-016, SPEC-001 §5.
+ */
+final class TracerImpl implements TracerContract
+{
+    /** @var list<SpanImpl> Ended spans awaiting export — a process-level buffer, not request state */
+    private array $finishedSpans = [];
+
+    public readonly Sampler $sampler;
+
+    public readonly ?Resource $resource;
+
+    private readonly int $batchSize;
+
+    private readonly Clock $clock;
+
+    private readonly ContextStorage $context;
+
+    private readonly IdGenerator $ids;
+
+    private readonly SpanOptions $spanOptions;
+
+    public function __construct(
+        private readonly ?Exporter $exporter = null,
+        ?TracerOptions $options = null,
+        ?ContextStorage $contextStorage = null,
+        ?Clock $clock = null,
+    ) {
+        $options ??= new TracerOptions();
+        $this->sampler = $options->sampler;
+        $this->resource = $options->resource;
+        $this->batchSize = $options->batchSize;
+        $this->ids = $options->ids;
+        $this->clock = $clock ?? new SystemClock();
+        $this->context = $contextStorage ?? new FiberContextStorage();
+        $this->spanOptions = new SpanOptions($options->spanLimits, $this->clock, $this->onSpanEnd(...));
+    }
+
+    #[\Override]
+    public function startSpan(
+        string $name,
+        SpanKind $kind = SpanKind::Internal,
+        SpanContract|SpanContext|null $parent = null,
+    ): SpanContract {
+        $active = $this->activeSpans();
+        $parentContext = $this->resolveParentContext($parent, $active);
+        $traceId = $parentContext->traceId ?? $this->ids->traceId();
+        $samplingResult = $this->sampler->shouldSample($traceId, $name, $kind, $parentContext);
+
+        $context = new SpanContext(
+            traceId: $traceId,
+            spanId: $this->ids->spanId(),
+            parentSpanId: $parentContext?->spanId,
+            traceFlags: $samplingResult->isSampled() ? 1 : 0,
+            traceState: $parentContext->traceState ?? '',
+        );
+
+        if ($samplingResult->isRecording()) {
+            $span = new SpanImpl($context, $name, $kind, $this->spanOptions);
+            foreach ($samplingResult->attributes as $key => $value) {
+                $span->setAttribute($key, $value);
+            }
+        } else {
+            $span = new NoopSpan($context, $name, $kind, $this->release(...));
+        }
+
+        $this->context->store(ActiveSpans::class, $active->with($span));
+
+        return $span;
+    }
+
+    #[\Override]
+    public function activeSpan(): ?SpanContract
+    {
+        return $this->activeSpans()->current();
+    }
+
+    #[\Override]
+    public function flush(): void
+    {
+        $this->exportFinished();
+
+        try {
+            $this->exporter?->flush();
+        } catch (\Throwable) {
+            // Fail-open: telemetry never breaks the application (ADR-003)
+        }
+    }
+
+    public function shutdown(): void
+    {
+        $this->flush();
+
+        try {
+            $this->exporter?->shutdown();
+        } catch (\Throwable) {
+            // Fail-open on shutdown as well
+        }
+    }
+
+    // ── Internal ─────────────────────────────────────────────────────────
+
+    private function activeSpans(): ActiveSpans
+    {
+        return $this->context->find(ActiveSpans::class) ?? new ActiveSpans();
+    }
+
+    private function onSpanEnd(SpanImpl $span): void
+    {
+        $this->release($span);
+
+        if ($this->exporter === null || !$span->spanContext->isSampled()) {
+            return; // Nothing would ever drain the buffer
+        }
+
+        $this->finishedSpans[] = $span;
+
+        if (count($this->finishedSpans) >= $this->batchSize) {
+            $this->exportFinished();
+        }
+    }
+
+    private function release(SpanContract $span): void
+    {
+        $active = $this->context->find(ActiveSpans::class);
+
+        if ($active !== null) {
+            $this->context->store(ActiveSpans::class, $active->without($span));
+        }
+    }
+
+    private function exportFinished(): void
+    {
+        if ($this->finishedSpans === [] || $this->exporter === null) {
+            return;
+        }
+
+        $batch = $this->finishedSpans;
+        $this->finishedSpans = [];
+
+        try {
+            $this->exporter->export($batch);
+        } catch (\Throwable) {
+            // Fail-open: export problems never surface from Span::end()
+        }
+    }
+
+    private function resolveParentContext(SpanContract|SpanContext|null $parent, ActiveSpans $active): ?SpanContext
+    {
+        return match (true) {
+            $parent instanceof SpanContext => $parent,
+            $parent instanceof SpanContract => $parent->spanContext,
+            default => $active->current()->spanContext ?? $this->context->find(SpanContext::class),
+        };
+    }
+}

@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Tracing\Propagator;
+
+use KaririCode\Observability\Contract\Propagator;
+use KaririCode\Observability\Tracing\SpanContext;
+
+/**
+ * W3C Trace Context Level 1 propagation (traceparent + tracestate), the
+ * default format (ADR-002).
+ *
+ * Header lookup is case-insensitive (HTTP field names are, RFC 9110 §5.1)
+ * and also accepts PHP's $_SERVER form (HTTP_TRACEPARENT). tracestate is
+ * propagated unchanged, as the specification requires of intermediaries.
+ */
+final class W3CTraceContext implements Propagator
+{
+    private const string TRACEPARENT = 'traceparent';
+    private const string TRACESTATE = 'tracestate';
+
+    #[\Override]
+    public function inject(SpanContext $context, array $carrier = []): array
+    {
+        $carrier[self::TRACEPARENT] = $context->toTraceparent();
+
+        if ($context->traceState !== '') {
+            $carrier[self::TRACESTATE] = $context->traceState;
+        }
+
+        return $carrier;
+    }
+
+    #[\Override]
+    public function extract(array $carrier): ?SpanContext
+    {
+        $headers = array_change_key_case($carrier, CASE_LOWER);
+        $traceparent = $headers[self::TRACEPARENT] ?? $headers['http_traceparent'] ?? null;
+
+        if (!is_string($traceparent)) {
+            return null;
+        }
+
+        $context = SpanContext::fromTraceparent($traceparent);
+        $traceState = $headers[self::TRACESTATE] ?? $headers['http_tracestate'] ?? '';
+
+        return $context !== null && $traceState !== ''
+            ? $context->withTraceState($traceState)
+            : $context;
+    }
+}

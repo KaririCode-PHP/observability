@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Attribute\Handler;
+
+use KaririCode\Observability\Attribute\InstrumentedCallable;
+use KaririCode\Observability\Attribute\Logged;
+use KaririCode\Observability\Attribute\Metered;
+use KaririCode\Observability\Attribute\Observable;
+use KaririCode\Observability\Attribute\Traced;
+use KaririCode\Observability\Contract\Clock;
+use KaririCode\Observability\Contract\Logger;
+use KaririCode\Observability\Contract\MetricCollector;
+use KaririCode\Observability\Contract\Tracer;
+use KaririCode\Observability\Core\SystemClock;
+use KaririCode\Observability\Core\Telemetry;
+
+/**
+ * Reads #[Traced], #[Metered], #[Logged] and #[Observable] from public
+ * instance methods and builds {@see InstrumentedCallable} wrappers.
+ *
+ * Reflection runs in scan() — once per class, typically at boot. Static,
+ * abstract and constructor methods are skipped: an instance-bound wrapper
+ * cannot call them.
+ *
+ * ```php
+ * $instrumentor = new ServiceInstrumentor($tracer, $metrics, $logger);
+ * $process = $instrumentor->wrapMethod($orderService, 'process');
+ * $receipt = $process($order);               // traced + metered + logged
+ *
+ * $proxy = $instrumentor->createProxy($orderService);
+ * $proxy->process($order);                   // same, via ObservabilityProxy
+ * ```
+ */
+final class ServiceInstrumentor
+{
+    private readonly Telemetry $telemetry;
+
+    public function __construct(
+        ?Tracer $tracer = null,
+        ?MetricCollector $metrics = null,
+        ?Logger $logger = null,
+        Clock $clock = new SystemClock(),
+    ) {
+        $this->telemetry = new Telemetry($tracer, $metrics, $logger, $clock);
+    }
+
+    /**
+     * @param class-string $className
+     * @return array<string, MethodMetadata> method name → metadata
+     */
+    public function scan(string $className): array
+    {
+        $result = [];
+
+        foreach (new \ReflectionClass($className)->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+            if ($method->isStatic() || $method->isAbstract() || $method->isConstructor()) {
+                continue;
+            }
+
+            $metadata = $this->extractMetadata($method);
+
+            if ($metadata !== null) {
+                $result[$method->getName()] = $metadata;
+            }
+        }
+
+        return $result;
+    }
+
+    /** Null when the method carries no observability attribute. */
+    public function wrapMethod(object $service, string $methodName): ?InstrumentedCallable
+    {
+        $metadata = $this->extractMetadata(new \ReflectionMethod($service, $methodName));
+
+        return $metadata === null ? null : $this->buildCallable($service, $metadata);
+    }
+
+    /** @return array<string, InstrumentedCallable> method name → wrapper */
+    public function wrapAll(object $service): array
+    {
+        $wrapped = [];
+
+        foreach ($this->scan($service::class) as $methodName => $metadata) {
+            $wrapped[$methodName] = $this->buildCallable($service, $metadata);
+        }
+
+        return $wrapped;
+    }
+
+    /**
+     * The service itself when nothing is annotated; otherwise an explicit
+     * proxy that is NOT type-compatible with the service (ADR-008).
+     *
+     * @template T of object
+     * @param T $service
+     * @return T|ObservabilityProxy
+     */
+    public function createProxy(object $service): object
+    {
+        $wrapped = $this->wrapAll($service);
+
+        return $wrapped === [] ? $service : new ObservabilityProxy($service, $wrapped);
+    }
+
+    // ── Extraction ───────────────────────────────────────────────────────
+
+    private function extractMetadata(\ReflectionMethod $method): ?MethodMetadata
+    {
+        $traced = self::attribute($method, Traced::class);
+        $metered = self::attribute($method, Metered::class);
+        $logged = self::attribute($method, Logged::class);
+        $observable = self::attribute($method, Observable::class);
+
+        if ($observable !== null) {
+            $traced ??= $observable->toTraced();
+            $metered ??= $observable->toMetered();
+            $logged ??= $observable->toLogged();
+        }
+
+        if ($traced === null && $metered === null && $logged === null) {
+            return null;
+        }
+
+        $class = $method->getDeclaringClass();
+
+        return new MethodMetadata(
+            className: $class->getName(),
+            methodName: $method->getName(),
+            traced: $traced,
+            metered: $metered,
+            logged: $logged,
+            defaultSpanName: self::snakeCase($class->getShortName()) . '.' . self::snakeCase($method->getName()),
+        );
+    }
+
+    /**
+     * @template A of object
+     * @param class-string<A> $attributeClass
+     * @return A|null
+     */
+    private static function attribute(\ReflectionMethod $method, string $attributeClass): ?object
+    {
+        $attributes = $method->getAttributes($attributeClass);
+
+        return $attributes === [] ? null : $attributes[0]->newInstance();
+    }
+
+    // ── Building ─────────────────────────────────────────────────────────
+
+    private function buildCallable(object $service, MethodMetadata $metadata): InstrumentedCallable
+    {
+        $method = new \ReflectionMethod($service, $metadata->methodName);
+
+        return new InstrumentedCallable($method->getClosure($service), $metadata, $this->telemetry);
+    }
+
+    private static function snakeCase(string $input): string
+    {
+        return strtolower((string) preg_replace('/[A-Z]/', '_$0', lcfirst($input)));
+    }
+}

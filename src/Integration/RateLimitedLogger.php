@@ -1,0 +1,152 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Integration;
+
+use KaririCode\Contract\Resilience\RateLimiter;
+use KaririCode\Observability\Configuration\LogRate;
+use KaririCode\Observability\Contract\Clock;
+use KaririCode\Observability\Contract\Logger;
+use KaririCode\Observability\Core\SystemClock;
+use KaririCode\Observability\Enum\LogLevel;
+
+/**
+ * Caps the volume of lines below Error, so a log storm cannot saturate the
+ * sink; Error and more severe levels always pass.
+ *
+ * With a RateLimiter of kariricode/contract 2.10 (kariricode/rate-limiter
+ * implements it) the decision is shared across processes under the key
+ * `observability.log`. Without one, a token bucket in this process applies
+ * the LogRate. A limiter that throws lets the line through: limiting logs
+ * is not a security decision, and silence would hide the failure.
+ *
+ * Side effects: counts every dropped line in $droppedCount.
+ *
+ * Example:
+ *
+ *     $logger = new RateLimitedLogger($structured, $rateLimiter);
+ *     $logger = new RateLimitedLogger($structured, rate: new LogRate(perSecond: 500.0));
+ *
+ * References: ADR-013, contract 2.10 SPEC §8.4.
+ */
+final class RateLimitedLogger implements Logger
+{
+    public const string LIMITER_KEY = 'observability.log';
+
+    public private(set) int $droppedCount = 0;
+
+    private float $tokens;
+
+    private int $lastRefillNs;
+
+    private readonly LogRate $rate;
+
+    private readonly Clock $clock;
+
+    public function __construct(
+        private readonly Logger $delegate,
+        private readonly ?RateLimiter $rateLimiter = null,
+        ?LogRate $rate = null,
+        ?Clock $clock = null,
+    ) {
+        $this->rate = $rate ?? new LogRate();
+        $this->clock = $clock ?? new SystemClock();
+        $this->tokens = $this->rate->burst;
+        $this->lastRefillNs = $this->clock->nanotime();
+    }
+
+    #[\Override]
+    public function log(LogLevel $level, string $message, array $context = []): void
+    {
+        if ($level->severity() <= LogLevel::Error->severity() || $this->acquire()) {
+            $this->delegate->log($level, $message, $context);
+        }
+    }
+
+    #[\Override]
+    public function emergency(string $message, array $context = []): void
+    {
+        $this->delegate->emergency($message, $context);
+    }
+
+    #[\Override]
+    public function alert(string $message, array $context = []): void
+    {
+        $this->delegate->alert($message, $context);
+    }
+
+    #[\Override]
+    public function critical(string $message, array $context = []): void
+    {
+        $this->delegate->critical($message, $context);
+    }
+
+    #[\Override]
+    public function error(string $message, array $context = []): void
+    {
+        $this->delegate->error($message, $context);
+    }
+
+    #[\Override]
+    public function warning(string $message, array $context = []): void
+    {
+        $this->log(LogLevel::Warning, $message, $context);
+    }
+
+    #[\Override]
+    public function notice(string $message, array $context = []): void
+    {
+        $this->log(LogLevel::Notice, $message, $context);
+    }
+
+    #[\Override]
+    public function info(string $message, array $context = []): void
+    {
+        $this->log(LogLevel::Info, $message, $context);
+    }
+
+    #[\Override]
+    public function debug(string $message, array $context = []): void
+    {
+        $this->log(LogLevel::Debug, $message, $context);
+    }
+
+    // ── Internal ─────────────────────────────────────────────────────────
+
+    private function acquire(): bool
+    {
+        $granted = $this->rateLimiter === null ? $this->takeToken() : self::ask($this->rateLimiter);
+
+        if (!$granted) {
+            $this->droppedCount++;
+        }
+
+        return $granted;
+    }
+
+    private static function ask(RateLimiter $limiter): bool
+    {
+        try {
+            return $limiter->attempt(self::LIMITER_KEY)->allowed;
+        } catch (\Throwable) {
+            return true; // Fail open: a broken limiter must not silence logs
+        }
+    }
+
+    private function takeToken(): bool
+    {
+        $now = $this->clock->nanotime();
+        $elapsedSeconds = (float) ($now - $this->lastRefillNs) / 1e9;
+        $this->tokens = min($this->rate->burst, $this->tokens + $elapsedSeconds * $this->rate->perSecond);
+        $this->lastRefillNs = $now;
+
+        if ($this->tokens < 1.0) {
+            return false;
+        }
+
+        $this->tokens -= 1.0;
+
+        return true;
+    }
+}

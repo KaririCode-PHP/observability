@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Contract;
+
+use Psr\Clock\ClockInterface;
+
+/**
+ * Time source of the whole package: wall-clock time through PSR-20 and a
+ * nanosecond timestamp for span timing.
+ *
+ * Extending PSR-20 lets the same object serve kariricode/circuit-breaker
+ * and kariricode/rate-limiter, which already take a PSR-20 clock.
+ * nanotime() counts nanoseconds since the Unix epoch and never goes
+ * backwards; tests inject FrozenClock instead of sleeping (Spec V4.3.3
+ * §19.2).
+ *
+ * Example: `$elapsedMs = ($clock->nanotime() - $start) / 1e6;`
+ *
+ * References: ADR-010, ADR-014.
+ */
+interface Clock extends ClockInterface
+{
+    /** Nanoseconds since the Unix epoch, advancing monotonically. */
+    public function nanotime(): int;
+}

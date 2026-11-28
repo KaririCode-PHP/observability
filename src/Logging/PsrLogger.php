@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Logging;
+
+use KaririCode\Observability\Contract\Logger;
+use KaririCode\Observability\Enum\LogLevel;
+use Psr\Log\InvalidArgumentException;
+use Psr\Log\LoggerInterface;
+use Psr\Log\LoggerTrait;
+
+/**
+ * PSR-3 view of an observability Logger, for every component and library
+ * that types against Psr\Log\LoggerInterface — the ecosystem uses PSR-3
+ * for logging (contract ADR-001).
+ *
+ * Levels are the eight RFC 5424 names, case-insensitive; any other value
+ * throws Psr\Log\InvalidArgumentException, as PSR-3 requires. The message
+ * passes through unchanged (placeholders stay for the sink) and the
+ * context stays structured, so redaction and enrichment still apply.
+ *
+ * Side effects: whatever the wrapped logger does.
+ *
+ * Example: `$psr = new PsrLogger($provider->loggerFactory()); $psr->info('Paid', ['order' => 42]);`
+ *
+ * References: PSR-3, ADR-014.
+ */
+final readonly class PsrLogger implements LoggerInterface
+{
+    use LoggerTrait;
+
+    public function __construct(
+        private Logger $logger,
+    ) {}
+
+    /** @param array<array-key, mixed> $context */
+    #[\Override]
+    public function log(mixed $level, string|\Stringable $message, array $context = []): void
+    {
+        $structured = [];
+        foreach ($context as $key => $value) {
+            $structured[(string) $key] = $value;
+        }
+
+        $this->logger->log(self::level($level), (string) $message, $structured);
+    }
+
+    private static function level(mixed $level): LogLevel
+    {
+        if (is_string($level)) {
+            foreach (LogLevel::cases() as $case) {
+                if (strcasecmp($case->name, $level) === 0) {
+                    return $case;
+                }
+            }
+        }
+
+        throw new InvalidArgumentException('Unknown PSR-3 log level: use one of the eight RFC 5424 names.');
+    }
+}

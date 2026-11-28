@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Exporter;
+
+use KaririCode\Observability\Contract\Exporter;
+use KaririCode\Observability\Exception\ExportException;
+use KaririCode\Observability\Tracing\SpanImpl;
+
+/**
+ * Exports spans as newline-delimited JSON for ingestion by
+ * backends like Elasticsearch, Loki, or custom pipelines.
+ */
+final class JsonExporter implements Exporter
+{
+    /** @var resource|null */
+    private mixed $stream = null;
+
+    public function __construct(
+        private readonly string $outputUri = 'php://stderr',
+    ) {}
+
+    #[\Override]
+    public function export(array $items): bool
+    {
+        $stream = $this->ensureStream();
+
+        foreach ($items as $item) {
+            if ($item instanceof SpanImpl) {
+                $line = $this->formatSpan($item);
+            } else {
+                $line = json_encode($item, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            }
+
+            fwrite($stream, $line . "\n");
+        }
+
+        return true;
+    }
+
+    #[\Override]
+    public function flush(): bool
+    {
+        if ($this->stream !== null) {
+            fflush($this->stream);
+        }
+        return true;
+    }
+
+    #[\Override]
+    public function shutdown(): void
+    {
+        $this->flush();
+        if ($this->stream !== null && $this->outputUri !== 'php://stderr') {
+            $stream = $this->stream;
+            $this->stream = null;
+            fclose($stream);
+        }
+    }
+
+    private function formatSpan(SpanImpl $span): string
+    {
+        $data = [
+            'trace_id'     => $span->traceId,
+            'span_id'      => $span->spanId,
+            'parent_id'    => $span->parentSpanId,
+            'name'         => $span->name,
+            'kind'         => $span->kind->name,
+            'status'       => $span->status->name,
+            'start_ns'     => $span->startNano,
+            'end_ns'       => $span->endNano,
+            'duration_ns'  => $span->durationNanoseconds(),
+            'attributes'   => $span->attributes,
+            'events'       => $span->events,
+        ];
+
+        return json_encode($data, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    }
+
+    /** @return resource */
+    private function ensureStream(): mixed
+    {
+        if ($this->stream === null) {
+            $stream = @fopen($this->outputUri, 'a');
+            if ($stream === false) {
+                throw ExportException::streamUnavailable();
+            }
+            $this->stream = $stream;
+        }
+        return $this->stream;
+    }
+}

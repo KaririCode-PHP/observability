@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\HealthCheck\Check;
+
+use KaririCode\Observability\Contract\HealthCheck;
+use KaririCode\Observability\HealthCheck\HealthResult;
+
+/**
+ * Verifies a cache backend with a write → read → delete cycle.
+ *
+ * Protocol-agnostic: pass the three operations of any PSR-16 cache (or
+ * any client) as callables. The probe key is deleted whatever the read
+ * returned, so failed checks leave nothing behind.
+ */
+final class CacheCheck implements HealthCheck
+{
+    private const string PROBE_VALUE = 'ok';
+
+    /** @var \Closure(string, string, int): mixed */
+    private readonly \Closure $setter;
+
+    /** @var \Closure(string): mixed */
+    private readonly \Closure $getter;
+
+    /** @var \Closure(string): mixed */
+    private readonly \Closure $deleter;
+
+    /**
+     * @param callable(string, string, int): mixed $setter  fn(key, value, ttl) — must return true
+     * @param callable(string): mixed              $getter  fn(key) — the stored value
+     * @param callable(string): mixed              $deleter fn(key)
+     */
+    public function __construct(callable $setter, callable $getter, callable $deleter)
+    {
+        $this->setter = $setter(...);
+        $this->getter = $getter(...);
+        $this->deleter = $deleter(...);
+    }
+
+    #[\Override]
+    public function check(): HealthResult
+    {
+        $key = '__health_check_' . bin2hex(random_bytes(4));
+
+        try {
+            if (($this->setter)($key, self::PROBE_VALUE, 10) !== true) {
+                return HealthResult::unhealthy('Cache SET failed');
+            }
+
+            $read = ($this->getter)($key);
+            ($this->deleter)($key);
+
+            return $read === self::PROBE_VALUE
+                ? HealthResult::healthy()
+                : HealthResult::unhealthy('Cache GET returned ' . get_debug_type($read) . ' instead of the written value');
+        } catch (\Throwable $exception) {
+            return HealthResult::unhealthy("Cache unreachable: {$exception->getMessage()}");
+        }
+    }
+}

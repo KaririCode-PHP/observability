@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Tracing;
+
+use KaririCode\Contract\Context\ContextStorage;
+use KaririCode\Observability\Contract\Propagator;
+use KaririCode\Observability\Tracing\Propagator\W3CTraceContext;
+
+/**
+ * Carries the current trace across a boundary that only moves strings:
+ * queue envelopes, messages, outgoing calls.
+ *
+ * capture() turns the CurrentContext into headers; restore() stores the
+ * parent found in such headers as SpanContext, where the next root span
+ * picks it up. The method names match kariricode/queue's ContextPropagator
+ * (Queue ADR-016), so an adapter there only delegates.
+ *
+ * Preconditions: restore() receives untrusted headers and ignores what it
+ * cannot parse.
+ * Side effects: restore() writes the SpanContext slot; capture() only reads.
+ *
+ * Example:
+ *
+ *     $carrier = new ContextCarrier($storage);
+ *     $envelopeHeaders = $carrier->capture();   // at dispatch
+ *     $carrier->restore($envelopeHeaders);      // in the worker, before the job
+ *
+ * References: ADR-012, Queue ADR-016, W3C Trace Context.
+ */
+final readonly class ContextCarrier
+{
+    public function __construct(
+        private ContextStorage $context,
+        private Propagator $propagator = new W3CTraceContext(),
+    ) {}
+
+    /** @return array<string, string> */
+    public function capture(): array
+    {
+        $current = CurrentContext::of($this->context);
+
+        return $current === null ? [] : $this->propagator->inject($current);
+    }
+
+    /** @param array<string, string> $headers */
+    public function restore(array $headers): void
+    {
+        $parent = $this->propagator->extract($headers);
+
+        if ($parent !== null) {
+            $this->context->store(SpanContext::class, $parent);
+        }
+    }
+}

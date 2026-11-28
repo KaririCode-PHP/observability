@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Middleware;
+
+use KaririCode\Observability\Contract\Propagator;
+use KaririCode\Observability\Contract\Tracer;
+use KaririCode\Observability\Enum\SpanKind;
+use KaririCode\Observability\Enum\SpanStatus;
+use KaririCode\Observability\Tracing\Propagator\W3CTraceContext;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+
+/**
+ * PSR-15 middleware that opens the SERVER span of each request.
+ *
+ * The span continues the trace of the incoming traceparent header and is
+ * named "METHOD route" when the router put the route in the request
+ * attribute (kariricode/http sets `_route`; register this middleware where
+ * routing already happened). 5xx responses and exceptions mark the span
+ * Error; 4xx stay Unset, as OpenTelemetry's HTTP conventions require for
+ * server spans.
+ *
+ * Side effects: starts and ends one span per request.
+ *
+ * Example: `$handler->pipe(new TracingMiddleware($provider->tracerFactory()));`
+ *
+ * References: OpenTelemetry HTTP semantic conventions, W3C Trace Context, ADR-014.
+ */
+final readonly class TracingMiddleware implements MiddlewareInterface
+{
+    public function __construct(
+        private Tracer $tracer,
+        private Propagator $propagator = new W3CTraceContext(),
+        private string $routeAttribute = '_route',
+    ) {}
+
+    #[\Override]
+    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+    {
+        $route = $request->getAttribute($this->routeAttribute);
+        $route = is_string($route) && $route !== '' ? $route : null;
+        $method = $request->getMethod();
+
+        $span = $this->tracer->startSpan(
+            $route === null ? $method : "{$method} {$route}",
+            SpanKind::Server,
+            $this->propagator->extract(self::headers($request)),
+        );
+        $span->setAttribute('http.request.method', $method);
+        $span->setAttribute('url.path', $request->getUri()->getPath());
+        $span->setAttribute('url.scheme', $request->getUri()->getScheme() === 'https' ? 'https' : 'http');
+        if ($route !== null) {
+            $span->setAttribute('http.route', $route);
+        }
+
+        try {
+            $response = $handler->handle($request);
+            $span->setAttribute('http.response.status_code', $response->getStatusCode());
+            if ($response->getStatusCode() >= 500) {
+                $span->setStatus(SpanStatus::Error);
+            }
+
+            return $response;
+        } catch (\Throwable $exception) {
+            $span->recordException($exception);
+            $span->setStatus(SpanStatus::Error, $exception::class);
+
+            throw $exception;
+        } finally {
+            $span->end();
+        }
+    }
+
+    /** @return array<string, string> lower-case names, first value of each header */
+    private static function headers(ServerRequestInterface $request): array
+    {
+        $headers = [];
+        foreach ($request->getHeaders() as $name => $values) {
+            $headers[strtolower((string) $name)] = $values[0] ?? '';
+        }
+
+        return $headers;
+    }
+}

@@ -1,0 +1,42 @@
+# Documentation — KaririCode\Observability
+
+## Architecture Decision Records
+
+| ADR | Title | Status |
+|---|---|---|
+| [ADR-001](adr/ADR-001-three-pillars.md) | Three-pillar architecture | Accepted |
+| [ADR-002](adr/ADR-002-w3c-trace-context.md) | W3C Trace Context | Accepted |
+| [ADR-003](adr/ADR-003-batched-export.md) | Batched export with graceful degradation | Accepted (revised) |
+| [ADR-004](adr/ADR-004-attribute-instrumentation.md) | Attribute-based instrumentation | Accepted (revised) |
+| [ADR-005](adr/ADR-005-circuit-breaking-export.md) | Circuit breaker for export | Accepted, amended by ADR-013 |
+| [ADR-006](adr/ADR-006-queue-export.md) | Queue-based export | Accepted, amended by ADR-013 |
+| [ADR-007](adr/ADR-007-dual-mode-integration.md) | Dual-mode ecosystem integration | Superseded by ADR-012, ADR-013 |
+| [ADR-008](adr/ADR-008-explicit-proxy-registration.md) | Explicit proxy, alias registration and generated decorators | Accepted (revised) |
+| [ADR-009](adr/ADR-009-span-status-enum.md) | SpanStatus enum and OTel status semantics | Accepted |
+| [ADR-010](adr/ADR-010-export-correctness.md) | Epoch timestamps and exposition formats | Accepted |
+| [ADR-011](adr/ADR-011-span-data-as-properties.md) | Span data as PHP 8.4 properties | Accepted |
+| [ADR-012](adr/ADR-012-contract-2-11-alignment.md) | Alignment with kariricode/contract 2.11 | Accepted |
+| [ADR-013](adr/ADR-013-resilience-and-transport-ports.md) | Resilience and transport ports with built-in fallbacks | Accepted |
+| [ADR-014](adr/ADR-014-psr-interoperability.md) | PSR-3, PSR-7/15, PSR-20 and Random\Randomizer | Accepted |
+| [ADR-015](adr/ADR-015-quality-gates-and-supply-chain.md) | Quality gates and supply chain for Spec V4.3.3 | Accepted |
+| [ADR-016](adr/ADR-016-parameter-objects-and-typed-snapshot.md) | Parameter objects, typed metric snapshot, property-based tests | Accepted |
+| [ADR-017](adr/ADR-017-telemetry-integrity.md) | Signed queue payloads and mandatory redaction | Accepted |
+| [ADR-018](adr/ADR-018-security-events.md) | Security events in the OWASP Logging Vocabulary | Accepted |
+| [ADR-019](adr/ADR-019-profiles-signal-deferred.md) | Profiles signal waits for OpenTelemetry Profiles to leave alpha | Accepted |
+
+## Specification
+
+- [SPEC-001](spec/SPEC-001-observability.md) — component specification (contracts, context, configuration, error codes, verification)
+
+## Security
+
+- [ASVS 5.0 Level 2 — V16 map](security/ASVS-5.0-V16-MAP.md) — what this package provides for each logging and error-handling requirement
+
+## Quality
+
+- [QD-V433 compliance](quality/QD-V433-COMPLIANCE.md) — gates and rules of Spec V4.3.3, measured
+- [REVIEW-003](quality/REVIEW-003-v433-alignment.md) — V4.3.3 and contract 2.11 alignment (current)
+- [REVIEW-002](quality/REVIEW-002-verified-review.md) — verified review (superseded)
+- [REVIEW-001](quality/REVIEW-001-deep-review.md) — static review (superseded)
+
+Entry point: `ObservabilityFacade` via `ObservabilityServiceProvider`. Changes: [CHANGELOG](../CHANGELOG.md).

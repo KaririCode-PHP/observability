@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Tracing\Propagator;
+
+use KaririCode\Observability\Contract\Propagator;
+use KaririCode\Observability\Tracing\SpanContext;
+
+/**
+ * Zipkin B3 propagation: injects the single `b3` header, extracts both the
+ * single-header and the multi-header (X-B3-*) forms.
+ *
+ * The sampling state is honoured on extract ("1" and "d" sampled, "0" not),
+ * so a ParentBased sampler follows the upstream decision; 64-bit trace ids
+ * are left-padded to 128 bits (openzipkin/b3-propagation).
+ */
+final class B3Propagator implements Propagator
+{
+    #[\Override]
+    public function inject(SpanContext $context, array $carrier = []): array
+    {
+        $sampled = $context->isSampled() ? '1' : '0';
+        $header = "{$context->traceId}-{$context->spanId}-{$sampled}";
+
+        if ($context->parentSpanId !== null) {
+            $header .= "-{$context->parentSpanId}";
+        }
+
+        $carrier['b3'] = $header;
+
+        return $carrier;
+    }
+
+    #[\Override]
+    public function extract(array $carrier): ?SpanContext
+    {
+        $headers = array_change_key_case($carrier, CASE_LOWER);
+        $single = self::header($headers, 'b3');
+
+        return $single === null ? $this->fromMultipleHeaders($headers) : $this->fromSingleHeader($single);
+    }
+
+    private function fromSingleHeader(string $header): ?SpanContext
+    {
+        $parts = explode('-', $header);
+
+        return count($parts) < 2 ? null : $this->context($parts[0], $parts[1], $parts[2] ?? null, $parts[3] ?? null);
+    }
+
+    /** @param array<array-key, mixed> $headers */
+    private function fromMultipleHeaders(array $headers): ?SpanContext
+    {
+        $traceId = self::header($headers, 'x-b3-traceid');
+        $spanId = self::header($headers, 'x-b3-spanid');
+        if ($traceId === null || $spanId === null) {
+            return null;
+        }
+
+        $sampled = self::header($headers, 'x-b3-flags') === '1' ? 'd' : self::header($headers, 'x-b3-sampled');
+
+        return $this->context($traceId, $spanId, $sampled, self::header($headers, 'x-b3-parentspanid'));
+    }
+
+    /** @param array<array-key, mixed> $headers */
+    private static function header(array $headers, string $name): ?string
+    {
+        $value = $headers[$name] ?? null;
+
+        return is_string($value) ? $value : null;
+    }
+
+    private function context(string $traceId, string $spanId, ?string $sampled, ?string $parentSpanId): ?SpanContext
+    {
+        if (strlen($traceId) === 16) {
+            $traceId = str_repeat('0', 16) . $traceId;
+        }
+
+        try {
+            return new SpanContext(
+                traceId: $traceId,
+                spanId: $spanId,
+                parentSpanId: $parentSpanId,
+                traceFlags: $sampled === '0' ? 0 : 1,
+            );
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+}
