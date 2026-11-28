@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Tests\Unit\Metrics;
 
 use KaririCode\Observability\Exception\InvalidMetricException;
-use KaririCode\Observability\Exception\ObservabilityException;
 use KaririCode\Observability\Metrics\MetricRegistry;
 use PHPUnit\Framework\TestCase;
 
@@ -33,7 +32,7 @@ final class MetricRegistryTest extends TestCase
 
     public function testNegativeIncrementThrows(): void
     {
-        $this->expectException(ObservabilityException::class);
+        $this->expectException(InvalidMetricException::class);
         $this->expectExceptionCode(8221);
 
         $registry = new MetricRegistry();

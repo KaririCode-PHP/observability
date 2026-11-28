@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Tests\Unit\Sampling;
 
 use KaririCode\Observability\Enum\SpanKind;
-use KaririCode\Observability\Exception\ObservabilityException;
+use KaririCode\Observability\Exception\ConfigurationException;
 use KaririCode\Observability\Sampling\AlwaysOffSampler;
 use KaririCode\Observability\Sampling\AlwaysOnSampler;
 use KaririCode\Observability\Sampling\ParentBasedSampler;
@@ -93,7 +93,7 @@ final class SamplerTest extends TestCase
 
     public function testRatioSamplerRejectsInvalidRatio(): void
     {
-        $this->expectException(ObservabilityException::class);
+        $this->expectException(ConfigurationException::class);
         new TraceIdRatioSampler(1.5);
     }
 

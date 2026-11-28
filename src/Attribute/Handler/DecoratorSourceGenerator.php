@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Attribute\Handler;
 
 use KaririCode\Observability\Exception\ConfigurationException;
-use KaririCode\Observability\Exception\ObservabilityException;
 
 /**
  * Generates the PHP source of a type-safe instrumentation decorator.
@@ -44,7 +43,7 @@ final class DecoratorSourceGenerator
         $contract = new \ReflectionClass($interface);
         $concrete = new \ReflectionClass($implementation);
 
-        $unsupported = static fn(string $reason): ObservabilityException => ConfigurationException::decoratorUnsupported($interface, $implementation, $reason);
+        $unsupported = static fn(string $reason): ConfigurationException => ConfigurationException::decoratorUnsupported($interface, $implementation, $reason);
 
         if (!$contract->isInterface()) {
             throw $unsupported('the target type is not an interface');
@@ -89,7 +88,7 @@ final class DecoratorSourceGenerator
 
     /**
      * @param \ReflectionClass<object> $concrete
-     * @param \Closure(string): ObservabilityException $unsupported
+     * @param \Closure(string): ConfigurationException $unsupported
      */
     private function renderMethod(\ReflectionMethod $method, \ReflectionClass $concrete, bool $instrumented, \Closure $unsupported): string
     {
@@ -109,7 +108,7 @@ final class DecoratorSourceGenerator
 
     /**
      * @param \ReflectionClass<object> $concrete
-     * @param \Closure(string): ObservabilityException $unsupported
+     * @param \Closure(string): ConfigurationException $unsupported
      * @return array{string, string} the parameter list and the argument list
      */
     private function renderParameters(\ReflectionMethod $method, \ReflectionClass $concrete, bool $instrumented, \Closure $unsupported): array
@@ -146,7 +145,7 @@ final class DecoratorSourceGenerator
 
     /**
      * @param \ReflectionClass<object> $concrete
-     * @param \Closure(string): ObservabilityException $unsupported
+     * @param \Closure(string): ConfigurationException $unsupported
      */
     private function renderParameter(\ReflectionParameter $parameter, \ReflectionClass $concrete, \Closure $unsupported): string
     {
@@ -161,7 +160,7 @@ final class DecoratorSourceGenerator
 
     /**
      * @param \ReflectionClass<object> $concrete
-     * @param \Closure(string): ObservabilityException $unsupported
+     * @param \Closure(string): ConfigurationException $unsupported
      */
     private function renderType(\ReflectionType $type, \ReflectionClass $concrete, \Closure $unsupported): string
     {
@@ -183,7 +182,7 @@ final class DecoratorSourceGenerator
 
     /**
      * @param \ReflectionClass<object> $concrete
-     * @param \Closure(string): ObservabilityException $unsupported
+     * @param \Closure(string): ConfigurationException $unsupported
      */
     private function renderNamedType(\ReflectionNamedType $type, \ReflectionClass $concrete, \Closure $unsupported): string
     {
@@ -199,7 +198,7 @@ final class DecoratorSourceGenerator
         return $type->allowsNull() && !in_array($name, ['null', 'mixed'], true) ? '?' . $rendered : $rendered;
     }
 
-    /** @param \Closure(string): ObservabilityException $unsupported */
+    /** @param \Closure(string): ConfigurationException $unsupported */
     private function renderValue(mixed $value, \Closure $unsupported): string
     {
         if ($value instanceof \UnitEnum) {

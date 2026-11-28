@@ -4,21 +4,27 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Exception;
 
-use KaririCode\Contract\Exception\Runtime;
+use KaririCode\Exception\RuntimeException;
 
 /**
  * A log handler could not write its destination.
  *
  * StructuredLogger catches it, so an application never fails because a
  * log sink did; it surfaces when a handler is used directly. The message
- * omits the path, which may reveal deployment layout.
+ * omits the path, which may reveal deployment layout. Family Runtime;
+ * code 8230 (ObCode).
  *
  * Example: `(new FileHandler('/read-only/app.log'))($entry)` throws failed().
  */
-final class LogHandlerException extends ObservabilityException implements Runtime
+final class LogHandlerException extends RuntimeException
 {
+    private function __construct(ObCode $code, string $message)
+    {
+        parent::__construct(errorCode: $code, message: $message);
+    }
+
     public static function failed(string $handler): self
     {
-        return new self("{$handler} cannot open its destination: check the configured path and permissions.", 8230);
+        return new self(ObCode::LogHandlerFailed, "{$handler} cannot open its destination: check the configured path and permissions.");
     }
 }

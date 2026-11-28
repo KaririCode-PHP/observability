@@ -13,6 +13,7 @@ use KaririCode\Contract\Exception\Runtime;
 use KaririCode\Contract\Exception\Validation;
 use KaririCode\Observability\Contract\Propagator;
 use KaririCode\Observability\Contract\Sampler;
+use KaririCode\Observability\Exception\ObCode;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -25,8 +26,8 @@ final class ArfaConformanceTest extends TestCase
 {
     private const string ROOT = __DIR__ . '/../..';
 
-    /** Bases extended inside the component stay open (E-006 exception). */
-    private const array EXTENSIBLE = ['src/Exception/ObservabilityException.php'];
+    /** The code table is backed: kariricode/exception's ErrorCode extends \BackedEnum (ADR-021). */
+    private const array BACKED_ENUMS = ['src/Exception/ObCode.php'];
 
     private const array FAMILIES = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class];
 
@@ -56,7 +57,7 @@ final class ArfaConformanceTest extends TestCase
 
     public function testEnumsArePure(): void
     {
-        self::assertSame([], $this->filesMatching('src', '/^\s*enum\s+\w+\s*:\s*\w+/m'), 'E-003');
+        self::assertSame(self::BACKED_ENUMS, $this->filesMatching('src', '/^\s*enum\s+\w+\s*:\s*\w+/m'), 'E-003');
     }
 
     public function testNoToArrayOrFromArray(): void
@@ -77,9 +78,6 @@ final class ArfaConformanceTest extends TestCase
     {
         $violations = [];
         foreach ($this->files('src') as $file) {
-            if (in_array($this->relative($file), self::EXTENSIBLE, true)) {
-                continue;
-            }
             preg_match_all(self::CLASS_DECLARATION, $this->read($file), $matches, PREG_SET_ORDER);
             foreach ($matches as $match) {
                 if ($match[2] === 'class' && !str_contains($match[1], 'final')) {
@@ -190,26 +188,38 @@ final class ArfaConformanceTest extends TestCase
 
     public function testExceptionsExposeStaticFactories(): void
     {
-        foreach ($this->files('src/Exception') as $file) {
-            if (in_array($this->relative($file), self::EXTENSIBLE, true)) {
-                continue; // The abstract base has no factories of its own
-            }
+        foreach ($this->exceptionFiles() as $file) {
             self::assertStringContainsString('public static function', $this->read($file), $this->relative($file));
+            self::assertStringContainsString('private function __construct(ObCode $code, string $message)', $this->read($file), $this->relative($file));
         }
     }
 
     public function testEachExceptionImplementsExactlyOneContractFamily(): void
     {
-        foreach ($this->files('src/Exception') as $file) {
+        foreach ($this->exceptionFiles() as $file) {
             $class = new \ReflectionClass($this->className($file));
             self::assertTrue($class->implementsInterface(ExceptionInterface::class), $class->getName());
-            if ($class->isAbstract()) {
-                continue;
-            }
+            self::assertFalse($class->isAbstract(), $class->getName());
 
             $families = array_filter(self::FAMILIES, $class->implementsInterface(...));
             self::assertCount(1, $families, "{$class->getShortName()} must implement exactly one family");
         }
+    }
+
+    public function testEachExceptionExtendsAKaririCodeExceptionBaseAndTakesItsCodeFromObCode(): void
+    {
+        foreach ($this->exceptionFiles() as $file) {
+            $class = new \ReflectionClass($this->className($file));
+            $base = $class->getParentClass();
+
+            self::assertNotFalse($base, $class->getName());
+            self::assertSame('KaririCode\\Exception', $base->getNamespaceName(), "{$class->getShortName()} extends a kariricode/exception family base (ADR-021)");
+            self::assertSame([], $class->getReflectionConstants(), "{$class->getShortName()}: codes live in ObCode, not in class constants");
+            self::assertDoesNotMatchRegularExpression('/new self\(\s*+(?!ObCode::)/', $this->read($file), "{$class->getShortName()}: every factory passes an ObCode case");
+        }
+
+        $others = array_diff(array_map($this->relative(...), $this->files('src/Exception')), array_map($this->relative(...), $this->exceptionFiles()));
+        self::assertSame(['src/Exception/ObCode.php'], array_values($others), 'src/Exception holds the exceptions and their code table');
     }
 
     public function testNoMutableStaticState(): void
@@ -255,16 +265,12 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame(['nyholm/psr7', 'psr/http-factory'], array_keys($development), 'the tools come from devkit.php; require-dev keeps the PSR-7 implementation the tests use');
     }
 
-    /** Reserved block 8200–8299; codes in use: 8200–8251. */
+    /** Registry block 8200–8249 (CODE-BLOCKS.md of kariricode/exception). */
     public function testErrorCodesStayInTheComponentRange(): void
     {
-        foreach ($this->files('src/Exception') as $file) {
-            preg_match_all('/,\s*(8\d{3}),?\s*\)/', $this->read($file), $matches); // codes passed to the constructor, not docblock mentions
-            foreach ($matches[1] as $code) {
-                self::assertGreaterThanOrEqual(8200, (int) $code, 'Registry block 8200–8249');
-                self::assertLessThanOrEqual(8249, (int) $code, 'Registry block 8200–8249');
-                self::assertNotContains((int) $code, self::RETIRED_CODES, 'Retired codes are never reused');
-            }
+        foreach (ObCode::cases() as $code) {
+            self::assertTrue(ObCode::block()->contains($code->value), "ObCode::{$code->name} sits in 8200–8249");
+            self::assertNotContains($code->value, self::RETIRED_CODES, 'Retired codes are never reused');
         }
     }
 
@@ -307,6 +313,12 @@ final class ArfaConformanceTest extends TestCase
         sort($files);
 
         return $files;
+    }
+
+    /** @return list<string> */
+    private function exceptionFiles(): array
+    {
+        return array_values(array_filter($this->files('src/Exception'), static fn(string $file): bool => str_ends_with($file, 'Exception.php')));
     }
 
     /** @return list<string> */

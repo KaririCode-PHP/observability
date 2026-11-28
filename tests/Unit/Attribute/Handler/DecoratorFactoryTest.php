@@ -7,7 +7,7 @@ namespace KaririCode\Observability\Tests\Unit\Attribute\Handler;
 use KaririCode\Observability\Attribute\Handler\DecoratorFactory;
 use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
 use KaririCode\Observability\Enum\SpanStatus;
-use KaririCode\Observability\Exception\ObservabilityException;
+use KaririCode\Observability\Exception\ConfigurationException;
 use KaririCode\Observability\Metrics\Metric\Counter;
 use KaririCode\Observability\Metrics\MetricRegistry;
 use KaririCode\Observability\Tests\Fixtures\Attribute\StubService;
@@ -148,7 +148,7 @@ final class DecoratorFactoryTest extends TestCase
 
     public function testServiceMustImplementTheInterface(): void
     {
-        $this->expectException(ObservabilityException::class);
+        $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(8205);
 
         $this->factory->decorate(new StubService(), Checkout::class);

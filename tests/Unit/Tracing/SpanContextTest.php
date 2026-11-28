@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Tests\Unit\Tracing;
 
-use KaririCode\Observability\Exception\ObservabilityException;
+use KaririCode\Observability\Exception\InvalidTraceContextException;
 use KaririCode\Observability\Tracing\SpanContext;
 use PHPUnit\Framework\TestCase;
 
@@ -35,7 +35,7 @@ final class SpanContextTest extends TestCase
 
     public function testInvalidTraceIdThrows(): void
     {
-        $this->expectException(ObservabilityException::class);
+        $this->expectException(InvalidTraceContextException::class);
         $this->expectExceptionCode(8200);
 
         new SpanContext(traceId: 'invalid', spanId: bin2hex(random_bytes(8)));
@@ -43,7 +43,7 @@ final class SpanContextTest extends TestCase
 
     public function testInvalidSpanIdThrows(): void
     {
-        $this->expectException(ObservabilityException::class);
+        $this->expectException(InvalidTraceContextException::class);
         $this->expectExceptionCode(8201);
 
         new SpanContext(traceId: bin2hex(random_bytes(16)), spanId: 'bad');

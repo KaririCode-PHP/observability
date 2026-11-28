@@ -4,25 +4,31 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Exception;
 
-use KaririCode\Contract\Exception\Validation;
+use KaririCode\Exception\ValidationException;
 
 /**
  * A metric name or value that the data model rejects.
  *
  * Names may be built from runtime data, so the rejected name is not
- * repeated in the message (Spec V4.3.3 E-047).
+ * repeated in the message (Spec V4.3.3 E-047). Family Validation; codes
+ * 8220–8221 (ObCode).
  *
  * Example: `$registry->increment('http requests')` throws invalidName().
  */
-final class InvalidMetricException extends ObservabilityException implements Validation
+final class InvalidMetricException extends ValidationException
 {
+    private function __construct(ObCode $code, string $message)
+    {
+        parent::__construct(errorCode: $code, message: $message);
+    }
+
     public static function invalidName(): self
     {
-        return new self('Metric name is invalid: it must match [a-zA-Z_:][a-zA-Z0-9_:.]*.', 8220);
+        return new self(ObCode::InvalidMetricName, 'Metric name is invalid: it must match [a-zA-Z_:][a-zA-Z0-9_:.]*.');
     }
 
     public static function negativeIncrement(string $name): self
     {
-        return new self("Counter '{$name}' received a negative increment; counters only grow.", 8221);
+        return new self(ObCode::NegativeIncrement, "Counter '{$name}' received a negative increment; counters only grow.");
     }
 }

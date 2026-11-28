@@ -1,6 +1,6 @@
 # ADR-012: Alignment with kariricode/contract 2.11
 
-**Status:** Accepted
+**Status:** Accepted; amended by ADR-021 (the exceptions moved onto the kariricode/exception bases)
 **Date:** 2026-10-01
 **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 **Supersedes:** ADR-007 (duck-typed integration), for the container, context and configuration parts

@@ -4,23 +4,29 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Exception;
 
-use KaririCode\Contract\Exception\ContainerFailure;
+use KaririCode\Exception\ContainerException;
 
 /**
  * The container did not produce the service observability needs.
+ * Family ContainerFailure; codes 8241–8242 (ObCode).
  *
  * Example: an instrumented class registered for decoration that the
  * container cannot build raises targetMissing() on first resolution.
  */
-final class ServiceResolutionException extends ObservabilityException implements ContainerFailure
+final class ServiceResolutionException extends ContainerException
 {
+    private function __construct(ObCode $code, string $message)
+    {
+        parent::__construct(errorCode: $code, message: $message);
+    }
+
     public static function targetMissing(string $className): self
     {
-        return new self("The container returned no object for instrumented service {$className}.", 8241);
+        return new self(ObCode::ServiceTargetMissing, "The container returned no object for instrumented service {$className}.");
     }
 
     public static function unexpectedType(string $id, string $expected): self
     {
-        return new self("The container entry {$id} is not a {$expected}.", 8242);
+        return new self(ObCode::UnexpectedServiceType, "The container entry {$id} is not a {$expected}.");
     }
 }
