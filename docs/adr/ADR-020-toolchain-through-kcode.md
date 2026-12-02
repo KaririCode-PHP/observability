@@ -7,7 +7,7 @@
 ## Context
 
 ADR-015 set up the gates of Spec V4.3.3 §29 with the tools in
-`require-dev`, a package-local `kcode complexity` that measured
+`require-dev`, a package-local `tools/complexity.php` that measured
 cyclomatic and cognitive complexity, nesting and parameters on the AST,
 `infection.json.dist`, a secret scan over five directories with a
 `secret-scan: allow` marker, and a CI matrix that ran every gate on PHP 8.4
@@ -18,7 +18,7 @@ configs a component commits when `devkit.php` sets `'root_configs' =>
 true`, installing the versions it pins into `.kcode/` with a lock of its
 own. kariricode/router, exception, circuit-breaker, rate-limiter,
 dependency-injection, authorization and the transport packages run their
-gates this way, with one shared `kcode complexity`, `kcode sbom`
+gates this way, with one shared `tools/complexity.php`, `tools/sbom.php`
 and secret scan.
 
 ## Decision
