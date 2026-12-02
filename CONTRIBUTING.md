@@ -18,7 +18,7 @@ pcov or Xdebug.
 
 | Script | Passes when |
 |---|---|
-| `composer phpstan` | level max on `src`, `tests`, `tools` and `benchmarks`, 0 errors, cognitive complexity ≤ 15 per method |
+| `composer phpstan` | level max on `src`, `tests` and `benchmarks`, 0 errors, cognitive complexity ≤ 15 per method |
 | `composer psalm` | level 1 on `src`, 0 errors |
 | `composer cs-check` | no file to fix (PER Coding Style) |
 | `composer complexity` | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4 (`tools/complexity-baseline.json` may only shrink, and is empty) |
