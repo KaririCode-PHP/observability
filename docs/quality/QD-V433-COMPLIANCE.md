@@ -14,6 +14,12 @@ covers the automated gates (G1, G4, G5, G6). G2 is not met (§4) and G3
 needs a second reviewer (§9), so production readiness (§29.3) is not
 claimed. No score is assigned (E-006).
 
+Toolchain amended 2026-12-02: the complexity check, the secret scan and
+the SBOM run from KaririCode Devkit 1.3.1 (`kcode complexity`,
+`kcode secret:scan` with its self-test, `kcode sbom`), and CI pins kcode
+1.3.1 by version and SHA-256. The copies in `tools/` are gone; the tool
+versions pinned in `devkit.php` do not change.
+
 ## 1. Gates (Spec V4.3.3 §29.1)
 
 Measured locally on 2026-11-27 (§2). CI reported the same tests and the
