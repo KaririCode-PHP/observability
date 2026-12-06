@@ -15,10 +15,17 @@ use KaririCode\Observability\Security\SecurityEvent;
  * Worker side of QueueExporter: pops serialized batches from a
  * TelemetryQueue and exports them through the real exporter.
  *
- * Payloads may have been altered in the transport, so unserialize() may
- * only build the allowed classes (QueueExporter::SPAN_CLASSES by default)
- * and incomplete objects are dropped; signing payloads (Spec V4.3.3 §23.4)
- * is still pending. One failing batch never stops the loop.
+ * With a PayloadSigner in its options it verifies each envelope first and
+ * drops, with a crypt_decrypt_fail security event, any it cannot verify;
+ * unserialize() then builds only the allowed classes
+ * (QueueExporter::SPAN_CLASSES by default) and drops incomplete objects
+ * (Spec V4.3.3 §23.4). One failing batch never stops the loop.
+ *
+ * Preconditions: the options name the producers' channel and signer; the
+ * shouldStop closure returns true to end the loop.
+ *
+ * Thread-safety: one worker per process or fiber; the queue arbitrates
+ * between workers.
  *
  * Side effects: removes payloads from the queue, exports them, and sleeps
  * through the injected sleeper while the queue is empty.
@@ -28,7 +35,7 @@ use KaririCode\Observability\Security\SecurityEvent;
  *     $worker = new QueueWorker($otlp, $queue, new QueueWorkerOptions(batchSize: 500));
  *     $worker->run(static fn(): bool => $stopping);
  *
- * References: ADR-006, ADR-013.
+ * References: ADR-006, ADR-013, ADR-017, ADR-018.
  */
 final readonly class QueueWorker
 {
@@ -100,7 +107,7 @@ final readonly class QueueWorker
         $payload = $this->options->signer === null ? $envelope : $this->options->signer->verify($envelope);
         if ($payload === null) {
             $this->options->securityEvents?->record(
-                new SecurityEvent('crypt_decrypt_fail', LogLevel::Warning, 'A telemetry queue envelope failed its signature check', 'queue'),
+                new SecurityEvent(type: 'crypt_decrypt_fail', level: LogLevel::Warning, description: 'A telemetry queue envelope failed its signature check', source: 'queue'),
             );
 
             return []; // Unsigned, altered or foreign: never reaches unserialize()

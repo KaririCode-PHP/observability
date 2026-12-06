@@ -19,6 +19,10 @@ use KaririCode\Observability\Tracing\Propagator\W3CTraceContext;
  *
  * Preconditions: restore() receives untrusted headers and ignores what it
  * cannot parse.
+ *
+ * Thread-safety: immutable; the state it reads and writes lives in the
+ * ContextStorage of the current fiber.
+ *
  * Side effects: restore() writes the SpanContext slot; capture() only reads.
  *
  * Example:

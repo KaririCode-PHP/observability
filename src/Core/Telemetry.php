@@ -17,6 +17,10 @@ use KaririCode\Observability\Contract\Tracer;
  * is skipped, so a call can be traced without metrics or logged without
  * spans.
  *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable references; the pillars keep their own rules.
+ *
  * Side effects: none; it only carries references.
  *
  * Example: `new Telemetry($tracer, $metrics, clock: new FrozenClock())`.

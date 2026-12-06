@@ -14,6 +14,21 @@ use KaririCode\Observability\Core\SystemClock;
  * A check that throws, or a callable that returns anything other than a
  * HealthResult, counts as Unhealthy: a failing probe never breaks the
  * endpoint that serves it. Every result carries its measured duration.
+ *
+ * Preconditions: each check bounds its own time; run() calls them one
+ * after the other.
+ *
+ * Thread-safety: register at boot; run() keeps no state between calls.
+ *
+ * Side effects: whatever the checks do to reach their dependencies.
+ *
+ * Example:
+ *
+ *     $checker = new HealthChecker();
+ *     $checker->register('database', new DatabaseCheck($pdo));
+ *     $report = $checker->run();
+ *
+ * References: SPEC-001 §12.
  */
 final class HealthChecker
 {

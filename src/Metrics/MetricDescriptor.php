@@ -7,10 +7,23 @@ namespace KaririCode\Observability\Metrics;
 use KaririCode\Observability\Enum\MetricType;
 
 /**
- * Declares a metric's identity, purpose, and unit before recording.
+ * Declares a metric's name, kind, description and unit before anything is
+ * recorded, so the exposition carries # HELP, # TYPE and, in OpenMetrics,
+ * # UNIT lines.
  *
- * Pre-registering descriptors enables HELP/TYPE lines in Prometheus
- * and unit display in Grafana dashboards without inline comments.
+ * Preconditions: the unit is the suffix of the family name (for
+ * `request_duration_seconds`, unit `seconds`); otherwise OpenMetrics omits
+ * # UNIT, as the format requires.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $registry->describe(new MetricDescriptor('http_requests', MetricType::Counter, 'HTTP requests served'));
+ *
+ * References: OpenMetrics 1.0 §4.1 (metric families); ADR-010.
  */
 final readonly class MetricDescriptor
 {

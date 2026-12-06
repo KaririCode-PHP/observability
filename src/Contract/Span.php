@@ -9,11 +9,29 @@ use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\Tracing\SpanContext;
 
 /**
- * Lifecycle handle for a single unit of work within a trace.
+ * Handle of one unit of work in a trace, from start to end, with its
+ * attributes, events and status.
  *
- * A span is created via Tracer::startSpan() and must be ended explicitly.
- * Between start and end, attributes and events can be recorded. Spans
- * form a parent-child tree within a trace.
+ * A span is created by Tracer::startSpan() and ended explicitly; spans form
+ * a parent-child tree within a trace. Identity is exposed as read-only
+ * interface properties (trace id, span id, parent, name, kind, context).
+ *
+ * Preconditions: end() is called once; calls after end() are ignored, and
+ * attribute values are scalars.
+ *
+ * Thread-safety: a span belongs to the fiber that started it; ending it
+ * from another fiber is allowed but not ordered with that fiber's writes.
+ *
+ * Side effects: end() hands the span to the span processor, which may
+ * export it.
+ *
+ * Example:
+ *
+ *     $span = $tracer->startSpan('charge-card', SpanKind::Client);
+ *     $span->setAttribute('payment.provider', 'acme')->setStatus(SpanStatus::Ok);
+ *     $span->end();
+ *
+ * References: ADR-009, ADR-011; OpenTelemetry trace API; SPEC-001 §5.
  */
 interface Span
 {

@@ -1,6 +1,6 @@
 # QD-V433-COMPLIANCE: kariricode/observability 4.0.0
 
-- **Status: PASS** (automated gates; G2 and §30 not met, §9)
+- **Status: PASS** (automated gates, G2 and §30 included; G3 pending, §9)
 - **Date:** 2026-11-27
 - **Component:** kariricode/observability 4.0.0; kariricode/contract ^2.11 (2.12.1 locked, 2.11.0 lowest); kariricode/exception 2.0.2
 - **Standards:** KaririCode Spec V4.3.3 §29 (gates) and §32 (supply chain); ARFA 1.3 level 1; OWASP ASVS 5.0 level 2
@@ -10,15 +10,26 @@ Every automated gate of §29.1 passes, locally and in CI: run
 [46093925263](https://github.com/KaririCode-PHP/observability/actions/runs/46093925263)
 passed the gates on PHP 8.4 and the suites on PHP 8.5 with the lowest
 dependencies, at `4027407`. The status turns FAIL if a gate fails. PASS
-covers the automated gates (G1, G4, G5, G6). G2 is not met (§4) and G3
-needs a second reviewer (§9), so production readiness (§29.3) is not
-claimed. No score is assigned (E-006).
+covers the automated gates (G1, G2, G4, G5, G6). G3 needs a second
+reviewer (§9), so production readiness (§29.3) is not claimed. No score
+is assigned (E-006).
 
 Toolchain amended 2026-12-02: the complexity check, the secret scan and
 the SBOM run from KaririCode Devkit 1.3.1 (`kcode complexity`,
 `kcode secret:scan` with its self-test, `kcode sbom`), and CI pins kcode
 1.3.1 by version and SHA-256. The copies in `tools/` are gone; the tool
 versions pinned in `devkit.php` do not change.
+
+Documentation and call sites amended 2026-12-06: every type docblock of
+`src` carries the five comment elements of §17 and every call with three
+or more arguments names them (§30); `ArfaConformanceTest` checks both, so
+G2 and §30 are met. Writing the docblocks against the code corrected five
+that described behaviour the code does not have (handlers that never
+throw, rotation on write, unsigned queue payloads, views that rename, a
+logger that only buffers) and found three defects, now items 7–9 of §9. The suites, conformance,
+PHPStan, Psalm, style, complexity and the secret scan were re-run on
+2026-12-06 with the results below; the other rows are unchanged, as the
+source changes are comments and argument names.
 
 ## 1. Gates (Spec V4.3.3 §29.1)
 
@@ -28,8 +39,8 @@ same MSI: of its 1,786 detected mutants, it classed 65 as syntax errors and
 
 | Gate | Command | Budget | Measured | Result |
 |---|---|---|---|---|
-| Tests | `composer test` | all pass | 468 tests, 8,820 assertions: unit 436, integration 3, conformance 29 | pass |
-| Conformance | `composer test-conformance` | all pass | 29 tests (`ArfaConformanceTest` 26, `CodeBlockRegistryTest` 3), 602 assertions | pass |
+| Tests | `composer test` | all pass | 470 tests, 9,739 assertions: unit 436, integration 3, conformance 31 | pass |
+| Conformance | `composer test-conformance` | all pass | 31 tests (`ArfaConformanceTest` 28, `CodeBlockRegistryTest` 3), 1,521 assertions | pass |
 | PHPStan | `composer phpstan` | level max on `src`, `tests`, `tools` and `benchmarks`, no baseline | 0 errors | pass |
 | Psalm | `composer psalm` | level 1 on `src`, no baseline | 0 errors; two written exemptions (§6); 99.50 % of types inferred | pass |
 | Coding standard | `composer cs-check` | PER-CS (§7, E-045) | 0 of 214 files to fix with `@PER-CS3.0` and `@PHP84Migration` | pass |
@@ -68,13 +79,13 @@ components marked `excluded`.
 | §8.4 exception families and code block | pass | every exception extends a kariricode/exception base with one contract family and passes an `ObCode` case (`testEachExceptionExtendsAKaririCodeExceptionBaseAndTakesItsCodeFromObCode`, `CodeBlockRegistryTest`) |
 | §12 no mutable static or global state | pass | `testNoMutableStaticState`; trace context in `ContextStorage` (ADR-012); fiber-isolation test |
 | §13 complexity budgets | pass | §1; soft warning only for public-method counts |
-| §17 documentation elements | **not met** | §4 |
+| §17 documentation elements | pass | §4; `testDocblocksMeetTheFiveCommentCriteria` |
 | §18 arrays as domain return types | pass | `MetricCollector::collect()` returns `MetricSnapshot`; middleware returns PSR-7 |
 | §19.2 injectable time and randomness | pass | `Clock` and `Randomizer` everywhere; direct calls remain only in `SystemClock`, the default sleeper and temporary file names |
 | §19 property-based tests, MSI ≥ 80 | pass | 9 seeded properties × 200 runs; MSI 83.11 % over all of `src` in one run |
 | §23.4 authenticated serialized payloads | pass (opt-in) | `PayloadSigner`, `PayloadSigningTest`, property `testSignedEnvelopesVerifyAndAnySingleByteChangeIsRejected` |
 | §26 / E-047 error messages | pass | `testMessagesNeverEchoARejectedValue` |
-| §30 named arguments at three or more parameters | **not met** | 113 calls in `src` pass three or more arguments without naming them; not enforced by the conformance suite (§9) |
+| §30 named arguments at three or more parameters | pass | 162 calls in `src` pass three or more arguments, all named (sprintf-style calls exempt); `testCallsWithThreeOrMoreArgumentsNameThem` |
 | §31 coupling only through contract and PSR | pass | `testNoDuckTyping`; the runtime requires kariricode/contract, kariricode/exception and PSR packages only |
 | §32 lock, SBOM, pinned CI, signed tags | pass, tags pending | lock committed; SBOM; actions pinned by SHA; kcode pinned by version and SHA-256; tags are signed at release |
 | E-001 … E-009, E-040, E-044 | pass | conformance suite; E-003 exempts the code table `ObCode` only |
@@ -82,21 +93,22 @@ components marked `excluded`.
 
 ## 4. Documentation Coverage (§17, gate G2)
 
-Type docblocks of the 131 files in `src`, measured by searching each
-element's marker in the docblock: `Precondition`, `Side effect`, `Example`,
-and for C5 `References:`, `@see` or an ADR, RFC or SPEC citation.
+Type docblocks of the 131 files in `src`, checked by
+`testDocblocksMeetTheFiveCommentCriteria`: a summary that states a role
+(C1) and the markers `Preconditions:` and `Thread-safety:` (C2),
+`Side effects:` (C3), `Example` (C4) and `References:` (C5).
 
 | Element | Files |
 |---|---|
-| C1 domain role | 131 / 131 (a docblock is present; its content was not scored) |
-| C2 preconditions | 9 / 131 |
-| C3 side effects | 23 / 131 |
-| C4 example | 47 / 131 |
-| C5 references | 43 / 131 |
+| C1 domain role | 131 / 131 |
+| C2 preconditions and thread-safety | 131 / 131 |
+| C3 side effects | 131 / 131 |
+| C4 example | 131 / 131 |
+| C5 references | 131 / 131 |
 
-Classes written or rewritten since the V4.3.3 audit carry all five; the
-older ones do not. G2 stays open until every type does and the
-conformance suite checks it.
+On 2026-11-27 the counts were C2 9, C3 23, C4 47 and C5 43. The markers
+prove presence, not quality: the content was written against the code,
+and a reviewer still judges it (G3).
 
 ## 5. Complexity Baseline
 
@@ -132,9 +144,12 @@ objects and method extraction (ADR-016).
 
 | # | Item | Closes when |
 |---|---|---|
-| 1 | G2: docblock elements C2–C5 on the older classes (§4) | every type carries C1–C5 and the conformance suite checks the markers |
-| 2 | §30: 113 calls without named arguments | the calls name their arguments and the conformance suite checks it |
+| 1 | G2: docblock elements C2–C5 on the older classes (§4) | closed 2026-12-06: 131 of 131, checked by the conformance suite |
+| 2 | §30: 113 calls without named arguments | closed 2026-12-06: every call named, checked by the conformance suite |
 | 3 | G3: independent review for P0 findings | a second reviewer signs off |
 | 4 | §19: MSI headroom is 3 points; most escaped mutants sit in `ObservabilityServiceProvider`, `DecoratorFactory`, `InstrumentedCallable` and `PrometheusExporter` | tests raise the MSI, or the gate fails first |
 | 5 | G6: ASVS chapters other than V16 (V11 cryptography, V13 configuration) | they are mapped in `docs/security/` |
 | 6 | P5: profiles signal | OpenTelemetry Profiles reaches beta (ADR-019) |
+| 7 | `#[Metered(buckets: …)]` is not applied, and MetricRegistry's default buckets are the Prometheus ones, in seconds, while the instrumentation records `_duration_ms` in milliseconds: those histograms fill `+Inf` | histogram boundaries follow the recorded unit (per-metric buckets, or millisecond defaults for the `_ms` instruments) |
+| 8 | MetricView declares rename, description, unit and temporality, but MetricRegistry applies only its label filter | the fields are applied, or removed before 4.0.0 is tagged |
+| 9 | CacheCheck and DatabaseCheck put the driver's exception message (host, user) in the health result | the result carries a fixed message and the detail goes to the log |

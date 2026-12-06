@@ -19,14 +19,29 @@ use KaririCode\Observability\Tracing\SpanImpl;
  *
  * Items travel through the queue with serialize(), because spans keep
  * their state in private properties that JSON cannot carry. The worker
- * restores them with an explicit allowed_classes list, so a tampered
- * payload cannot instantiate arbitrary classes. The queue must still be
- * trusted infrastructure.
+ * restores them with an explicit allowed_classes list, and a PayloadSigner
+ * lets it reject an altered or foreign payload before unserialize() runs.
  *
- * Queue mode needs a TelemetryQueue (`push(string $channel, string $payload)`
- * (producer) and `pop(string $channel): ?string` (worker), e.g.
- * kariricode/queue. Without a queue, batches are held in memory until
- * flush() or shutdown().
+ * Queue mode needs a TelemetryQueue (push() on the producer side, pop() on
+ * the worker), e.g. an adapter of kariricode/queue. Without a queue, or
+ * after a failed enqueue, batches are held in memory and exported by the
+ * delegate on flush() or shutdown().
+ *
+ * Preconditions: the queue is trusted infrastructure; producers and
+ * workers share the signer's key.
+ *
+ * Thread-safety: the fallback buffer is per instance and not
+ * synchronized.
+ *
+ * Side effects: writes to the queue; the fallback keeps batches in memory
+ * and calls the delegate on flush().
+ *
+ * Example:
+ *
+ *     $exporter = new QueueExporter($otlp, $telemetryQueue, signer: new PayloadSigner($key));
+ *     $exporter->export($spans);   // enqueued; QueueWorker exports them
+ *
+ * References: ADR-006, ADR-013, ADR-017; SPEC-001 §8.
  */
 final class QueueExporter implements Exporter
 {

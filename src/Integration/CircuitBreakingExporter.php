@@ -24,11 +24,20 @@ use KaririCode\Observability\Exception\ExportException;
  * failures → HalfOpen after the cooldown → one probe. Time comes from the
  * injected Clock. Either way export failures never reach the caller (ADR-003).
  *
+ * Preconditions: a shared CircuitBreaker is keyed for this backend only;
+ * sharing one breaker between backends would open it for both.
+ *
+ * Thread-safety: the built-in breaker keeps its state per instance and per
+ * process; the injected one decides with whatever scope it has.
+ *
  * Side effects: calls the delegate; the built-in mode updates its counters.
  *
- * Example: `new CircuitBreakingExporter($otlp, $circuitBreaker)`.
+ * Example:
  *
- * References: ADR-005, ADR-013, contract 2.10 SPEC §8.4.
+ *     $exporter = new CircuitBreakingExporter($otlp, $circuitBreaker);
+ *     $exporter = new CircuitBreakingExporter($otlp, thresholds: new BreakerThresholds(cooldownSeconds: 60));
+ *
+ * References: ADR-005, ADR-013; kariricode/contract 2.10 SPEC §8.4.
  */
 final class CircuitBreakingExporter implements Exporter
 {

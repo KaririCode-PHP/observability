@@ -22,11 +22,20 @@ use KaririCode\Observability\Enum\SpanStatus;
  * `{name}_duration_ms`. Its Telemetry may leave out the tracer or the
  * metrics; durations come from Telemetry's clock (Spec V4.3.3 §19.2).
  *
- * Side effects: one span and two or three metric writes per call.
+ * Preconditions: the operation name is a valid metric and span name;
+ * without one, decorate() derives it from the processor's class.
  *
- * Example: `$observed = ObservabilityProcessor::decorate(new Telemetry($tracer, $metrics), $sanitizer, 'sanitize');`
+ * Thread-safety: stateless; each call opens and ends its own span.
  *
- * References: kariricode/contract `Processor\Processor`, ADR-016.
+ * Side effects: one span and two or three metric writes per call; the
+ * wrapped processor's exception is recorded on the span and rethrown.
+ *
+ * Example:
+ *
+ *     $telemetry = new Telemetry(tracer: $tracer, metrics: $metrics);
+ *     $observed  = ObservabilityProcessor::decorate($telemetry, $sanitizer, 'sanitize');
+ *
+ * References: kariricode/contract Processor\Processor; ADR-016.
  */
 final class ObservabilityProcessor implements Processor
 {
@@ -57,7 +66,7 @@ final class ObservabilityProcessor implements Processor
     {
         $name = $operationName ?? 'processor.' . self::shortName($processor);
 
-        return new class ($telemetry, $processor, $name) implements Processor {
+        return new class (telemetry: $telemetry, delegate: $processor, name: $name) implements Processor {
             public function __construct(
                 private readonly Telemetry $telemetry,
                 private readonly Processor $delegate,
@@ -94,6 +103,6 @@ final class ObservabilityProcessor implements Processor
         $reflection = new \ReflectionClass($processor);
         $name = $reflection->isAnonymous() ? 'anonymous' : $reflection->getShortName();
 
-        return strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $name));
+        return strtolower((string) preg_replace(pattern: '/(?<!^)[A-Z]/', replacement: '_$0', subject: $name));
     }
 }

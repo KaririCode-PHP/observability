@@ -14,6 +14,9 @@ use KaririCode\Contract\Exception\Validation;
 use KaririCode\Observability\Contract\Propagator;
 use KaririCode\Observability\Contract\Sampler;
 use KaririCode\Observability\Exception\ObCode;
+use PhpParser\Node;
+use PhpParser\NodeFinder;
+use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,6 +35,9 @@ final class ArfaConformanceTest extends TestCase
     private const array FAMILIES = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class];
 
     private const array RETIRED_CODES = [8202, 8211, 8212, 8213, 8222, 8240];
+
+    /** The markers of comment criteria C2–C5 (Spec V4.3.3 §17); C1 is the summary that opens the docblock. */
+    private const array COMMENT_MARKERS = ['Preconditions:', 'Thread-safety:', 'Side effects:', 'Example', 'References:'];
 
     private const string CLASS_DECLARATION = '/^\s*((?:(?:final|abstract|readonly)\s+)*)(class|interface|trait|enum)\s+(\w+)/m';
 
@@ -296,7 +302,59 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
+    // ── Spec V4.3.3 §17 and §30 ──────────────────────────────────────────
+
+    public function testDocblocksMeetTheFiveCommentCriteria(): void
+    {
+        foreach ($this->files('src') as $file) {
+            $doc = (string) new \ReflectionClass($this->className($file))->getDocComment();
+            $summary = trim((string) preg_replace('#^/\*\*\s*\*\s*#', '', $doc));
+
+            self::assertNotSame('', $doc, $this->relative($file) . ': C1 domain role');
+            self::assertDoesNotMatchRegularExpression('/^(Represents|This (class|interface|enum|trait)|Class|Interface)\b/', $summary, $this->relative($file) . ': C1 states a role');
+
+            foreach (self::COMMENT_MARKERS as $marker) {
+                self::assertStringContainsString($marker, $doc, $this->relative($file));
+            }
+        }
+    }
+
+    public function testCallsWithThreeOrMoreArgumentsNameThem(): void
+    {
+        $parser = new ParserFactory()->createForNewestSupportedVersion();
+        $finder = new NodeFinder();
+        $offenders = [];
+        $checked = 0;
+
+        foreach ($this->files('src') as $file) {
+            foreach ($finder->findInstanceOf($parser->parse($this->read($file)) ?? [], Node\Expr\CallLike::class) as $call) {
+                if ($call->isFirstClassCallable() || count($call->getArgs()) < 3 || self::isFormatCall($call)) {
+                    continue;
+                }
+
+                ++$checked;
+                foreach ($call->getArgs() as $argument) {
+                    if ($argument->name === null && !$argument->unpack) {
+                        $offenders[] = $this->relative($file) . ':' . $call->getStartLine();
+
+                        break;
+                    }
+                }
+            }
+        }
+
+        self::assertGreaterThan(0, $checked);
+        self::assertSame([], $offenders, '§30: name the arguments of every call with three or more');
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────
+
+    /** sprintf() and its kin take a format and its values: naming them adds nothing, and dynamic calls cannot be named. */
+    private static function isFormatCall(Node\Expr\CallLike $call): bool
+    {
+        return $call instanceof Node\Expr\FuncCall
+            && (!$call->name instanceof Node\Name || in_array(needle: $call->name->toLowerString(), haystack: ['sprintf', 'printf', 'vsprintf'], strict: true));
+    }
 
     /** @return list<string> */
     private function files(string $directory): array

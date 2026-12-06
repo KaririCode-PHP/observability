@@ -7,11 +7,27 @@ namespace KaririCode\Observability\Configuration;
 use KaririCode\Observability\Metrics\AggregationTemporality;
 
 /**
- * Declares how a metric should be aggregated and which labels to retain.
+ * Declares, for the metrics whose name matches, which labels are kept, so
+ * an operator can cut cardinality without touching instrumentation.
  *
- * Views allow operators to reduce cardinality, rename metrics, or
- * switch between cumulative and delta aggregation without changing
- * instrumentation code.
+ * `*` matches every metric, `prefix.*` every name that starts with
+ * `prefix.`, anything else one exact name. MetricRegistry applies the
+ * label filter of every matching view before it picks the series. The
+ * rename, description, unit and temporality fields are declared for the
+ * OpenTelemetry view model but not applied yet: the registry keeps the
+ * instrument's name and cumulative totals.
+ *
+ * Preconditions: allowedLabels lists label names; null keeps every label.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $registry->addView(new MetricView('http.*', allowedLabels: ['method', 'status']));
+ *
+ * References: OpenTelemetry metrics SDK, views; ADR-010.
  */
 final readonly class MetricView
 {
@@ -32,7 +48,7 @@ final readonly class MetricView
         }
 
         if (str_ends_with($this->namePattern, '.*')) {
-            $prefix = substr($this->namePattern, 0, -1);
+            $prefix = substr(string: $this->namePattern, offset: 0, length: -1);
             return str_starts_with($metricName, $prefix);
         }
 

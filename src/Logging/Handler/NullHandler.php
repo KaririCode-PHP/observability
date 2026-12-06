@@ -8,8 +8,24 @@ use KaririCode\Observability\Contract\LogHandler;
 use KaririCode\Observability\ValueObject\LogEntry;
 
 /**
- * Discards all log entries. Used in tests and as a default handler
- * when no logging backend is configured.
+ * Discards log entries, or keeps them in memory when capture is on, so a
+ * test can assert what was logged.
+ *
+ * Preconditions: none; captured() returns the entries in order.
+ *
+ * Thread-safety: the capture buffer is not synchronized; one instance per
+ * test.
+ *
+ * Side effects: with capture on, keeps every entry in memory until reset().
+ *
+ * Example:
+ *
+ *     $handler = new NullHandler(capture: true);
+ *     $logger->addHandler($handler);
+ *     $logger->info('hello');
+ *     $handler->captured()[0]->message;   // 'hello'
+ *
+ * References: SPEC-001 §7.
  */
 final class NullHandler implements LogHandler
 {

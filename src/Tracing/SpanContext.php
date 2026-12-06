@@ -13,6 +13,21 @@ use KaririCode\Observability\Exception\InvalidTraceContextException;
  *
  * Value Object (Spec V4.3.3 E-008): immutable; withTraceState() returns a
  * new instance.
+ *
+ * Preconditions: the trace id is 32 and the span id 16 lowercase hex
+ * characters, not all zero; otherwise the constructor throws
+ * InvalidTraceContextException. fromTraceparent() returns null instead.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $context = SpanContext::fromTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
+ *     $sampled = $context?->isSampled();   // true
+ *
+ * References: ADR-002, ADR-011; W3C Trace Context Level 1 §3.2.
  */
 final readonly class SpanContext
 {
@@ -54,7 +69,7 @@ final readonly class SpanContext
 
     public function withTraceState(string $traceState): self
     {
-        return new self($this->traceId, $this->spanId, $this->parentSpanId, $this->traceFlags, $traceState);
+        return new self(traceId: $this->traceId, spanId: $this->spanId, parentSpanId: $this->parentSpanId, traceFlags: $this->traceFlags, traceState: $traceState);
     }
 
     public function toTraceparent(): string

@@ -7,15 +7,26 @@ namespace KaririCode\Observability\Attribute;
 use KaririCode\Observability\Enum\LogLevel;
 
 /**
- * Marks a method for automatic structured log emission.
+ * Marks a method for structured log lines on entry, exit and exception,
+ * each at its own level.
  *
- * Produces log entries on method entry, exit, and exception.
- * Context automatically includes trace_id and span_id from
- * the active span (via ContextStorage).
+ * The lines go through the logger's processors, so they carry the trace
+ * and span ids of the active span (ContextEnrichmentProcessor) and pass
+ * its redaction.
  *
- * Ecosystem integration points:
- * - ServiceInstrumentor: Reads via reflection, wraps callables
- * - ProcessorPipeline: Composable with #[Traced] and #[Metered]
+ * Preconditions: logArgs and logResult are enabled only for values that
+ * hold no secrets; strings are logged verbatim (first 256 characters).
+ *
+ * Thread-safety: an attribute; immutable.
+ *
+ * Side effects: none by itself; ServiceInstrumentor reads it.
+ *
+ * Example:
+ *
+ *     #[Logged(entryLevel: LogLevel::Info, logArgs: true)]
+ *     public function cancel(string $orderId): void { ... }
+ *
+ * References: ADR-004; SPEC-001 §10.
  */
 #[\Attribute(\Attribute::TARGET_METHOD)]
 final readonly class Logged

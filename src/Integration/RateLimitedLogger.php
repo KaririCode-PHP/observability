@@ -21,6 +21,12 @@ use KaririCode\Observability\Enum\LogLevel;
  * the LogRate. A limiter that throws lets the line through: limiting logs
  * is not a security decision, and silence would hide the failure.
  *
+ * Preconditions: the LogRate is positive; a shared limiter has the
+ * `observability.log` key configured.
+ *
+ * Thread-safety: the built-in bucket is per instance and per process; the
+ * injected limiter decides with whatever scope it has.
+ *
  * Side effects: counts every dropped line in $droppedCount.
  *
  * Example:
@@ -28,7 +34,7 @@ use KaririCode\Observability\Enum\LogLevel;
  *     $logger = new RateLimitedLogger($structured, $rateLimiter);
  *     $logger = new RateLimitedLogger($structured, rate: new LogRate(perSecond: 500.0));
  *
- * References: ADR-013, contract 2.10 SPEC §8.4.
+ * References: ADR-013; kariricode/contract 2.10 SPEC §8.4.
  */
 final class RateLimitedLogger implements Logger
 {
@@ -60,7 +66,7 @@ final class RateLimitedLogger implements Logger
     public function log(LogLevel $level, string $message, array $context = []): void
     {
         if ($level->severity() <= LogLevel::Error->severity() || $this->acquire()) {
-            $this->delegate->log($level, $message, $context);
+            $this->delegate->log(level: $level, message: $message, context: $context);
         }
     }
 
@@ -91,25 +97,25 @@ final class RateLimitedLogger implements Logger
     #[\Override]
     public function warning(string $message, array $context = []): void
     {
-        $this->log(LogLevel::Warning, $message, $context);
+        $this->log(level: LogLevel::Warning, message: $message, context: $context);
     }
 
     #[\Override]
     public function notice(string $message, array $context = []): void
     {
-        $this->log(LogLevel::Notice, $message, $context);
+        $this->log(level: LogLevel::Notice, message: $message, context: $context);
     }
 
     #[\Override]
     public function info(string $message, array $context = []): void
     {
-        $this->log(LogLevel::Info, $message, $context);
+        $this->log(level: LogLevel::Info, message: $message, context: $context);
     }
 
     #[\Override]
     public function debug(string $message, array $context = []): void
     {
-        $this->log(LogLevel::Debug, $message, $context);
+        $this->log(level: LogLevel::Debug, message: $message, context: $context);
     }
 
     // ── Internal ─────────────────────────────────────────────────────────

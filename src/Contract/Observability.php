@@ -9,14 +9,30 @@ use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Tracing\SpanContext;
 
 /**
- * Unified facade spanning the three observability pillars.
+ * One dependency for the three pillars: logs, metrics and traces,
+ * correlated through the trace context they share.
  *
- * Single entry point for logs, metrics, and traces with automatic
- * cross-pillar correlation via shared trace context.
+ * ARFA 1.3 P5 (continuous observability) asks every operation for a trace
+ * and metrics; this interface makes that a single constructor argument.
+ * A log written inside a span carries its trace and span ids.
  *
- * ARFA 1.3 P5 (Continuous Observability): every operation in the system
- * has both a trace and metrics. This interface makes that trivial
- * by exposing all three pillars through one dependency.
+ * Preconditions: flush() and shutdown() are called by the host at the end
+ * of a request or worker, not by application code in the middle of one.
+ *
+ * Thread-safety: shared by the fibers of a process; the active span is
+ * tracked per fiber through the context storage.
+ *
+ * Side effects: the writes of the underlying logger, collector and tracer;
+ * flush() and shutdown() send what is buffered.
+ *
+ * Example:
+ *
+ *     $span = $observability->startSpan('checkout', SpanKind::Server);
+ *     $observability->increment('checkout_total');
+ *     $observability->log(LogLevel::Info, 'Checkout started');
+ *     $span->end();
+ *
+ * References: ADR-001, ADR-012; ARFA 1.3 P5; SPEC-001 §2.
  */
 interface Observability
 {

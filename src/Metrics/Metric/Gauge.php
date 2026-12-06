@@ -5,7 +5,18 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Metrics\Metric;
 
 /**
- * Point-in-time value that can increase or decrease (e.g. active connections, memory usage).
+ * A value that can go up and down: open connections, queue depth, memory.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: mutable; owned by the registry, which hands out clones in
+ * snapshots.
+ *
+ * Side effects: set(), increment() and decrement() change the value.
+ *
+ * Example: `$gauge->set((float) memory_get_usage());`
+ *
+ * References: OpenMetrics 1.0, gauge.
  */
 final class Gauge
 {

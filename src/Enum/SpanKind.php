@@ -5,10 +5,22 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Enum;
 
 /**
- * Span role within a trace, aligned with OpenTelemetry SpanKind.
+ * The role of a span in a trace, as OpenTelemetry defines it: Server and
+ * Client for the two ends of a synchronous call, Producer and Consumer for
+ * the two ends of a message, Internal for work inside one process.
  *
- * Determines how the span is rendered in trace visualizers and
- * affects sampling decisions in adaptive sampling strategies.
+ * Trace views use it to pair the spans of a call, and OTLP encodes it as
+ * SPAN_KIND_*.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: an enum; immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `$tracer->startSpan('GET /orders', SpanKind::Server)`.
+ *
+ * References: OpenTelemetry trace API, SpanKind; OTLP trace proto.
  */
 enum SpanKind
 {

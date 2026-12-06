@@ -29,6 +29,13 @@ use KaririCode\Exception\ErrorCode;
  * The one backed enum in the package: kariricode/exception's ErrorCode
  * extends \BackedEnum, so the codes can travel as integers (ADR-021).
  *
+ * Preconditions: a new failure takes the next free number of its kind's
+ * range; CodeBlockRegistryTest checks the block against CODE-BLOCKS.md.
+ *
+ * Thread-safety: an enum; immutable.
+ *
+ * Side effects: none.
+ *
  * Example:
  *
  *     try {

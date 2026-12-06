@@ -5,7 +5,18 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Enum;
 
 /**
- * Metric instrument type following OpenMetrics / Prometheus conventions.
+ * The four metric instruments, as OpenMetrics and Prometheus name them:
+ * counter, gauge, histogram, summary.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: an enum; immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `$publisher->onMetricRecorded('orders_total', MetricType::Counter, 1.0);`
+ *
+ * References: OpenMetrics 1.0 (metric types); SPEC-001 §6.
  */
 enum MetricType
 {

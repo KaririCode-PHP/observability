@@ -14,6 +14,20 @@ use KaririCode\Observability\HealthCheck\HealthResult;
  * without it (pdo_pgsql) raise on setAttribute(); that is ignored, so the
  * probe does not report a healthy PostgreSQL server as unreachable —
  * configure connect_timeout/statement_timeout in the DSN instead.
+ *
+ * Preconditions: the PDO connection is the application's own, already
+ * configured; the probe changes only its timeout attribute. A failure
+ * message carries the driver's exception message (host, user), so the
+ * report is for operators only.
+ *
+ * Thread-safety: uses the connection it is given; do not share that
+ * connection with a query running at the same time.
+ *
+ * Side effects: one query on the connection.
+ *
+ * Example: `$checker->register('database', new DatabaseCheck($pdo, timeoutSeconds: 2));`
+ *
+ * References: SPEC-001 §12.
  */
 final class DatabaseCheck implements HealthCheck
 {

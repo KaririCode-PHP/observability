@@ -22,11 +22,17 @@ use KaririCode\Observability\Exception\ConfigurationException;
  * Preconditions: shared secrets of at least 32 bytes each, from the
  * environment or a secret store — never from code. Otherwise
  * ConfigurationException 8208.
+ *
+ * Thread-safety: immutable.
+ *
  * Side effects: none.
  *
- * Example: `new PayloadSigner((string) getenv('OBSERVABILITY_QUEUE_KEY'))`.
+ * Example:
  *
- * References: RFC 2104 (HMAC), ADR-017.
+ *     $signer = new PayloadSigner((string) getenv('OBSERVABILITY_QUEUE_KEY'));
+ *     $payload = $signer->verify($signer->sign('batch'));   // 'batch'
+ *
+ * References: RFC 2104 (HMAC); ADR-017.
  */
 final readonly class PayloadSigner
 {
@@ -53,7 +59,7 @@ final readonly class PayloadSigner
 
     public function sign(string $payload): string
     {
-        return self::PREFIX . hash_hmac('sha256', $payload, $this->key) . '.' . $payload;
+        return self::PREFIX . hash_hmac(algo: 'sha256', data: $payload, key: $this->key) . '.' . $payload;
     }
 
     /** The payload, or null when the envelope is malformed or its signature does not match. */
@@ -67,10 +73,10 @@ final readonly class PayloadSigner
         }
 
         $payload = substr($envelope, $payloadStart);
-        $mac = substr($envelope, $macStart, self::MAC_LENGTH);
+        $mac = substr(string: $envelope, offset: $macStart, length: self::MAC_LENGTH);
 
         foreach ($this->acceptedKeys as $key) {
-            if (hash_equals(hash_hmac('sha256', $payload, $key), $mac)) {
+            if (hash_equals(hash_hmac(algo: 'sha256', data: $payload, key: $key), $mac)) {
                 return $payload;
             }
         }

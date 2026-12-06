@@ -20,6 +20,10 @@ use Psr\Log\LoggerTrait;
  * passes through unchanged (placeholders stay for the sink) and the
  * context stays structured, so redaction and enrichment still apply.
  *
+ * Preconditions: the level is one of the eight PSR-3 names.
+ *
+ * Thread-safety: immutable; the wrapped logger keeps its own rules.
+ *
  * Side effects: whatever the wrapped logger does.
  *
  * Example: `$psr = new PsrLogger($provider->loggerFactory()); $psr->info('Paid', ['order' => 42]);`
@@ -43,7 +47,7 @@ final readonly class PsrLogger implements LoggerInterface
             $structured[(string) $key] = $value;
         }
 
-        $this->logger->log(self::level($level), (string) $message, $structured);
+        $this->logger->log(level: self::level($level), message: (string) $message, context: $structured);
     }
 
     private static function level(mixed $level): LogLevel

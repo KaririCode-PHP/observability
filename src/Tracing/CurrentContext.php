@@ -13,7 +13,18 @@ use KaririCode\Contract\Context\ContextStorage;
  * Log enrichment and outgoing propagation both read it, so a log line and
  * the headers of a call made in the same place carry the same IDs.
  *
- * Example: `CurrentContext::of($storage)?->traceId`.
+ * Preconditions: none; of() returns null outside any trace.
+ *
+ * Thread-safety: stateless; it reads the ContextStorage of the current
+ * fiber.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $traceId = CurrentContext::of($storage)?->traceId;
+ *
+ * References: ADR-012.
  */
 final class CurrentContext
 {

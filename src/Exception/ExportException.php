@@ -14,7 +14,15 @@ use KaririCode\Exception\RuntimeException;
  * Throwable. The message never contains the endpoint or stream URI, which
  * may hold credentials. Family Runtime; codes 8210 and 8214 (ObCode).
  *
+ * Preconditions: failed() takes the exporter's class name.
+ *
+ * Thread-safety: immutable once built.
+ *
+ * Side effects: none.
+ *
  * Example: `ExportException::failed(OtlpJsonExporter::class)`.
+ *
+ * References: ADR-005, ADR-013, ADR-021; Spec V4.3.3 E-047.
  */
 final class ExportException extends RuntimeException
 {

@@ -9,6 +9,16 @@ namespace KaririCode\Observability\Enum;
  *
  * Closed lets exports through, Open fast-fails without I/O, HalfOpen lets
  * a single probe decide whether the backend has recovered (ADR-005).
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: an enum; immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `CircuitState::Open` after the failure threshold is reached.
+ *
+ * References: ADR-005; Nygard, Release It! (circuit breaker).
  */
 enum CircuitState
 {

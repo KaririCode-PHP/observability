@@ -23,7 +23,22 @@ use KaririCode\Observability\ValueObject\Resource;
  * success, and redirects are not followed: replaying a POST as GET would
  * silently discard the payload.
  *
- * Protocol reference: https://opentelemetry.io/docs/specs/otlp/#otlphttp
+ * Preconditions: the endpoint is the full traces URL (…/v1/traces);
+ * headers carry what the backend needs to authenticate. Items that are not
+ * spans are skipped.
+ *
+ * Thread-safety: stateless between calls; buffering belongs to
+ * BatchExporter, which wraps it.
+ *
+ * Side effects: one HTTP POST per export() with spans, bounded by
+ * timeoutMs.
+ *
+ * Example:
+ *
+ *     $otlp = new OtlpJsonExporter('https://otel.internal:4318/v1/traces', headers: ['x-api-key' => $key]);
+ *
+ * References: ADR-003, ADR-010; OTLP specification, OTLP/HTTP
+ * (https://opentelemetry.io/docs/specs/otlp/#otlphttp).
  */
 final class OtlpJsonExporter implements Exporter
 {
@@ -181,7 +196,7 @@ final class OtlpJsonExporter implements Exporter
             ],
         ]);
 
-        if (@file_get_contents($this->endpoint, false, $context) === false) {
+        if (@file_get_contents(filename: $this->endpoint, use_include_path: false, context: $context) === false) {
             return false;
         }
 

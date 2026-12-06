@@ -7,10 +7,18 @@ namespace KaririCode\Observability\Event;
 use KaririCode\Observability\Enum\MetricType;
 
 /**
- * Emitted when a metric value is recorded.
+ * Published when a metric value is recorded, for real-time alerting,
+ * adaptive rate limiting or forwarding to a streaming pipeline.
  *
- * Listeners can use this for real-time alerting, adaptive rate
- * limiting, or forwarding metrics to streaming pipelines.
+ * Preconditions: the name and labels are the ones the collector accepted.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `$publisher->onMetricRecorded('orders_total', MetricType::Counter, 1.0, ['channel' => 'web']);`
+ *
+ * References: ADR-007; PSR-14.
  */
 final readonly class MetricRecordedEvent
 {

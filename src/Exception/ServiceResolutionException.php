@@ -10,8 +10,16 @@ use KaririCode\Exception\ContainerException;
  * The container did not produce the service observability needs.
  * Family ContainerFailure; codes 8241–8242 (ObCode).
  *
+ * Preconditions: factories take service ids and class names.
+ *
+ * Thread-safety: immutable once built.
+ *
+ * Side effects: none.
+ *
  * Example: an instrumented class registered for decoration that the
  * container cannot build raises targetMissing() on first resolution.
+ *
+ * References: ADR-008, ADR-021; Spec V4.3.3 §8.4.
  */
 final class ServiceResolutionException extends ContainerException
 {

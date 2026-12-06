@@ -5,11 +5,24 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Event;
 
 /**
- * Emitted after a batch export cycle completes.
+ * Published after an export cycle: which exporter, how many items, whether
+ * the backend took them and how long it took — exporter health and
+ * backpressure, seen from outside the package.
  *
- * Reports the number of items exported, whether the export
- * succeeded, and the elapsed time. Useful for monitoring
- * exporter health and backpressure detection.
+ * ObservabilityEventPublisher::onExportCompleted() builds it; nothing in
+ * the export chain depends on a listener.
+ *
+ * Preconditions: none; the duration is in milliseconds.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $dispatcher->addListener(ExportCompletedEvent::class, static fn(ExportCompletedEvent $e) => $e->success || $alerts->exportFailed($e->exporterClass));
+ *
+ * References: ADR-007; PSR-14.
  */
 final readonly class ExportCompletedEvent
 {

@@ -13,6 +13,22 @@ use KaririCode\Observability\Enum\SpanStatus;
  * but the context stays valid (sampled flag cleared) so downstream services
  * receive the same "not sampled" decision. The onEnd callback lets the
  * tracer pop it from the active stack.
+ *
+ * Preconditions: none; end() may be called more than once, the callback
+ * runs once.
+ *
+ * Thread-safety: holds no recorded state.
+ *
+ * Side effects: end() runs the onEnd callback, nothing else; nothing is
+ * exported.
+ *
+ * Example:
+ *
+ *     $span = $tracer->startSpan('health-check');   // a NoopSpan when unsampled
+ *     $span->setAttribute('ignored', true)->end();
+ *
+ * References: ADR-009, ADR-011; OpenTelemetry trace API (non-recording
+ * span).
  */
 final class NoopSpan implements Span
 {

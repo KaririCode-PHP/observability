@@ -20,7 +20,14 @@ use KaririCode\Observability\ValueObject\Resource;
  *
  * Preconditions: batchSize ≥ 1, else ConfigurationException 8208.
  *
- * Example: `new TracerImpl($exporter, new TracerOptions(sampler: new ParentBasedSampler(new TraceIdRatioSampler(0.1))))`.
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $options = new TracerOptions(sampler: new ParentBasedSampler(new TraceIdRatioSampler(0.1)));
+ *     $tracer  = new TracerImpl($exporter, $options);
  *
  * References: ADR-016.
  */

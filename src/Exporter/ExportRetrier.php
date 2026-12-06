@@ -14,12 +14,20 @@ use KaririCode\Observability\Exception\ExportException;
  * policy decides whether to try again and how long to wait. The retrier
  * only waits — through the injected sleeper, so tests never sleep.
  *
+ * Preconditions: the send closure is safe to call again after a failure
+ * (an export of the same batch).
+ *
+ * Thread-safety: immutable; each run() keeps its attempt count locally.
+ *
  * Side effects: calls the send closure up to the policy's limit and sleeps
  * between attempts.
  *
- * Example: `(new ExportRetrier($policy, ExportRetrier::sleeping()))->run(fn() => $otlp->export($batch), $otlp::class)`.
+ * Example:
  *
- * References: contract 2.10 `RetryPolicy`, ADR-013.
+ *     $retrier = new ExportRetrier($policy, ExportRetrier::sleeping());
+ *     $sent = $retrier->run(fn(): bool => $otlp->export($batch), $otlp::class);
+ *
+ * References: kariricode/contract 2.10 RetryPolicy; ADR-013.
  */
 final readonly class ExportRetrier
 {

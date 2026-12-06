@@ -13,7 +13,17 @@ use KaririCode\Observability\Contract\Span;
  * end, so concurrent requests on one process never share a stack (Spec
  * V4.3.3 §12). Spans that end out of order are removed wherever they sit.
  *
- * Example: `$storage->find(ActiveSpans::class)?->current()`.
+ * Preconditions: none; without() ignores a span that is not in the stack.
+ *
+ * Thread-safety: immutable; with() and without() return new values.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $current = $storage->find(ActiveSpans::class)?->current();
+ *
+ * References: ADR-012.
  */
 final readonly class ActiveSpans
 {
@@ -34,7 +44,7 @@ final readonly class ActiveSpans
     {
         $last = count($this->spans) - 1;
         if ($last >= 0 && $this->spans[$last] === $span) {
-            return new self(array_slice($this->spans, 0, $last)); // The usual case: the innermost span ends
+            return new self(array_slice(array: $this->spans, offset: 0, length: $last)); // The usual case: the innermost span ends
         }
 
         return new self(array_values(array_filter($this->spans, static fn(Span $active): bool => $active !== $span)));

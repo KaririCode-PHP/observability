@@ -5,11 +5,23 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Enum;
 
 /**
- * PSR-3 log severity levels as a pure enum.
+ * The eight RFC 5424 severities as a pure enum, from Emergency (most severe)
+ * to Debug.
  *
- * Ordering follows RFC 5424 syslog severity: Emergency (highest) → Debug (lowest).
- * Pure enum per Spec V4.3.3 E-003 — no backing type needed since no external
- * serialization contract exists; DDL/wire mapping uses name() directly.
+ * severity() gives the RFC 5424 number (0 for Emergency, 7 for Debug), and
+ * isAtLeast() compares two levels, which is how loggers apply a minimum
+ * level. Pure enum per Spec V4.3.3 E-003: PSR-3's string levels are mapped
+ * by PsrLogger at the boundary.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: an enum; immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `LogLevel::Warning->isAtLeast(LogLevel::Info)   // true`.
+ *
+ * References: RFC 5424 §6.2.1; PSR-3; ADR-014.
  */
 enum LogLevel
 {

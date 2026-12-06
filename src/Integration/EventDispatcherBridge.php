@@ -10,10 +10,29 @@ use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
 
 /**
- * Observability bridge for kariricode/event-dispatcher.
+ * Traces and counts the dispatches of kariricode/event-dispatcher: one
+ * INTERNAL span per dispatch, a counter per event and the number of
+ * listeners that ran.
  *
- * Instruments event dispatch with tracing spans and dispatch counters.
- * Register as an event listener wrapper in the DI configuration.
+ * beforeDispatch() starts the span; afterDispatch() or onError() ends the
+ * active span, so the three hooks must run in that order on one fiber.
+ *
+ * Preconditions: hooks are called in pairs, beforeDispatch() then
+ * afterDispatch() or onError(), with nothing else starting a span between
+ * them.
+ *
+ * Thread-safety: stateless; the active span is per fiber.
+ *
+ * Side effects: a span and metric writes (events.dispatched,
+ * events.listener_count, events.errors).
+ *
+ * Example:
+ *
+ *     $bridge->beforeDispatch(OrderPlaced::class);
+ *     $listeners = $dispatcher->dispatch($event);
+ *     $bridge->afterDispatch(OrderPlaced::class, $listeners);
+ *
+ * References: ADR-007; SPEC-001 §11.
  */
 final class EventDispatcherBridge
 {
@@ -30,7 +49,7 @@ final class EventDispatcherBridge
 
     public function afterDispatch(string $eventName, int $listenerCount): void
     {
-        $this->metrics->gauge('events.listener_count', (float) $listenerCount, ['event' => $eventName]);
+        $this->metrics->gauge(name: 'events.listener_count', value: (float) $listenerCount, labels: ['event' => $eventName]);
 
         $activeSpan = $this->tracer?->activeSpan();
         $activeSpan?->setAttribute('event.listener_count', $listenerCount);

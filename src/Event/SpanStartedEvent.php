@@ -7,10 +7,21 @@ namespace KaririCode\Observability\Event;
 use KaririCode\Observability\Enum\SpanKind;
 
 /**
- * Emitted when a new trace span is started.
+ * Published when a span starts, with its identity and kind, for listeners
+ * that correlate other records with it or start timers of their own.
  *
- * Listeners can use this to decorate the span with additional
- * attributes, inject correlation headers, or start dependent timers.
+ * It carries the span's ids, not the span: a listener cannot change the
+ * span through it.
+ *
+ * Preconditions: the ids are valid W3C ids, as the tracer generated them.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `$publisher->onSpanStarted($span);   // dispatches a SpanStartedEvent`
+ *
+ * References: ADR-007, ADR-011; PSR-14.
  */
 final readonly class SpanStartedEvent
 {

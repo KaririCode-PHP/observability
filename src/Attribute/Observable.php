@@ -7,19 +7,26 @@ namespace KaririCode\Observability\Attribute;
 use KaririCode\Observability\Enum\SpanKind;
 
 /**
- * Meta-attribute combining all three observability pillars.
+ * Meta-attribute for the three pillars at once: equivalent to #[Traced],
+ * #[Metered] and #[Logged] on the same method, for high-value operations
+ * that should be fully observable with one annotation.
  *
- * Equivalent to annotating a method with #[Traced], #[Metered],
- * and #[Logged] simultaneously. Use for high-value operations
- * where full observability is desired with minimal annotation.
+ * toTraced(), toMetered() and toLogged() give the three attributes it
+ * stands for; ServiceInstrumentor uses them when it scans the method.
  *
- * ```php
- * class PaymentGateway
- * {
+ * Preconditions: recordArgs and recordResult follow the rules of #[Traced]
+ * and #[Logged]: only for values that hold no secrets.
+ *
+ * Thread-safety: an attribute; immutable.
+ *
+ * Side effects: none by itself; ServiceInstrumentor reads it.
+ *
+ * Example:
+ *
  *     #[Observable(spanName: 'payment.charge', metricName: 'payments')]
  *     public function charge(Money $amount): Receipt { ... }
- * }
- * ```
+ *
+ * References: ADR-004; SPEC-001 §10.
  */
 #[\Attribute(\Attribute::TARGET_METHOD)]
 final readonly class Observable

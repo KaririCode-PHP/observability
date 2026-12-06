@@ -14,7 +14,16 @@ use Random\Randomizer;
  * [A-Za-z0-9._-]; anything else could inject text into every log line of
  * the request (A09:2025), so a new ID replaces it.
  *
+ * Preconditions: none; fromHeader() returns null for an empty or malformed
+ * header.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: generate() consumes 16 random bytes.
+ *
  * Example: `RequestId::fromHeader($line) ?? RequestId::generate()`.
+ *
+ * References: ADR-012, ADR-014; OWASP Top 10 A09:2025.
  */
 final readonly class RequestId
 {

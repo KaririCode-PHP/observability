@@ -9,10 +9,26 @@ use KaririCode\Observability\Sampling\SamplingResult;
 use KaririCode\Observability\Tracing\SpanContext;
 
 /**
- * Decides whether a trace should be recorded and exported.
+ * Decides, before a span is created, whether its trace is recorded and
+ * exported.
  *
- * Called by the Tracer before creating a span. If the result is Drop,
- * a NoopSpan is returned instead — zero overhead for unsampled traces.
+ * The tracer asks the sampler first; a Drop decision yields a NoopSpan, so
+ * an unsampled trace costs no attribute storage and no export. Composite
+ * samplers (ParentBasedSampler) delegate by the parent's decision.
+ *
+ * Preconditions: the trace id is 32 lowercase hex characters; the decision
+ * for one trace id is deterministic, so every service of a trace agrees.
+ *
+ * Thread-safety: stateless or read-only after construction.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $sampler = new ParentBasedSampler(new TraceIdRatioSampler(0.1));
+ *     $result  = $sampler->shouldSample($traceId, 'GET /orders', SpanKind::Server);
+ *
+ * References: ADR-002; OpenTelemetry trace SDK, sampling; SPEC-001 §5.
  */
 interface Sampler
 {

@@ -7,7 +7,28 @@ namespace KaririCode\Observability\Core;
 use KaririCode\Observability\Contract\Clock;
 
 /**
- * Deterministic clock for testing. Time advances only via explicit calls.
+ * Clock for tests: time moves only when the test moves it, so durations and
+ * timestamps are asserted exactly instead of slept for.
+ *
+ * Wall time (now()) and the nanosecond reading (nanotime()) are separate:
+ * advance() and setNow() move the first, advanceNanos() the second, which
+ * is what span durations use.
+ *
+ * Preconditions: advanceNanos() takes a non-negative amount, or nanotime()
+ * would go backwards, which the Clock contract forbids.
+ *
+ * Thread-safety: mutable on purpose; one instance per test.
+ *
+ * Side effects: the advance methods change the clock's state.
+ *
+ * Example:
+ *
+ *     $clock = new FrozenClock();
+ *     $span = $tracer->startSpan('work');
+ *     $clock->advanceNanos(5_000_000);
+ *     $span->end();   // 5 ms
+ *
+ * References: Spec V4.3.3 §19.2; PSR-20.
  */
 final class FrozenClock implements Clock
 {

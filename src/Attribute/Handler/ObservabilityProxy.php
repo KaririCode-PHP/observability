@@ -19,6 +19,22 @@ use KaririCode\Observability\Attribute\InstrumentedCallable;
  *
  * `__call` is the proxy mechanism itself and the only magic method in the
  * component. Property access is deliberately not forwarded — use unwrap().
+ *
+ * Preconditions: callers use it as `object`, never where the service's own
+ * type is declared.
+ *
+ * Thread-safety: immutable references; the wrapped service keeps its own
+ * rules.
+ *
+ * Side effects: the instrumented calls record telemetry; the others only
+ * delegate.
+ *
+ * Example:
+ *
+ *     $proxy = $instrumentor->createProxy($orderService);
+ *     $proxy->place($order);   // traced, metered, logged
+ *
+ * References: ADR-008; GoF, Proxy.
  */
 final class ObservabilityProxy
 {

@@ -12,6 +12,21 @@ use KaririCode\Observability\Enum\SpanKind;
  * The span records duration and, on exception, Error status plus an
  * "exception" event. Successful calls stay Unset: per the OpenTelemetry
  * Trace API, instrumentation does not claim Ok on the application's behalf.
+ *
+ * Preconditions: recordArgs and recordResult are enabled only for values
+ * that hold no secrets; strings are recorded verbatim (first 256
+ * characters).
+ *
+ * Thread-safety: an attribute; immutable.
+ *
+ * Side effects: none by itself; ServiceInstrumentor reads it.
+ *
+ * Example:
+ *
+ *     #[Traced(spanName: 'orders.place', kind: SpanKind::Internal)]
+ *     public function place(Order $order): Receipt { ... }
+ *
+ * References: ADR-004, ADR-009; OpenTelemetry trace API, Set Status.
  */
 #[\Attribute(\Attribute::TARGET_METHOD | \Attribute::IS_REPEATABLE)]
 final readonly class Traced

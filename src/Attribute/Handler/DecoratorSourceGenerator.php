@@ -23,6 +23,19 @@ use KaririCode\Observability\Exception\ConfigurationException;
  * Rejected with 8205: anonymous implementations, interface properties,
  * `static` return types, by-reference returns, instrumented methods with
  * by-reference parameters, and object defaults other than enum cases.
+ *
+ * Preconditions: the implementation and the interface are autoloadable.
+ *
+ * Thread-safety: stateless.
+ *
+ * Side effects: none; it returns source code and writes nothing.
+ *
+ * Example:
+ *
+ *     $generated = (new DecoratorSourceGenerator())->generate(OrderService::class, DbOrderService::class, ['place']);
+ *     $generated->className;   // the class the source declares
+ *
+ * References: ADR-004, ADR-008.
  */
 final class DecoratorSourceGenerator
 {
@@ -43,7 +56,7 @@ final class DecoratorSourceGenerator
         $contract = new \ReflectionClass($interface);
         $concrete = new \ReflectionClass($implementation);
 
-        $unsupported = static fn(string $reason): ConfigurationException => ConfigurationException::decoratorUnsupported($interface, $implementation, $reason);
+        $unsupported = static fn(string $reason): ConfigurationException => ConfigurationException::decoratorUnsupported(interface: $interface, implementation: $implementation, reason: $reason);
 
         if (!$contract->isInterface()) {
             throw $unsupported('the target type is not an interface');
@@ -61,7 +74,7 @@ final class DecoratorSourceGenerator
         $methods = '';
         foreach ($contract->getMethods() as $method) {
             $name = $method->getName();
-            $methods .= $this->renderMethod($concrete->getMethod($name), $concrete, in_array($name, $instrumented, true), $unsupported);
+            $methods .= $this->renderMethod(method: $concrete->getMethod($name), concrete: $concrete, instrumented: in_array(needle: $name, haystack: $instrumented, strict: true), unsupported: $unsupported);
         }
 
         $body = "{\n"
@@ -75,7 +88,7 @@ final class DecoratorSourceGenerator
             . "}\n";
 
         $shortName = $contract->getShortName() . 'Decorator_'
-            . substr(hash('xxh128', self::VERSION . "|{$interface}|{$implementation}|{$body}"), 0, 16);
+            . substr(string: hash('xxh128', self::VERSION . "|{$interface}|{$implementation}|{$body}"), offset: 0, length: 16);
 
         return new GeneratedDecorator(
             self::NAMESPACE . '\\' . $shortName,
@@ -97,13 +110,13 @@ final class DecoratorSourceGenerator
             throw $unsupported("{$name}() returns by reference");
         }
 
-        [$parameters, $arguments] = $this->renderParameters($method, $concrete, $instrumented, $unsupported);
+        [$parameters, $arguments] = $this->renderParameters(method: $method, concrete: $concrete, instrumented: $instrumented, unsupported: $unsupported);
         $returnType = $method->getReturnType();
 
         return "\n    public " . ($method->isStatic() ? 'static ' : '') . "function {$name}({$parameters})"
-            . ($returnType === null ? '' : ': ' . $this->renderType($returnType, $concrete, $unsupported))
+            . ($returnType === null ? '' : ': ' . $this->renderType(type: $returnType, concrete: $concrete, unsupported: $unsupported))
             . "\n    {\n        " . (self::returnsNothing($returnType) ? '' : 'return ')
-            . self::callExpression($method, $concrete, $instrumented, $arguments) . ";\n    }\n";
+            . self::callExpression(method: $method, concrete: $concrete, instrumented: $instrumented, arguments: $arguments) . ";\n    }\n";
     }
 
     /**
@@ -119,7 +132,7 @@ final class DecoratorSourceGenerator
             if ($instrumented && $parameter->isPassedByReference()) {
                 throw $unsupported("{$method->getName()}() is instrumented and takes \${$parameter->getName()} by reference");
             }
-            $parameters[] = $this->renderParameter($parameter, $concrete, $unsupported);
+            $parameters[] = $this->renderParameter(parameter: $parameter, concrete: $concrete, unsupported: $unsupported);
             $arguments[] = ($parameter->isVariadic() ? '...' : '') . '$' . $parameter->getName();
         }
 
@@ -140,7 +153,7 @@ final class DecoratorSourceGenerator
 
     private static function returnsNothing(?\ReflectionType $type): bool
     {
-        return $type instanceof \ReflectionNamedType && in_array($type->getName(), ['void', 'never'], true);
+        return $type instanceof \ReflectionNamedType && in_array(needle: $type->getName(), haystack: ['void', 'never'], strict: true);
     }
 
     /**
@@ -150,7 +163,7 @@ final class DecoratorSourceGenerator
     private function renderParameter(\ReflectionParameter $parameter, \ReflectionClass $concrete, \Closure $unsupported): string
     {
         $type = $parameter->getType();
-        $code = $type === null ? '' : $this->renderType($type, $concrete, $unsupported) . ' ';
+        $code = $type === null ? '' : $this->renderType(type: $type, concrete: $concrete, unsupported: $unsupported) . ' ';
         $code .= ($parameter->isPassedByReference() ? '&' : '') . ($parameter->isVariadic() ? '...' : '') . '$' . $parameter->getName();
 
         return $parameter->isDefaultValueAvailable()
@@ -167,15 +180,15 @@ final class DecoratorSourceGenerator
         return match (true) {
             $type instanceof \ReflectionUnionType => implode('|', array_map(
                 fn(\ReflectionType $member): string => $member instanceof \ReflectionIntersectionType
-                    ? '(' . $this->renderType($member, $concrete, $unsupported) . ')'
-                    : $this->renderType($member, $concrete, $unsupported),
+                    ? '(' . $this->renderType(type: $member, concrete: $concrete, unsupported: $unsupported) . ')'
+                    : $this->renderType(type: $member, concrete: $concrete, unsupported: $unsupported),
                 $type->getTypes(),
             )),
             $type instanceof \ReflectionIntersectionType => implode('&', array_map(
-                fn(\ReflectionType $member): string => $this->renderType($member, $concrete, $unsupported),
+                fn(\ReflectionType $member): string => $this->renderType(type: $member, concrete: $concrete, unsupported: $unsupported),
                 $type->getTypes(),
             )),
-            $type instanceof \ReflectionNamedType => $this->renderNamedType($type, $concrete, $unsupported),
+            $type instanceof \ReflectionNamedType => $this->renderNamedType(type: $type, concrete: $concrete, unsupported: $unsupported),
             default => throw $unsupported('unknown reflection type ' . $type::class),
         };
     }
@@ -195,7 +208,7 @@ final class DecoratorSourceGenerator
             default => '\\' . $name,
         };
 
-        return $type->allowsNull() && !in_array($name, ['null', 'mixed'], true) ? '?' . $rendered : $rendered;
+        return $type->allowsNull() && !in_array(needle: $name, haystack: ['null', 'mixed'], strict: true) ? '?' . $rendered : $rendered;
     }
 
     /** @param \Closure(string): ConfigurationException $unsupported */

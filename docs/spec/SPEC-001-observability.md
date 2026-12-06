@@ -286,17 +286,19 @@ Every exception extends the kariricode/exception base of its family, keeps a pri
 - **Spec V4.3.3:**
   - no mutable static state (§12) and no duck typing (§31);
   - every exception extends a kariricode/exception base, implements one contract family and passes an `ObCode` case; `ObCode` stays inside 8200–8249, never uses a retired value and matches its CODE-BLOCKS.md row (`CodeBlockRegistryTest`);
-  - root quality configuration and `devkit.php` present, the toolchain pinned to exact versions, `composer.lock` committed.
+  - root quality configuration and `devkit.php` present, the toolchain pinned to exact versions, `composer.lock` committed;
+  - every type docblock carries the five comment elements (§17) and every call with three or more arguments names them (§30).
 
 **Documented design choices:**
 - The metric accumulators keep query methods (`value()`): their values are aggregates, not plain data.
 - `FiberContextStorage` and the export buffers are the only mutable state shared by a process. The storage partitions by fiber; the buffers hold ended spans, not request context.
 
 **Known deviations**, tracked in QD-V433:
-- docblock elements C2–C5 on older classes;
 - no profiles signal (E-038);
-- §30 named arguments are not enforced: 113 calls in `src` pass three or more arguments without naming them;
-- ASVS chapters other than V16 not mapped.
+- ASVS chapters other than V16 not mapped;
+- `#[Metered(buckets: …)]` is not applied, and the default histogram buckets are in seconds while the instrumentation records milliseconds;
+- MetricView applies only its label filter;
+- the stock health checks put the driver's exception message in their result.
 
 ## 15. Verification (measured 2026-11-27, PHP 8.4.28, KaririCode Devkit 1.2.2)
 

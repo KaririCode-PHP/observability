@@ -16,6 +16,13 @@ use KaririCode\Observability\Metrics\Metric\Histogram;
  * The instruments are clones, so a scrape renders consistent values even
  * while requests keep recording.
  *
+ * Preconditions: none.
+ *
+ * Thread-safety: the snapshot holds its own clones; changing them does not
+ * touch the registry.
+ *
+ * Side effects: none.
+ *
  * Example: `foreach ($registry->collect()->counters as $counter) { ... }`
  *
  * References: ADR-016.

@@ -7,12 +7,24 @@ namespace KaririCode\Observability\Metrics\Metric;
 use KaririCode\Observability\Metrics\Exemplar;
 
 /**
- * Histogram tracking value distribution across configurable buckets.
+ * Distribution of observed values over fixed bucket boundaries, with their
+ * count and sum.
  *
- * Each observe() call increments the appropriate bucket counter,
- * the total sum, and the observation count. Prometheus-compatible
- * cumulative buckets: each bucket includes all values ≤ boundary.
- * Supports OpenMetrics exemplars per bucket for trace correlation.
+ * Buckets are cumulative, as Prometheus expects: an observation counts in
+ * every bucket whose boundary is at least the value, and always in +Inf.
+ * Each bucket keeps the latest exemplar for trace correlation.
+ *
+ * Preconditions: the boundaries are sorted ascending and in the unit of
+ * the values observed.
+ *
+ * Thread-safety: mutable; owned by the registry, which hands out clones in
+ * snapshots.
+ *
+ * Side effects: observe() changes the counts, the sum and the exemplars.
+ *
+ * Example: `$histogram->observe(0.042);   // in the le="0.05" bucket and above`
+ *
+ * References: OpenMetrics 1.0, histogram; ADR-010.
  */
 final class Histogram
 {

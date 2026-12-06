@@ -7,8 +7,24 @@ namespace KaririCode\Observability\Exporter;
 use KaririCode\Observability\Contract\Exporter;
 
 /**
- * Discards all exported data. Used when telemetry is disabled
- * or in test suites where export side-effects are unwanted.
+ * Discards everything it is given, when telemetry is disabled or a test
+ * wants the export step without its I/O.
+ *
+ * It still counts the export() calls, which lets a test assert that the
+ * chain reached the exporter.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: the counter is not synchronized; one instance per test.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $exporter = new NullExporter();
+ *     $tracer = new TracerImpl(exporter: $exporter);
+ *
+ * References: ADR-003.
  */
 final class NullExporter implements Exporter
 {

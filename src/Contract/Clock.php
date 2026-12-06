@@ -16,9 +16,20 @@ use Psr\Clock\ClockInterface;
  * backwards; tests inject FrozenClock instead of sleeping (Spec V4.3.3
  * §19.2).
  *
- * Example: `$elapsedMs = ($clock->nanotime() - $start) / 1e6;`
+ * Preconditions: nanotime() is monotonic within a process; subtracting two
+ * readings gives an elapsed time, never a negative one.
  *
- * References: ADR-010, ADR-014.
+ * Thread-safety: implementations hold no mutable state shared between
+ * fibers, or none that a reading changes.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $start = $clock->nanotime();
+ *     $elapsedMs = ($clock->nanotime() - $start) / 1e6;
+ *
+ * References: ADR-010, ADR-014; PSR-20.
  */
 interface Clock extends ClockInterface
 {

@@ -14,7 +14,15 @@ use KaririCode\Exception\RuntimeException;
  * omits the path, which may reveal deployment layout. Family Runtime;
  * code 8230 (ObCode).
  *
+ * Preconditions: failed() takes the handler's short name.
+ *
+ * Thread-safety: immutable once built.
+ *
+ * Side effects: none.
+ *
  * Example: `(new FileHandler('/read-only/app.log'))($entry)` throws failed().
+ *
+ * References: ADR-021; Spec V4.3.3 E-047.
  */
 final class LogHandlerException extends RuntimeException
 {

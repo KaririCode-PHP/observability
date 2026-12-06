@@ -5,11 +5,22 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Sampling;
 
 /**
- * Outcome of a sampling decision.
+ * The three outcomes a sampler can return.
  *
- * Drop: span is not recorded and NoopSpan is returned.
- * RecordOnly: span is recorded locally but not exported.
- * RecordAndSample: span is recorded and exported to backend.
+ * Drop: the span is not recorded; the tracer returns a NoopSpan.
+ * RecordOnly: the span is recorded locally (attributes, events, status) but
+ * its sampled flag is cleared and it is never exported.
+ * RecordAndSample: the span is recorded and exported to the backend.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: an enum; immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `SamplingResult::recordOnly()->decision === SamplingDecision::RecordOnly`.
+ *
+ * References: OpenTelemetry trace SDK, SamplingResult.
  */
 enum SamplingDecision
 {

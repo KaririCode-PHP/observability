@@ -8,10 +8,30 @@ use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Tracing\SpanContext;
 
 /**
- * Distributed tracing entry point.
+ * Starts spans and keeps track of the active one, so that a new span
+ * links to its parent without the caller passing it.
  *
- * Creates and manages spans within a trace context. Each tracer
- * maintains the current active span for automatic parent-child linking.
+ * The active span lives in the context storage per fiber (ADR-012): two
+ * fibers of one worker never become each other's parents.
+ *
+ * Preconditions: flush() is called by the host at the end of a request or
+ * worker.
+ *
+ * Thread-safety: shared by the fibers of a process.
+ *
+ * Side effects: starting a span consults the sampler and the id
+ * generator; flush() exports the spans the processor buffered.
+ *
+ * Example:
+ *
+ *     $span = $tracer->startSpan('load-profile');
+ *     try {
+ *         // work
+ *     } finally {
+ *         $span->end();
+ *     }
+ *
+ * References: ADR-002, ADR-012; OpenTelemetry trace API; SPEC-001 §5.
  */
 interface Tracer
 {

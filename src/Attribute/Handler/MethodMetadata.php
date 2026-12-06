@@ -9,11 +9,25 @@ use KaririCode\Observability\Attribute\Metered;
 use KaririCode\Observability\Attribute\Traced;
 
 /**
- * Extracted observability metadata from a single class method.
+ * What to record for one method: the #[Traced], #[Metered] and #[Logged]
+ * attributes found on it (an #[Observable] expanded into the three), and
+ * the span name to use when the attribute names none.
  *
- * Produced by {@see ServiceInstrumentor::scan()} and consumed by
- * the instrumented callable builder. Immutable snapshot of all
- * attribute data needed to instrument a method invocation.
+ * Produced by {@see ServiceInstrumentor::scan()} once per class and read by
+ * InstrumentedCallable on every call.
+ *
+ * Preconditions: none; an absent attribute is null.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $metadata = $instrumentor->scan(OrderService::class)['place'];
+ *     $metadata->isTraced();   // true when #[Traced] or #[Observable] is present
+ *
+ * References: ADR-004, ADR-016.
  */
 final readonly class MethodMetadata
 {

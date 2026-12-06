@@ -8,10 +8,27 @@ use KaririCode\Observability\Contract\LogProcessor;
 use KaririCode\Observability\ValueObject\LogEntry;
 
 /**
- * Masks PII and sensitive data in log messages and context values.
+ * Masks personal and secret data in log messages and in the string values
+ * of the context, nested arrays included.
  *
- * Detects and redacts: emails, CPFs, credit card numbers, Bearer tokens,
- * API keys, and custom patterns via constructor injection.
+ * The built-in patterns cover email addresses, CPF and CNPJ numbers, card
+ * numbers, Bearer tokens and api_key/secret assignments; extraPatterns
+ * add more (pattern => replacement). Values that are not strings pass
+ * unchanged.
+ *
+ * Preconditions: extra patterns are valid PCRE: a pattern that errors
+ * (preg_replace() returns null) leaves the value unredacted, silently.
+ *
+ * Thread-safety: immutable after construction.
+ *
+ * Side effects: none; it returns a new LogEntry.
+ *
+ * Example:
+ *
+ *     $logger->addProcessor(new RedactionProcessor(['/\bACCT-\d{8}\b/' => '[ACCOUNT_REDACTED]']));
+ *
+ * References: ADR-017; OWASP Logging Cheat Sheet (data to exclude); LGPD
+ * art. 46.
  */
 final class RedactionProcessor implements LogProcessor
 {
@@ -40,20 +57,20 @@ final class RedactionProcessor implements LogProcessor
         $context = $this->redactArray($entry->context);
 
         return new LogEntry(
-            $entry->level,
-            $message,
-            $context,
-            $entry->timestamp,
-            $entry->traceId,
-            $entry->spanId,
-            $entry->channel,
+            level: $entry->level,
+            message: $message,
+            context: $context,
+            timestamp: $entry->timestamp,
+            traceId: $entry->traceId,
+            spanId: $entry->spanId,
+            channel: $entry->channel,
         );
     }
 
     private function redact(string $value): string
     {
         foreach ($this->patterns as $pattern => $replacement) {
-            $value = preg_replace($pattern, $replacement, $value) ?? $value;
+            $value = preg_replace(pattern: $pattern, replacement: $replacement, subject: $value) ?? $value;
         }
         return $value;
     }

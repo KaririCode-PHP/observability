@@ -14,6 +14,13 @@ use KaririCode\Contract\Configuration\ConfigProvider;
  * these defaults; ObservabilityServiceProvider::fromConfigReader() then
  * reads the merged values. Keys are relative to namespace().
  *
+ * Preconditions: none; values the schema rejects are reported by the
+ * configurator, before the provider reads them.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
  * Example: `$builder->withProvider(new ObservabilityConfigProvider());`
  *
  * References: Configurator ADR-007, ADR-012.

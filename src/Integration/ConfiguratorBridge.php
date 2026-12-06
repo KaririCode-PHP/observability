@@ -15,7 +15,19 @@ use KaririCode\Observability\Provider\ObservabilityServiceProvider;
  * (contract ConfigProvider); this bridge reads the merged values back
  * through a typed closure, so no duck typing is involved (Spec V4.3.3 §31).
  *
- * Example: `$observability = ConfiguratorBridge::createFromConfigReader($configurator->get(...));`
+ * Preconditions: the reader returns the value of an `observability.*` key,
+ * or the default it is given; values have the types the provider's
+ * configuration expects (ConfigurationException otherwise).
+ *
+ * Thread-safety: stateless.
+ *
+ * Side effects: none beyond building the provider and its objects.
+ *
+ * Example:
+ *
+ *     $observability = ConfiguratorBridge::createFromConfigReader(
+ *         static fn(string $key, mixed $default): mixed => $configurator->get($key, $default),
+ *     );
  *
  * References: Configurator ADR-007, ADR-012.
  *

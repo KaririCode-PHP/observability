@@ -35,6 +35,13 @@ use KaririCode\Observability\ValueObject\Resource;
  * nothing recorded. Export failures are swallowed here — ending a span
  * never throws into application code (ADR-003).
  *
+ * Preconditions: the ContextStorage is per execution context (a fiber
+ * storage in a Swoole or ReactPHP worker); shutdown() is called once,
+ * by the host.
+ *
+ * Thread-safety: one instance per process, shared by its fibers; the
+ * per-request state lives in the ContextStorage.
+ *
  * Side effects: startSpan() and ending a span write the ActiveSpans slot
  * of the current context; ending a sampled span may export a full batch.
  *
@@ -78,7 +85,7 @@ final class TracerImpl implements TracerContract
         $this->ids = $options->ids;
         $this->clock = $clock ?? new SystemClock();
         $this->context = $contextStorage ?? new FiberContextStorage();
-        $this->spanOptions = new SpanOptions($options->spanLimits, $this->clock, $this->onSpanEnd(...));
+        $this->spanOptions = new SpanOptions(limits: $options->spanLimits, clock: $this->clock, onEnd: $this->onSpanEnd(...));
     }
 
     #[\Override]
@@ -90,7 +97,7 @@ final class TracerImpl implements TracerContract
         $active = $this->activeSpans();
         $parentContext = $this->resolveParentContext($parent, $active);
         $traceId = $parentContext->traceId ?? $this->ids->traceId();
-        $samplingResult = $this->sampler->shouldSample($traceId, $name, $kind, $parentContext);
+        $samplingResult = $this->sampler->shouldSample(traceId: $traceId, name: $name, kind: $kind, parentContext: $parentContext);
 
         $context = new SpanContext(
             traceId: $traceId,
@@ -101,12 +108,12 @@ final class TracerImpl implements TracerContract
         );
 
         if ($samplingResult->isRecording()) {
-            $span = new SpanImpl($context, $name, $kind, $this->spanOptions);
+            $span = new SpanImpl(spanContext: $context, name: $name, kind: $kind, options: $this->spanOptions);
             foreach ($samplingResult->attributes as $key => $value) {
                 $span->setAttribute($key, $value);
             }
         } else {
-            $span = new NoopSpan($context, $name, $kind, $this->release(...));
+            $span = new NoopSpan(spanContext: $context, name: $name, kind: $kind, onEnd: $this->release(...));
         }
 
         $this->context->store(ActiveSpans::class, $active->with($span));

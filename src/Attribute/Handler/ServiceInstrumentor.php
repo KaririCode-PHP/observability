@@ -24,14 +24,25 @@ use KaririCode\Observability\Core\Telemetry;
  * abstract and constructor methods are skipped: an instance-bound wrapper
  * cannot call them.
  *
- * ```php
- * $instrumentor = new ServiceInstrumentor($tracer, $metrics, $logger);
- * $process = $instrumentor->wrapMethod($orderService, 'process');
- * $receipt = $process($order);               // traced + metered + logged
+ * Preconditions: the scanned class is autoloadable; a method without any
+ * of the attributes gets no wrapper (wrapMethod() returns null).
  *
- * $proxy = $instrumentor->createProxy($orderService);
- * $proxy->process($order);                   // same, via ObservabilityProxy
- * ```
+ * Thread-safety: holds only its Telemetry; scan() reflects on every call,
+ * so wrap services at boot and keep the wrappers.
+ *
+ * Side effects: reflection on the scanned classes; the wrappers record
+ * telemetry when called.
+ *
+ * Example:
+ *
+ *     $instrumentor = new ServiceInstrumentor($tracer, $metrics, $logger);
+ *     $process = $instrumentor->wrapMethod($orderService, 'process');
+ *     $receipt = $process($order);               // traced + metered + logged
+ *
+ *     $proxy = $instrumentor->createProxy($orderService);
+ *     $proxy->process($order);                   // same, via ObservabilityProxy
+ *
+ * References: ADR-004, ADR-008.
  */
 final class ServiceInstrumentor
 {
@@ -43,7 +54,7 @@ final class ServiceInstrumentor
         ?Logger $logger = null,
         Clock $clock = new SystemClock(),
     ) {
-        $this->telemetry = new Telemetry($tracer, $metrics, $logger, $clock);
+        $this->telemetry = new Telemetry(tracer: $tracer, metrics: $metrics, logger: $logger, clock: $clock);
     }
 
     /**
@@ -153,11 +164,11 @@ final class ServiceInstrumentor
     {
         $method = new \ReflectionMethod($service, $metadata->methodName);
 
-        return new InstrumentedCallable($method->getClosure($service), $metadata, $this->telemetry);
+        return new InstrumentedCallable(callable: $method->getClosure($service), metadata: $metadata, telemetry: $this->telemetry);
     }
 
     private static function snakeCase(string $input): string
     {
-        return strtolower((string) preg_replace('/[A-Z]/', '_$0', lcfirst($input)));
+        return strtolower((string) preg_replace(pattern: '/[A-Z]/', replacement: '_$0', subject: lcfirst($input)));
     }
 }

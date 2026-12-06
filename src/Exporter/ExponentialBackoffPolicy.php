@@ -21,7 +21,14 @@ use Random\Randomizer;
  * Preconditions: maxRetries ≥ 0, baseDelayMs ≥ 0, maxDelayMs ≥ baseDelayMs,
  * else ConfigurationException 8208.
  *
- * Example: `new BatchExporter($otlp, retryPolicy: new ExponentialBackoffPolicy(maxRetries: 5))`.
+ * Thread-safety: immutable; the jitter comes from the injected Randomizer.
+ *
+ * Side effects: none; the caller sleeps.
+ *
+ * Example:
+ *
+ *     $policy = new ExponentialBackoffPolicy(maxRetries: 5, baseDelayMs: 50);
+ *     $exporter = new BatchExporter($otlp, retryPolicy: $policy);
  *
  * References: Brooker, "Exponential Backoff And Jitter" (AWS, 2015); ADR-013.
  */

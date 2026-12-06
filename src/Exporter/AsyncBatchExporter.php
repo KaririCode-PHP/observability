@@ -17,9 +17,20 @@ use KaririCode\Observability\Contract\Exporter;
  * predates the policy: nothing here runs asynchronously — wrap the delegate
  * in an adapter from kariricode/async-primitives for that.
  *
- * Side effects: calls the delegate; sleeps through the injected sleeper.
+ * Preconditions: batchSize ≥ 1; the sleeper waits the milliseconds it is
+ * given (tests pass one that records instead).
  *
- * Example: `new AsyncBatchExporter($otlp, batchSize: 256, retryPolicy: $policy)`.
+ * Thread-safety: one buffer per instance, not synchronized; give each
+ * worker its own exporter chain.
+ *
+ * Side effects: calls the delegate; sleeps through the injected sleeper;
+ * keeps up to batchSize items in memory.
+ *
+ * Example:
+ *
+ *     $exporter = new AsyncBatchExporter($otlp, batchSize: 256, retryPolicy: $policy);
+ *     $exporter->export($spans);
+ *     $dropped = $exporter->droppedBatchCount();
  *
  * References: ADR-003, ADR-013.
  */
@@ -79,7 +90,6 @@ final class AsyncBatchExporter implements Exporter
 
     // ── Internal ─────────────────────────────────────────────────────────
 
-    /** @param list<mixed> $batch */
     /** @param list<mixed> $batch */
     private function sendWithRetry(array $batch): bool
     {

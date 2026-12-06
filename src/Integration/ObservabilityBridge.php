@@ -18,6 +18,24 @@ use KaririCode\Observability\Tracing\Propagator\W3CTraceContext;
  * SERVER span named after the HTTP method, adds http.route once the router
  * matches, and closes the span with Error only for 5xx — OpenTelemetry
  * HTTP semantic conventions. Transport-neutral hooks (ARFA 1.3 P4).
+ *
+ * Preconditions: onRequestStart() and onRequestEnd() run on the fiber
+ * that serves the request, in that order; headers are flat strings.
+ *
+ * Thread-safety: stateless; the request's span is the fiber's active span.
+ *
+ * Side effects: a span, metric writes (http.requests, http.route_matches,
+ * http.duration_ms, http.responses, http.errors) and an Error log line
+ * on failure.
+ *
+ * Example:
+ *
+ *     $bridge->onRequestStart('GET', '/orders/42', ['traceparent' => $header]);
+ *     $bridge->onRouteMatched('/orders/{id}');
+ *     $bridge->onRequestEnd(200, 12.5);
+ *
+ * References: ADR-002, ADR-007; OpenTelemetry HTTP semantic conventions;
+ * ARFA 1.3 P4.
  */
 final readonly class ObservabilityBridge
 {
@@ -29,7 +47,7 @@ final readonly class ObservabilityBridge
     /** @param array<string, string> $headers */
     public function onRequestStart(string $method, string $uri, array $headers = []): void
     {
-        $span = $this->observability->startSpan($method, SpanKind::Server, $this->propagator->extract($headers));
+        $span = $this->observability->startSpan(name: $method, kind: SpanKind::Server, parent: $this->propagator->extract($headers));
 
         $path = parse_url($uri, PHP_URL_PATH);
         $span->setAttribute('http.request.method', $method);
@@ -66,6 +84,6 @@ final readonly class ObservabilityBridge
         $span?->setStatus(SpanStatus::Error, $error::class);
 
         $this->observability->increment('http.errors', labels: ['exception' => $error::class]);
-        $this->observability->log(LogLevel::Error, 'Request failed', ['exception' => $error::class]);
+        $this->observability->log(level: LogLevel::Error, message: 'Request failed', context: ['exception' => $error::class]);
     }
 }

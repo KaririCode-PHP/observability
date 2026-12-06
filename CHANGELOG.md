@@ -93,6 +93,10 @@ Spec V4.3.3 and kariricode/contract 2.11 alignment (2026-10-01), then the except
 - **Time through `Clock`:** the logger, sampling processor, health checker, HTTP metrics and rate limiter read it; randomness goes through `Randomizer`.
 - **Messages** never contain the rejected value (E-047).
 - **Performance:** a sampled span costs about 5× a counter increment in the same run, up from 3.5×, for per-context span state; absolute figures vary by up to a quarter between runs on the reference host (REVIEW-003).
+- **Documentation (G2) and named arguments (§30)**, 2026-12-06:
+  - every type docblock carries the five comment elements of Spec V4.3.3 §17 (preconditions and thread-safety, side effects, an example, references), and `ArfaConformanceTest` checks them;
+  - every call with three or more arguments names them, `sprintf()`-style calls excepted, and `ArfaConformanceTest` checks it; SecurityEvent's named constructors name their vocabulary arguments (`userId:`, `resource:`);
+  - docblocks that described behaviour the code does not have are corrected: LogHandler (a handler may throw; the logger catches it), FileHandler (rotate() deletes, writes never do), QueueWorker (payloads are verified when a signer is set), MetricView (only the label filter applies), BufferedLogger (every entry also reaches the wrapped logger at once).
 
 ### Fixed
 - **Complexity.** Every §13 breach is fixed; the complexity baseline is empty.

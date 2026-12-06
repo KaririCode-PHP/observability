@@ -8,9 +8,21 @@ use KaririCode\Observability\Exception\InvalidTraceContextException;
 use KaririCode\Observability\Tracing\IdGenerator;
 
 /**
- * 128-bit trace identifier conforming to W3C Trace Context §2.2.2.
+ * 128-bit trace identifier, stored as 32 lowercase hex characters.
  *
- * Stored as a 32-char lowercase hex string. Immutable per ARFA 1.3 P1.
+ * The constructor normalizes the case and rejects anything else, including
+ * the all-zero id that W3C Trace Context reserves as invalid.
+ *
+ * Preconditions: 32 hex characters, not all zero, else
+ * InvalidTraceContextException 8200.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: generate() draws randomness from the IdGenerator.
+ *
+ * Example: `(string) TraceId::generate()   // 'a3f0…' (32 characters)`
+ *
+ * References: W3C Trace Context Level 1 §3.2.2.3; ADR-002.
  */
 final readonly class TraceId
 {

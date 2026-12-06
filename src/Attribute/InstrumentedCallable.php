@@ -19,13 +19,20 @@ use KaririCode\Observability\Enum\SpanStatus;
  * failures are swallowed, so the call never fails because of them; the
  * call's own exception is recorded and rethrown unchanged.
  *
+ * Preconditions: recordArgs, logArgs, recordResult and logResult are only
+ * enabled for values that hold no secrets: strings are recorded verbatim
+ * (first 256 characters); objects by class name and arrays by size only.
+ *
+ * Thread-safety: immutable; each invocation keeps its timing locally.
+ *
  * Side effects: per call, at most one span, three metric writes and two log
  * lines; the duration is read from Telemetry's clock.
  *
  * Example:
  *
- *     $instrumented = new InstrumentedCallable($orders->process(...), $metadata, new Telemetry($tracer, $metrics));
- *     $receipt = $instrumented($order);
+ *     $telemetry    = new Telemetry(tracer: $tracer, metrics: $metrics);
+ *     $instrumented = new InstrumentedCallable($orders->process(...), $metadata, $telemetry);
+ *     $receipt      = $instrumented($order);
  *
  * References: ADR-004, ADR-016.
  */
@@ -117,12 +124,12 @@ final readonly class InstrumentedCallable
         $elapsedMs = (float) ($this->telemetry->clock->nanotime() - $start) / 1e6;
 
         $this->guard(static function () use ($metrics, $metered, $name, $elapsedMs, $failed): void {
-            $metrics->increment("{$name}_total", 1.0, $metered->labels);
+            $metrics->increment(name: "{$name}_total", value: 1.0, labels: $metered->labels);
             if ($metered->recordDuration) {
-                $metrics->histogram("{$name}_duration_ms", $elapsedMs, $metered->labels);
+                $metrics->histogram(name: "{$name}_duration_ms", value: $elapsedMs, labels: $metered->labels);
             }
             if ($failed && $metered->recordErrors) {
-                $metrics->increment("{$name}_errors_total", 1.0, $metered->labels);
+                $metrics->increment(name: "{$name}_errors_total", value: 1.0, labels: $metered->labels);
             }
         });
     }
@@ -137,7 +144,7 @@ final readonly class InstrumentedCallable
             $context['args'] = array_map(self::describe(...), $args);
         }
 
-        $this->log($this->metadata->logged->entryLevel ?? LogLevel::Debug, "Entering {$this->operation()}", $context);
+        $this->log(level: $this->metadata->logged->entryLevel ?? LogLevel::Debug, message: "Entering {$this->operation()}", context: $context);
     }
 
     private function logExit(mixed $result): void
@@ -147,12 +154,12 @@ final readonly class InstrumentedCallable
             $context['result'] = self::describe($result);
         }
 
-        $this->log($this->metadata->logged->exitLevel ?? LogLevel::Debug, "Exiting {$this->operation()}", $context);
+        $this->log(level: $this->metadata->logged->exitLevel ?? LogLevel::Debug, message: "Exiting {$this->operation()}", context: $context);
     }
 
     private function logError(\Throwable $exception): void
     {
-        $this->log($this->metadata->logged->errorLevel ?? LogLevel::Error, "Exception in {$this->operation()}: {$exception->getMessage()}", [
+        $this->log(level: $this->metadata->logged->errorLevel ?? LogLevel::Error, message: "Exception in {$this->operation()}: {$exception->getMessage()}", context: [
             'method'    => $this->operation(),
             'exception' => $exception::class,
             'message'   => $exception->getMessage(),
@@ -164,7 +171,7 @@ final readonly class InstrumentedCallable
     {
         $logger = $this->telemetry->logger;
         if ($this->metadata->logged !== null && $logger !== null) {
-            $this->guard(static fn() => $logger->log($level, $message, $context));
+            $this->guard(static fn() => $logger->log(level: $level, message: $message, context: $context));
         }
     }
 
@@ -198,7 +205,7 @@ final readonly class InstrumentedCallable
     private static function describe(mixed $value): string
     {
         return match (true) {
-            is_string($value)                => mb_substr($value, 0, 256),
+            is_string($value)                => mb_substr(string: $value, start: 0, length: 256),
             is_bool($value)                  => $value ? 'true' : 'false',
             is_int($value), is_float($value) => (string) $value,
             $value === null                  => 'null',

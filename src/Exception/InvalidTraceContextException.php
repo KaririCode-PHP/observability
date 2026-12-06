@@ -13,8 +13,16 @@ use KaririCode\Exception\ValidationException;
  * repeats the rejected value: it would put attacker-controlled text into
  * logs (Spec V4.3.3 E-047). Family Validation; codes 8200–8201 (ObCode).
  *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable once built.
+ *
+ * Side effects: none.
+ *
  * Example: `SpanContext::fromTraceparent()` returns null instead of
  * letting this escape; constructing a SpanContext directly throws it.
+ *
+ * References: ADR-002, ADR-021; W3C Trace Context Level 1 §3.2.
  */
 final class InvalidTraceContextException extends ValidationException
 {

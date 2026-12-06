@@ -13,7 +13,16 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  * misconfiguration surfaces once instead of as missing data later.
  * Family Configuration; codes 8203–8208 and 8215 (ObCode).
  *
+ * Preconditions: factories take setting names and class names, never the
+ * rejected values, which may be secrets (a key, a DSN).
+ *
+ * Thread-safety: immutable once built.
+ *
+ * Side effects: none.
+ *
  * Example: `new TraceIdRatioSampler(1.5)` throws invalidSamplingRatio().
+ *
+ * References: ADR-021; Spec V4.3.3 §8.4, E-047.
  */
 final class ConfigurationException extends ConfigurationFailure
 {

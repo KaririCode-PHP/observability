@@ -9,6 +9,16 @@ namespace KaririCode\Observability\Enum;
  *
  * Pure enum (E-003): the JSON string or HTTP status a probe endpoint
  * answers with is the endpoint's decision, not part of the domain.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: an enum; immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `$report->status === HealthStatus::Healthy ? 200 : 503`.
+ *
+ * References: SPEC-001 §12; Spec V4.3.3 E-003.
  */
 enum HealthStatus
 {

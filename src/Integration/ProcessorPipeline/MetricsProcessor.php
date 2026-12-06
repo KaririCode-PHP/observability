@@ -18,11 +18,20 @@ use KaririCode\Observability\Core\SystemClock;
  * `{name}_duration_ms`. Durations come from the injected Clock (Spec V4.3.3
  * §19.2), so tests assert them exactly.
  *
- * Side effects: two or three metric writes per call.
+ * Preconditions: the metric name is valid for the collector; without one,
+ * decorate() derives `processor.{short class name}`.
  *
- * Example: `$metered = MetricsProcessor::decorate($metrics, $emailValidator, 'validate_email');`
+ * Thread-safety: stateless; the decorated processor keeps its own rules.
  *
- * References: kariricode/contract `Processor\Processor`, ADR-016.
+ * Side effects: two or three metric writes per call; the wrapped
+ * processor's exception is rethrown after it is counted.
+ *
+ * Example:
+ *
+ *     $metered = MetricsProcessor::decorate($metrics, $emailValidator, 'validate_email');
+ *     $result = $metered->process($input);
+ *
+ * References: kariricode/contract Processor\Processor; ADR-016.
  */
 final class MetricsProcessor implements Processor
 {
@@ -53,7 +62,7 @@ final class MetricsProcessor implements Processor
     ): Processor {
         $name = $metricName ?? 'processor.' . self::shortName($processor);
 
-        return new class ($metrics, $processor, $name, $clock) implements Processor {
+        return new class (metrics: $metrics, delegate: $processor, metricName: $name, clock: $clock) implements Processor {
             public function __construct(
                 private readonly MetricCollector $metrics,
                 private readonly Processor $delegate,
@@ -85,6 +94,6 @@ final class MetricsProcessor implements Processor
         $reflection = new \ReflectionClass($processor);
         $name = $reflection->isAnonymous() ? 'anonymous' : $reflection->getShortName();
 
-        return strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $name));
+        return strtolower((string) preg_replace(pattern: '/(?<!^)[A-Z]/', replacement: '_$0', subject: $name));
     }
 }

@@ -12,6 +12,18 @@ use KaririCode\Observability\Enum\HealthStatus;
  * Checks return it without a duration; HealthChecker stamps the measured
  * time through withDuration(). isHealthy() is a method because readonly
  * classes cannot declare property hooks (E-002).
+ *
+ * Preconditions: the message may reveal internals — CacheCheck and
+ * DatabaseCheck put the driver's exception message in it — so serve the
+ * report to operators, not on a public endpoint.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `return HealthResult::unhealthy('replica lag above 30 s');`
+ *
+ * References: SPEC-001 §12; Spec V4.3.3 E-002.
  */
 final readonly class HealthResult
 {
@@ -33,7 +45,7 @@ final readonly class HealthResult
 
     public function withDuration(float $durationMs): self
     {
-        return new self($this->status, $this->message, $durationMs);
+        return new self(status: $this->status, message: $this->message, durationMs: $durationMs);
     }
 
     public function isHealthy(): bool

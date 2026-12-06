@@ -13,6 +13,19 @@ use KaririCode\Observability\Enum\HealthStatus;
  * can never claim Healthy while holding a failed check. A report without
  * checks is Healthy. Rendering (JSON body, 200/503) belongs to the
  * endpoint that serves it; the report carries no wire format (E-004).
+ *
+ * Preconditions: checks are keyed by name.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     http_response_code($report->isHealthy() ? 200 : 503);
+ *     $failed = array_keys($report->failures());
+ *
+ * References: SPEC-001 §12; Spec V4.3.3 E-004.
  */
 final readonly class HealthReport
 {

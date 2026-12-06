@@ -14,8 +14,21 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * Rate-limits repetitive log messages using a token bucket per message hash.
  *
  * High-severity logs (Error+) always pass through. Lower-severity logs
- * are throttled to maxPerSecond per unique message fingerprint to prevent
- * log flooding from tight loops or retry storms.
+ * are throttled to maxPerSecond per unique message to prevent log
+ * flooding from tight loops or retry storms. The least recently seen
+ * message is forgotten past maxTrackedMessages, so memory stays bounded
+ * in long-running workers.
+ *
+ * Preconditions: maxPerSecond > 0; messages carry their variable parts in
+ * the context, or every line counts as a new message.
+ *
+ * Thread-safety: the buckets are per instance and per process.
+ *
+ * Side effects: updates the buckets; returns null for a dropped entry.
+ *
+ * Example: `$logger->addProcessor(new SamplingProcessor(maxPerSecond: 5.0));`
+ *
+ * References: token bucket (Turner, 1986); SPEC-001 §7.
  */
 final class SamplingProcessor implements LogProcessor
 {

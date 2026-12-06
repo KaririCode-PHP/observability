@@ -13,7 +13,17 @@ use KaririCode\Exception\ValidationException;
  * repeated in the message (Spec V4.3.3 E-047). Family Validation; codes
  * 8220–8221 (ObCode).
  *
+ * Preconditions: negativeIncrement() takes a name that already passed
+ * validation.
+ *
+ * Thread-safety: immutable once built.
+ *
+ * Side effects: none.
+ *
  * Example: `$registry->increment('http requests')` throws invalidName().
+ *
+ * References: ADR-021; OpenMetrics 1.0 (metric names); Spec V4.3.3
+ * E-047.
  */
 final class InvalidMetricException extends ValidationException
 {

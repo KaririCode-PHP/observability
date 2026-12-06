@@ -14,6 +14,16 @@ namespace KaririCode\Observability\Enum;
  *
  * Pure enum: the OTLP wire codes (0/1/2) live in the exporter, not in the
  * domain (Spec V4.3.3 E-003, ARFA 1.3 P4).
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: an enum; immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `$span->setStatus(SpanStatus::Error, 'payment declined')`.
+ *
+ * References: ADR-009; OpenTelemetry trace API, Set Status.
  */
 enum SpanStatus
 {

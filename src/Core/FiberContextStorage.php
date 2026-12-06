@@ -18,11 +18,17 @@ use KaririCode\Observability\Exception\ContextSlotException;
  * ends (contract 2.11, Spec V4.3.3 §12). The provider prefers a binding
  * that already exists.
  *
+ * Preconditions: a slot is named by the class of the value it holds; a
+ * value of another type throws ContextSlotException 8209.
+ *
+ * Thread-safety: per fiber by construction; one instance serves the whole
+ * process.
+ *
  * Side effects: store() and clear() change the current fiber's slots only.
  *
  * Example: `$storage->store(SpanContext::class, $remoteParent);`
  *
- * References: ADR-012.
+ * References: ADR-012; Spec V4.3.3 §12.
  */
 final class FiberContextStorage implements ContextStorage
 {

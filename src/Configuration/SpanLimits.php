@@ -5,10 +5,24 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Configuration;
 
 /**
- * Guards against unbounded span growth from runaway attribute/event accumulation.
+ * Bounds what one span may accumulate, so a runaway loop cannot grow a
+ * span without limit.
  *
- * Defaults follow OpenTelemetry SDK specification limits.
- * Excess attributes/events are silently dropped (no exception).
+ * Defaults follow the OpenTelemetry SDK limits. Past a limit, new
+ * attributes and events are dropped and long string values are cut by
+ * characters (never bytes, which could split a UTF-8 sequence); nothing
+ * throws.
+ *
+ * Preconditions: every limit ≥ 0, which the constructor does not check;
+ * unlimited() is for tests and trusted batch jobs only.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `new TracerOptions(spanLimits: new SpanLimits(maxAttributes: 64))`.
+ *
+ * References: OpenTelemetry trace SDK, span limits; ADR-016.
  */
 final readonly class SpanLimits
 {
@@ -21,6 +35,6 @@ final readonly class SpanLimits
 
     public static function unlimited(): self
     {
-        return new self(PHP_INT_MAX, PHP_INT_MAX, PHP_INT_MAX, PHP_INT_MAX);
+        return new self(maxAttributes: PHP_INT_MAX, maxEvents: PHP_INT_MAX, maxAttributeValueLength: PHP_INT_MAX, maxLinks: PHP_INT_MAX);
     }
 }

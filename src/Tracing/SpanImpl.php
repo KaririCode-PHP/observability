@@ -18,6 +18,23 @@ use KaririCode\Observability\Enum\SpanStatus;
  * end(); afterwards every mutator is a no-op and the tracer takes the span
  * for export. Timestamps come from {@see Clock::nanotime()}, i.e. Unix-epoch
  * nanoseconds as OTLP requires.
+ *
+ * Preconditions: attribute values are scalars; past the limits further
+ * attributes, events and characters are dropped, not rejected.
+ *
+ * Thread-safety: owned by the fiber that started it; ending it releases
+ * the onEnd callback, so an ended span carries no closure and serializes.
+ *
+ * Side effects: end() runs the onEnd callback once, which hands the span to
+ * the span processor and the exporter chain.
+ *
+ * Example:
+ *
+ *     $span = new SpanImpl($context, 'db.query', SpanKind::Client, new SpanOptions(clock: $clock));
+ *     $span->setAttribute('db.system', 'postgresql')->end();
+ *
+ * References: ADR-009, ADR-011, ADR-016; OpenTelemetry trace SDK (span
+ * limits).
  */
 final class SpanImpl implements SpanContract
 {
@@ -82,7 +99,7 @@ final class SpanImpl implements SpanContract
         if (is_string($value) && mb_strlen($value) > $this->limits->maxAttributeValueLength) {
             // Character cut: a byte cut can split a UTF-8 sequence and make
             // json_encode() reject the whole OTLP batch.
-            $value = mb_substr($value, 0, $this->limits->maxAttributeValueLength);
+            $value = mb_substr(string: $value, start: 0, length: $this->limits->maxAttributeValueLength);
         }
 
         $this->attributes[$key] = $value;

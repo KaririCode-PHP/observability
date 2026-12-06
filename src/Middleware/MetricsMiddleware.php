@@ -20,7 +20,13 @@ use Psr\Http\Server\RequestHandlerInterface;
  * the raw path, whose IDs would explode label cardinality. Requests the
  * router did not match are labelled `unmatched`.
  *
- * Side effects: three metric writes per request.
+ * Preconditions: it runs after routing, where the route attribute is set
+ * (`_route` by default, as kariricode/http names it).
+ *
+ * Thread-safety: stateless; the collector serializes the writes.
+ *
+ * Side effects: three metric writes per request (http.server.requests,
+ * http.server.responses or http.server.errors, http.server.duration_ms).
  *
  * Example: `$handler->pipe(new MetricsMiddleware($provider->metricCollectorFactory()));`
  *
@@ -45,20 +51,20 @@ final readonly class MetricsMiddleware implements MiddlewareInterface
             'route'  => is_string($route) && $route !== '' ? $route : self::UNMATCHED,
         ];
 
-        $this->metrics->increment('http.server.requests', 1.0, $labels);
+        $this->metrics->increment(name: 'http.server.requests', value: 1.0, labels: $labels);
         $start = $this->clock->nanotime();
 
         try {
             $response = $handler->handle($request);
-            $this->metrics->increment('http.server.responses', 1.0, [...$labels, 'status' => (string) $response->getStatusCode()]);
+            $this->metrics->increment(name: 'http.server.responses', value: 1.0, labels: [...$labels, 'status' => (string) $response->getStatusCode()]);
 
             return $response;
         } catch (\Throwable $exception) {
-            $this->metrics->increment('http.server.errors', 1.0, [...$labels, 'exception' => $exception::class]);
+            $this->metrics->increment(name: 'http.server.errors', value: 1.0, labels: [...$labels, 'exception' => $exception::class]);
 
             throw $exception;
         } finally {
-            $this->metrics->histogram('http.server.duration_ms', (float) ($this->clock->nanotime() - $start) / 1e6, $labels);
+            $this->metrics->histogram(name: 'http.server.duration_ms', value: (float) ($this->clock->nanotime() - $start) / 1e6, labels: $labels);
         }
     }
 }

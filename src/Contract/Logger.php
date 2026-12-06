@@ -7,10 +7,28 @@ namespace KaririCode\Observability\Contract;
 use KaririCode\Observability\Enum\LogLevel;
 
 /**
- * Structured logging interface aligned with PSR-3 severity levels.
+ * Records structured log entries at the eight RFC 5424 severities,
+ * correlated with the active trace when there is one.
  *
- * All log calls auto-correlate with the active trace context when available.
- * Implementations must never throw — logging failures degrade silently.
+ * Implementations never throw: a logging failure degrades silently and
+ * never interrupts the code that logs. PsrLogger adapts any Logger to
+ * PSR-3 for libraries that expect a Psr\Log\LoggerInterface.
+ *
+ * Preconditions: with the JSON handlers, context values are
+ * JSON-encodable: the handler's JsonException is swallowed with the rest,
+ * so an entry whose context cannot be encoded is lost.
+ *
+ * Thread-safety: one logger may be shared by the fibers of a process; each
+ * entry is built and handled independently.
+ *
+ * Side effects: the writes of the handlers it dispatches to.
+ *
+ * Example:
+ *
+ *     $logger->info('Order placed', ['order_id' => $orderId]);
+ *     $logger->log(LogLevel::Warning, 'Retrying payment', ['attempt' => 2]);
+ *
+ * References: ADR-001, ADR-014; RFC 5424 §6.2.1; SPEC-001 §7.
  */
 interface Logger
 {

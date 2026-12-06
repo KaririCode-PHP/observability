@@ -9,8 +9,27 @@ use KaririCode\Observability\Exception\ExportException;
 use KaririCode\Observability\Tracing\SpanImpl;
 
 /**
- * Exports spans as newline-delimited JSON for ingestion by
- * backends like Elasticsearch, Loki, or custom pipelines.
+ * Writes spans as newline-delimited JSON to a stream, for backends that
+ * ingest log-shaped records (Elasticsearch, Loki, a custom pipeline).
+ *
+ * A SpanImpl becomes one object with its ids, timing, attributes, events
+ * and status; any other item is written as json_encode() renders it.
+ *
+ * Preconditions: the output URI is a writable stream (php://stderr by
+ * default, a file path, php://stdout).
+ *
+ * Thread-safety: writes go to one stream per instance; concurrent writers
+ * to the same file should each use their own exporter.
+ *
+ * Side effects: opens the stream on first export, writes one line per
+ * item; shutdown() closes it unless it is stderr.
+ *
+ * Example:
+ *
+ *     $exporter = new JsonExporter('/var/log/app/spans.ndjson');
+ *     $exporter->export([$span]);
+ *
+ * References: ADR-003; JSON Lines (jsonlines.org).
  */
 final class JsonExporter implements Exporter
 {

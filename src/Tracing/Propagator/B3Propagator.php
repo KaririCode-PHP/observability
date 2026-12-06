@@ -14,6 +14,19 @@ use KaririCode\Observability\Tracing\SpanContext;
  * The sampling state is honoured on extract ("1" and "d" sampled, "0" not),
  * so a ParentBased sampler follows the upstream decision; 64-bit trace ids
  * are left-padded to 128 bits (openzipkin/b3-propagation).
+ *
+ * Preconditions: extract() receives untrusted headers and returns null for
+ * anything malformed.
+ *
+ * Thread-safety: stateless.
+ *
+ * Side effects: none; inject() returns a new carrier.
+ *
+ * Example:
+ *
+ *     $headers = (new B3Propagator())->inject($span->spanContext);   // ['b3' => '{trace}-{span}-1']
+ *
+ * References: ADR-002; openzipkin/b3-propagation.
  */
 final class B3Propagator implements Propagator
 {
@@ -45,7 +58,7 @@ final class B3Propagator implements Propagator
     {
         $parts = explode('-', $header);
 
-        return count($parts) < 2 ? null : $this->context($parts[0], $parts[1], $parts[2] ?? null, $parts[3] ?? null);
+        return count($parts) < 2 ? null : $this->context(traceId: $parts[0], spanId: $parts[1], sampled: $parts[2] ?? null, parentSpanId: $parts[3] ?? null);
     }
 
     /** @param array<array-key, mixed> $headers */
@@ -59,7 +72,7 @@ final class B3Propagator implements Propagator
 
         $sampled = self::header($headers, 'x-b3-flags') === '1' ? 'd' : self::header($headers, 'x-b3-sampled');
 
-        return $this->context($traceId, $spanId, $sampled, self::header($headers, 'x-b3-parentspanid'));
+        return $this->context(traceId: $traceId, spanId: $spanId, sampled: $sampled, parentSpanId: self::header($headers, 'x-b3-parentspanid'));
     }
 
     /** @param array<array-key, mixed> $headers */

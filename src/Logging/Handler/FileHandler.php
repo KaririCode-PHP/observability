@@ -10,10 +10,27 @@ use KaririCode\Observability\Logging\Formatter\JsonFormatter;
 use KaririCode\Observability\ValueObject\LogEntry;
 
 /**
- * Appends log entries to date-stamped files with optional rotation.
+ * Appends log entries to one file per channel and day:
+ * {basePath}/{channel}-{Y-m-d}.log, one JSON line per entry.
  *
- * File naming: {basePath}/{channel}-{Y-m-d}.log
- * Rotation: files older than maxDays are deleted on write.
+ * Writes never delete anything: rotate() removes the channel's files whose
+ * last change is older than maxDays, and is meant for a scheduled job.
+ *
+ * Preconditions: basePath is writable, or creatable (the handler creates it
+ * with mode 0755); it holds log files only, since rotate() deletes by
+ * name pattern.
+ *
+ * Thread-safety: appends with one write per line; several processes may
+ * append to the same file.
+ *
+ * Side effects: opens and appends to the day's file; rotate() deletes old
+ * files.
+ *
+ * Example:
+ *
+ *     $logger->addHandler(new FileHandler('/var/log/app', maxDays: 30));
+ *
+ * References: SPEC-001 §7.
  */
 final class FileHandler implements LogHandler
 {
@@ -76,7 +93,7 @@ final class FileHandler implements LogHandler
         if (!isset($this->openFiles[$path])) {
             $dir = dirname($path);
             if (!is_dir($dir)) {
-                @mkdir($dir, 0o755, true);
+                @mkdir(directory: $dir, permissions: 0o755, recursive: true);
             }
 
             $stream = @fopen($path, 'a');

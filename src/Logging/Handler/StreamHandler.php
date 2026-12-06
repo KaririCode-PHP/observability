@@ -13,7 +13,19 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * Writes formatted log entries to a PHP stream resource.
  *
  * Supports php://stderr, php://stdout, or any fopen-compatible URI.
- * The stream is opened lazily on first write and closed on __destruct.
+ * The stream is opened lazily on first write and closed on __destruct,
+ * except stderr and stdout, which belong to the process.
+ *
+ * Preconditions: the URI can be opened for appending; otherwise the first
+ * write throws LogHandlerException (8230).
+ *
+ * Thread-safety: one stream per instance.
+ *
+ * Side effects: opens the stream once and writes one line per entry.
+ *
+ * Example: `$logger->addHandler(new StreamHandler('php://stdout'));`
+ *
+ * References: SPEC-001 §7.
  */
 final class StreamHandler implements LogHandler
 {

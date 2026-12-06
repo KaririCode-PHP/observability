@@ -5,8 +5,20 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Sampling;
 
 /**
- * Carries the sampler's decision plus optional extra attributes
- * and trace state to propagate downstream.
+ * A sampler's decision, with the attributes it adds to the span and the
+ * tracestate it wants propagated.
+ *
+ * Preconditions: attribute values are scalars, as on any span.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     return new SamplingResult(SamplingDecision::RecordAndSample, ['sampler.rule' => 'checkout']);
+ *
+ * References: OpenTelemetry trace SDK, SamplingResult.
  */
 final readonly class SamplingResult
 {

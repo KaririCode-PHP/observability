@@ -8,10 +8,22 @@ use KaririCode\Observability\Core\SystemClock;
 use KaririCode\Observability\Enum\LogLevel;
 
 /**
- * Immutable structured log record with trace correlation fields.
+ * One structured log record: level, message, context, timestamp, channel
+ * and, when it was written inside a span, the trace and span ids.
  *
- * Each LogEntry is self-contained: level, message, context, timestamp,
- * and optional trace/span IDs for cross-pillar correlation.
+ * Processors never change an entry; they return a new one (redaction,
+ * enrichment, fingerprints), and handlers format what reaches them.
+ *
+ * Preconditions: the timestamp is Unix seconds with a fractional part;
+ * create() stamps the current time.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `$entry = LogEntry::create(LogLevel::Info, 'Order placed', ['order_id' => 42]);`
+ *
+ * References: ADR-001; SPEC-001 §7.
  */
 final readonly class LogEntry
 {
@@ -33,19 +45,19 @@ final readonly class LogEntry
      */
     public static function create(LogLevel $level, string $message, array $context = []): self
     {
-        return new self($level, $message, $context, (float) new SystemClock()->nanotime() / 1e9);
+        return new self(level: $level, message: $message, context: $context, timestamp: (float) new SystemClock()->nanotime() / 1e9);
     }
 
     public function withTraceContext(string $traceId, string $spanId): self
     {
         return new self(
-            $this->level,
-            $this->message,
-            $this->context,
-            $this->timestamp,
-            $traceId,
-            $spanId,
-            $this->channel,
+            level: $this->level,
+            message: $this->message,
+            context: $this->context,
+            timestamp: $this->timestamp,
+            traceId: $traceId,
+            spanId: $spanId,
+            channel: $this->channel,
         );
     }
 }

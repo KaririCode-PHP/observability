@@ -26,6 +26,25 @@ use KaririCode\Observability\Metrics\MetricRegistry;
  * `http_server_requests`), per the OpenTelemetry → Prometheus
  * compatibility rules. Samples are grouped per metric family, since both
  * formats forbid interleaving families.
+ *
+ * Preconditions: with an output path, its directory is writable; without
+ * one, export() does nothing and the host serves render() itself.
+ *
+ * Thread-safety: render() reads a snapshot of the collector; the file is
+ * replaced atomically (temporary file, then rename), so a reader never
+ * sees half a scrape.
+ *
+ * Side effects: export() and flush() write the output file when a path is
+ * set.
+ *
+ * Example:
+ *
+ *     $exporter = new PrometheusExporter($metrics, openMetrics: true);
+ *     header('Content-Type: ' . $exporter->contentType());
+ *     echo $exporter->render();
+ *
+ * References: ADR-010; Prometheus exposition formats; OpenMetrics 1.0;
+ * OpenTelemetry Prometheus compatibility.
  */
 final class PrometheusExporter implements Exporter
 {
@@ -51,7 +70,7 @@ final class PrometheusExporter implements Exporter
 
         $temporary = $this->outputPath . '.' . bin2hex(random_bytes(4)) . '.tmp';
 
-        if (@file_put_contents($temporary, $this->render(), LOCK_EX) === false) {
+        if (@file_put_contents(filename: $temporary, data: $this->render(), flags: LOCK_EX) === false) {
             return false;
         }
 
@@ -88,7 +107,7 @@ final class PrometheusExporter implements Exporter
         }
         foreach (self::byName($snapshot->gauges) as $gauge) {
             $name = self::metricName($gauge->name);
-            $writer->family($name, 'gauge', $gauge->name);
+            $writer->family(family: $name, type: 'gauge', metricName: $gauge->name);
             $writer->sample($name . self::formatLabels($gauge->labels) . ' ' . self::number($gauge->value()));
         }
         foreach (self::byName($snapshot->histograms) as $histogram) {
@@ -102,7 +121,7 @@ final class PrometheusExporter implements Exporter
     {
         $name = self::metricName($counter->name);
         $family = $this->openMetrics ? self::counterFamily($name) : $name;
-        $writer->family($family, 'counter', $counter->name);
+        $writer->family(family: $family, type: 'counter', metricName: $counter->name);
 
         $line = ($this->openMetrics ? $family . '_total' : $name) . self::formatLabels($counter->labels) . ' ' . self::number($counter->value());
         $exemplar = $counter->exemplar();
@@ -112,7 +131,7 @@ final class PrometheusExporter implements Exporter
     private function writeHistogram(ExpositionWriter $writer, Histogram $histogram): void
     {
         $name = self::metricName($histogram->name);
-        $writer->family($name, 'histogram', $histogram->name);
+        $writer->family(family: $name, type: 'histogram', metricName: $histogram->name);
         $exemplars = $histogram->bucketExemplars();
 
         foreach ($histogram->buckets() as $boundary => $count) {
@@ -162,7 +181,7 @@ final class PrometheusExporter implements Exporter
 
         $parts = [];
         foreach ($labels as $key => $value) {
-            $escaped = str_replace(['\\', '"', "\n"], ['\\\\', '\\"', '\\n'], $value);
+            $escaped = str_replace(search: ['\\', '"', "\n"], replace: ['\\\\', '\\"', '\\n'], subject: $value);
             /** @psalm-suppress RedundantCastGivenDocblockType numeric-string keys become int keys at runtime */
             $parts[] = self::labelName((string) $key) . '="' . $escaped . '"';
         }
@@ -172,21 +191,21 @@ final class PrometheusExporter implements Exporter
 
     private static function metricName(string $name): string
     {
-        $sanitized = (string) preg_replace('/[^a-zA-Z0-9_:]/', '_', $name);
+        $sanitized = (string) preg_replace(pattern: '/[^a-zA-Z0-9_:]/', replacement: '_', subject: $name);
 
         return preg_match('/^[a-zA-Z_:]/', $sanitized) === 1 ? $sanitized : '_' . $sanitized;
     }
 
     private static function labelName(string $name): string
     {
-        $sanitized = (string) preg_replace('/[^a-zA-Z0-9_]/', '_', $name);
+        $sanitized = (string) preg_replace(pattern: '/[^a-zA-Z0-9_]/', replacement: '_', subject: $name);
 
         return preg_match('/^[a-zA-Z_]/', $sanitized) === 1 ? $sanitized : '_' . $sanitized;
     }
 
     private static function counterFamily(string $name): string
     {
-        return str_ends_with($name, '_total') ? substr($name, 0, -6) : $name;
+        return str_ends_with($name, '_total') ? substr(string: $name, offset: 0, length: -6) : $name;
     }
 
     private static function number(int|float $value): string

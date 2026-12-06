@@ -16,7 +16,13 @@ use KaririCode\Observability\Exception\ConfigurationException;
  * Preconditions: failureThreshold ≥ 1 and cooldownSeconds ≥ 0 (0 probes on
  * the next call), else ConfigurationException 8208.
  *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
  * Example: `new BreakerThresholds(failureThreshold: 3, cooldownSeconds: 10)`.
+ *
+ * References: ADR-005, ADR-013.
  */
 final readonly class BreakerThresholds
 {

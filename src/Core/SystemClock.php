@@ -15,6 +15,17 @@ use KaririCode\Observability\Contract\Clock;
  * the OTLP `*_time_unix_nano` fields, which are defined as nanoseconds
  * since the Unix epoch. Raw hrtime() values start at an arbitrary origin
  * (usually boot) and would place exported spans near 1970.
+ *
+ * Preconditions: a long-running worker accepts that nanotime() drifts from
+ * the wall clock by whatever NTP corrects after construction.
+ *
+ * Thread-safety: immutable after construction.
+ *
+ * Side effects: reads the system clocks.
+ *
+ * Example: `$start = (new SystemClock())->nanotime();`
+ *
+ * References: ADR-010; OTLP common (time_unix_nano); PSR-20.
  */
 final class SystemClock implements Clock
 {

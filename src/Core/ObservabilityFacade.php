@@ -17,13 +17,29 @@ use KaririCode\Observability\Tracing\SpanContext;
  * Facade over the three pillars (GoF Facade) — the single dependency
  * application code needs.
  *
- * Single dependency for application code. Automatically correlates
- * logs and metrics with the active trace span. Never throws —
- * all pillar failures degrade silently to avoid impacting business logic.
+ * Logs written inside a span carry its trace and span ids, through the
+ * logger's context enrichment. Logging, metric and lifecycle calls swallow
+ * any pillar failure, so observability never breaks the business flow;
+ * span creation is delegated to the tracer as is.
  *
  * ARFA 1.3 P5 compliance: injecting this facade into any service
  * gives it full observability (traces + metrics + logs) through a
  * single constructor parameter.
+ *
+ * Preconditions: the three pillars share the provider's ContextStorage,
+ * which is what correlates them.
+ *
+ * Thread-safety: stateless itself; shared by the fibers of a process.
+ *
+ * Side effects: the writes of the pillars; flush() and shutdown() export
+ * what the tracer buffered.
+ *
+ * Example:
+ *
+ *     $observability = $provider->observabilityFactory();
+ *     $observability->increment('orders_total', labels: ['channel' => 'web']);
+ *
+ * References: ADR-001; ARFA 1.3 P5; GoF, Facade.
  */
 final class ObservabilityFacade implements Observability
 {
@@ -39,7 +55,7 @@ final class ObservabilityFacade implements Observability
     public function log(LogLevel $level, string $message, array $context = []): void
     {
         try {
-            $this->logger->log($level, $message, $context);
+            $this->logger->log(level: $level, message: $message, context: $context);
         } catch (\Throwable) {
             // Observability must never break application flow
         }
@@ -51,7 +67,7 @@ final class ObservabilityFacade implements Observability
     public function increment(string $metric, float $value = 1.0, array $labels = []): void
     {
         try {
-            $this->metrics->increment($metric, $value, $labels);
+            $this->metrics->increment(name: $metric, value: $value, labels: $labels);
         } catch (\Throwable) {
         }
     }
@@ -60,7 +76,7 @@ final class ObservabilityFacade implements Observability
     public function gauge(string $metric, float $value, array $labels = []): void
     {
         try {
-            $this->metrics->gauge($metric, $value, $labels);
+            $this->metrics->gauge(name: $metric, value: $value, labels: $labels);
         } catch (\Throwable) {
         }
     }
@@ -69,7 +85,7 @@ final class ObservabilityFacade implements Observability
     public function histogram(string $metric, float $value, array $labels = []): void
     {
         try {
-            $this->metrics->histogram($metric, $value, $labels);
+            $this->metrics->histogram(name: $metric, value: $value, labels: $labels);
         } catch (\Throwable) {
         }
     }
@@ -79,7 +95,7 @@ final class ObservabilityFacade implements Observability
     #[\Override]
     public function startSpan(string $name, SpanKind $kind = SpanKind::Internal, Span|SpanContext|null $parent = null): Span
     {
-        return $this->tracer->startSpan($name, $kind, $parent);
+        return $this->tracer->startSpan(name: $name, kind: $kind, parent: $parent);
     }
 
     #[\Override]

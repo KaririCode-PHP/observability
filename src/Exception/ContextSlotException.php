@@ -11,7 +11,15 @@ use KaririCode\Exception\RuntimeException;
  * a programming error, raised where it happens instead of as a missing
  * value on the next read. Family Runtime; code 8209 (ObCode).
  *
+ * Preconditions: the slot is named by its class (the type the slot holds).
+ *
+ * Thread-safety: immutable once built.
+ *
+ * Side effects: none.
+ *
  * Example: `$storage->store(SpanContext::class, new \stdClass())` throws typeMismatch().
+ *
+ * References: ADR-012, ADR-021; Spec V4.3.3 §8.4.
  */
 final class ContextSlotException extends RuntimeException
 {

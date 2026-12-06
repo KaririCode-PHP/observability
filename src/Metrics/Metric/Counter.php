@@ -7,11 +7,24 @@ namespace KaririCode\Observability\Metrics\Metric;
 use KaririCode\Observability\Metrics\Exemplar;
 
 /**
- * Monotonically increasing counter (e.g. total requests, errors).
+ * A value that only grows: requests served, errors raised.
  *
- * Once created, value only increases. Reset is only possible
- * via MetricRegistry::reset() (process restart semantics).
- * Supports OpenMetrics exemplars for trace-to-metric correlation.
+ * MetricRegistry rejects negative increments before they reach the counter
+ * (InvalidMetricException 8221); a reset happens only through
+ * MetricRegistry::reset(), as a process restart would. It keeps the latest
+ * exemplar for trace-to-metric correlation.
+ *
+ * Preconditions: add() receives non-negative deltas; the registry checks
+ * them, direct use does not.
+ *
+ * Thread-safety: mutable; owned by the registry, which hands out clones in
+ * snapshots.
+ *
+ * Side effects: add() changes the value and the stored exemplar.
+ *
+ * Example: `$counter->add(1.0, Exemplar::fromContext($traceId, $spanId, 1.0));`
+ *
+ * References: OpenMetrics 1.0, counter; ADR-010.
  */
 final class Counter
 {

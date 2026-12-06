@@ -13,7 +13,21 @@ use Random\Randomizer;
  * tests pass a seeded engine to get repeatable IDs (Spec V4.3.3 §19.2). An
  * all-zero ID is invalid in W3C Trace Context and is drawn again.
  *
- * Example: `new IdGenerator(new Randomizer(new Mt19937(42)))`.
+ * Preconditions: a seeded engine is for tests only: its IDs are
+ * predictable.
+ *
+ * Thread-safety: one generator may serve every fiber of a process; the
+ * engine's state advances with each ID.
+ *
+ * Side effects: consumes randomness from the engine.
+ *
+ * Example:
+ *
+ *     $ids = new IdGenerator(new Randomizer(new Mt19937(42)));
+ *     $traceId = $ids->traceId();   // 32 lowercase hex characters
+ *
+ * References: W3C Trace Context Level 1 §3.2.2.3 (trace-id), §3.2.2.4
+ * (parent-id).
  */
 final readonly class IdGenerator
 {

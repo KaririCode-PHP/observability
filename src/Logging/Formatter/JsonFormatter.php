@@ -7,10 +7,23 @@ namespace KaririCode\Observability\Logging\Formatter;
 use KaririCode\Observability\ValueObject\LogEntry;
 
 /**
- * Formats LogEntry as a single-line JSON string for machine parsing.
+ * Formats a log entry as one line of JSON, with Elastic Common Schema field
+ * names where they exist (@timestamp, trace.id, span.id), so Elasticsearch
+ * and Kibana ingest it without mapping work.
  *
- * Output follows the Elastic Common Schema (ECS) field naming convention
- * where practical, enabling zero-config ingestion in Elasticsearch/Kibana.
+ * The timestamp is UTC with microseconds; the context is encoded as given.
+ *
+ * Preconditions: the context is JSON-encodable, otherwise format() throws
+ * JsonException (StructuredLogger swallows it with the handler's other
+ * failures).
+ *
+ * Thread-safety: stateless.
+ *
+ * Side effects: none.
+ *
+ * Example: `echo (new JsonFormatter())->format($entry);   // {"@timestamp":"…","level":"Info",…}`
+ *
+ * References: Elastic Common Schema; RFC 8259.
  */
 final class JsonFormatter
 {

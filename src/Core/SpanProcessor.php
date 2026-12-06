@@ -10,11 +10,28 @@ use KaririCode\Observability\Tracing\SpanImpl;
 use Random\Randomizer;
 
 /**
- * Pipeline that processes finished spans before export.
+ * Pipeline for finished spans before export: each processor may filter,
+ * enrich or sample, in registration order; one that returns false drops
+ * the span.
  *
- * Processors can filter, enrich, or sample spans. They execute
- * in registration order. If any processor returns false, the span
- * is dropped (not exported).
+ * Two stock processors cover the usual tail decisions: sampler() keeps
+ * every Error span and a share of the rest; durationFilter() keeps spans
+ * at least as long as a threshold.
+ *
+ * Preconditions: processors are fast and do not throw; they run in the
+ * call that ended the span.
+ *
+ * Thread-safety: processors are registered at boot; process() keeps no
+ * state of its own.
+ *
+ * Side effects: exports each span that passes, through the exporter.
+ *
+ * Example:
+ *
+ *     $processor = new SpanProcessor($exporter);
+ *     $processor->addProcessor(SpanProcessor::durationFilter(minDurationMs: 50));
+ *
+ * References: ADR-003; OpenTelemetry trace SDK, span processor.
  */
 final class SpanProcessor
 {

@@ -9,11 +9,25 @@ use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Tracing\SpanContext;
 
 /**
- * Delegates to different samplers based on the parent span's state.
+ * Follows the parent's decision, so every span of a distributed trace is
+ * kept or dropped together.
  *
- * If the parent trace is sampled, this trace is also sampled (default).
- * If no parent exists, falls back to the root sampler.
- * Ensures consistent sampling decisions within a distributed trace.
+ * A sampled parent delegates to remoteParentSampled (AlwaysOnSampler by
+ * default), an unsampled one to remoteParentNotSampled (AlwaysOffSampler
+ * by default); a span without a parent asks the root sampler.
+ *
+ * Preconditions: none; the parent context is the one the tracer resolved,
+ * local or extracted from headers.
+ *
+ * Thread-safety: immutable; the delegates keep their own rules.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $sampler = new ParentBasedSampler(new TraceIdRatioSampler(0.05));
+ *
+ * References: ADR-002; OpenTelemetry trace SDK, ParentBased sampler.
  */
 final class ParentBasedSampler implements Sampler
 {
@@ -31,16 +45,16 @@ final class ParentBasedSampler implements Sampler
         ?SpanContext $parentContext = null,
     ): SamplingResult {
         if ($parentContext === null) {
-            return $this->rootSampler->shouldSample($traceId, $name, $kind);
+            return $this->rootSampler->shouldSample(traceId: $traceId, name: $name, kind: $kind);
         }
 
         if ($parentContext->isSampled()) {
             $sampler = $this->remoteParentSampled ?? new AlwaysOnSampler();
-            return $sampler->shouldSample($traceId, $name, $kind, $parentContext);
+            return $sampler->shouldSample(traceId: $traceId, name: $name, kind: $kind, parentContext: $parentContext);
         }
 
         $sampler = $this->remoteParentNotSampled ?? new AlwaysOffSampler();
-        return $sampler->shouldSample($traceId, $name, $kind, $parentContext);
+        return $sampler->shouldSample(traceId: $traceId, name: $name, kind: $kind, parentContext: $parentContext);
     }
 
     #[\Override]

@@ -9,13 +9,22 @@ use KaririCode\Observability\Integration\PayloadSigner;
 use KaririCode\Observability\Security\SecurityEventRecorder;
 
 /**
- * Settings of QueueWorker: channel, batch size, idle poll
- * interval and the classes unserialize() may instantiate.
+ * Settings of QueueWorker: channel, batch size, idle poll interval, the
+ * classes unserialize() may instantiate, the signer that verifies each
+ * envelope and the recorder of rejected ones.
+ *
+ * An empty allowedClasses list means QueueExporter::SPAN_CLASSES.
  *
  * Preconditions: batchSize ≥ 1 and pollIntervalMs ≥ 1, else
- * ConfigurationException 8208.
+ * ConfigurationException 8208; the signer holds the producers' key.
  *
- * Example: `new QueueWorkerOptions(batchSize: 500, pollIntervalMs: 50)`.
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `new QueueWorkerOptions(batchSize: 500, pollIntervalMs: 50, signer: $signer)`.
+ *
+ * References: ADR-006, ADR-017, ADR-018.
  */
 final readonly class QueueWorkerOptions
 {

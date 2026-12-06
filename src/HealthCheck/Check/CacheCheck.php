@@ -11,8 +11,24 @@ use KaririCode\Observability\HealthCheck\HealthResult;
  * Verifies a cache backend with a write → read → delete cycle.
  *
  * Protocol-agnostic: pass the three operations of any PSR-16 cache (or
- * any client) as callables. The probe key is deleted whatever the read
- * returned, so failed checks leave nothing behind.
+ * any client) as callables. The probe key is random, written with a
+ * 10-second TTL and deleted after the read, so a failed check leaves at
+ * most a short-lived key behind.
+ *
+ * Preconditions: the setter returns true on success and takes (key, value,
+ * ttl in seconds); the getter returns what was stored. A failure message
+ * carries the client's exception message, so the report is for operators
+ * only.
+ *
+ * Thread-safety: stateless; concurrent probes use different keys.
+ *
+ * Side effects: writes, reads and deletes one cache key.
+ *
+ * Example:
+ *
+ *     $checker->register('cache', new CacheCheck($cache->set(...), $cache->get(...), $cache->delete(...)));
+ *
+ * References: PSR-16; SPEC-001 §12.
  */
 final class CacheCheck implements HealthCheck
 {

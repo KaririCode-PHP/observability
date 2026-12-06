@@ -7,11 +7,30 @@ namespace KaririCode\Observability\Contract;
 use KaririCode\Observability\Metrics\MetricSnapshot;
 
 /**
- * Metric collection interface for the four metric types.
+ * Records the four metric kinds and hands out a typed snapshot for the
+ * exporters.
  *
- * Counters are monotonically increasing, gauges can go up or down,
- * histograms track distributions, summaries compute quantiles.
- * Thread-safe implementations must use atomic operations.
+ * Counters only grow, gauges move both ways, histograms bucket a
+ * distribution and summaries keep quantiles. A metric is identified by
+ * its name and its label set; collect() returns a MetricSnapshot, never
+ * an array (Spec V4.3.3 §18).
+ *
+ * Preconditions: names match [a-zA-Z_:][a-zA-Z0-9_:.]*; increment() takes
+ * a non-negative value (a negative one throws InvalidMetricException).
+ *
+ * Thread-safety: one collector per process, shared by its fibers; a
+ * recording call completes before the next starts (no preemption inside
+ * PHP code).
+ *
+ * Side effects: updates the in-memory series; reset() clears them all.
+ *
+ * Example:
+ *
+ *     $metrics->increment('http_requests_total', labels: ['method' => 'GET']);
+ *     $metrics->histogram('http_request_duration_ms', 12.5);
+ *     $snapshot = $metrics->collect();
+ *
+ * References: ADR-001, ADR-010, ADR-016; OpenMetrics 1.0; SPEC-001 §6.
  */
 interface MetricCollector
 {

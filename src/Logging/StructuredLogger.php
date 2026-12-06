@@ -13,11 +13,28 @@ use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\ValueObject\LogEntry;
 
 /**
- * Structured logger with processor chain and trace context correlation.
+ * Structured logger with a processor chain and trace correlation.
  *
- * Processing pipeline: buildEntry → processors (enrich/filter) → handlers.
- * A processor returning null drops the entry. A failing handler never
- * prevents subsequent handlers from executing (graceful degradation).
+ * Processing pipeline: build the entry (with the trace and span ids of the
+ * tracer's active span) → processors, which may enrich or drop it →
+ * handlers. Entries below the minimum level are discarded first. A
+ * failing handler never prevents the next one from running.
+ *
+ * Preconditions: handlers are callables that take a LogEntry; the stock
+ * handlers are invokable.
+ *
+ * Thread-safety: register processors and handlers at boot; logging calls
+ * keep no per-entry state on the instance.
+ *
+ * Side effects: the writes of its handlers.
+ *
+ * Example:
+ *
+ *     $logger = new StructuredLogger(minimumLevel: LogLevel::Info, tracer: $tracer, channel: 'orders');
+ *     $logger->addHandler(new StreamHandler());
+ *     $logger->info('Order placed', ['order_id' => 42]);
+ *
+ * References: ADR-001, ADR-014; SPEC-001 §7.
  */
 final class StructuredLogger implements Logger
 {
@@ -52,7 +69,7 @@ final class StructuredLogger implements Logger
             return;
         }
 
-        $entry = $this->buildEntry($level, $message, $context);
+        $entry = $this->buildEntry(level: $level, message: $message, context: $context);
 
         // Run through processor chain — null return means drop
         foreach ($this->processors as $processor) {
@@ -74,49 +91,49 @@ final class StructuredLogger implements Logger
     #[\Override]
     public function emergency(string $message, array $context = []): void
     {
-        $this->log(LogLevel::Emergency, $message, $context);
+        $this->log(level: LogLevel::Emergency, message: $message, context: $context);
     }
 
     #[\Override]
     public function alert(string $message, array $context = []): void
     {
-        $this->log(LogLevel::Alert, $message, $context);
+        $this->log(level: LogLevel::Alert, message: $message, context: $context);
     }
 
     #[\Override]
     public function critical(string $message, array $context = []): void
     {
-        $this->log(LogLevel::Critical, $message, $context);
+        $this->log(level: LogLevel::Critical, message: $message, context: $context);
     }
 
     #[\Override]
     public function error(string $message, array $context = []): void
     {
-        $this->log(LogLevel::Error, $message, $context);
+        $this->log(level: LogLevel::Error, message: $message, context: $context);
     }
 
     #[\Override]
     public function warning(string $message, array $context = []): void
     {
-        $this->log(LogLevel::Warning, $message, $context);
+        $this->log(level: LogLevel::Warning, message: $message, context: $context);
     }
 
     #[\Override]
     public function notice(string $message, array $context = []): void
     {
-        $this->log(LogLevel::Notice, $message, $context);
+        $this->log(level: LogLevel::Notice, message: $message, context: $context);
     }
 
     #[\Override]
     public function info(string $message, array $context = []): void
     {
-        $this->log(LogLevel::Info, $message, $context);
+        $this->log(level: LogLevel::Info, message: $message, context: $context);
     }
 
     #[\Override]
     public function debug(string $message, array $context = []): void
     {
-        $this->log(LogLevel::Debug, $message, $context);
+        $this->log(level: LogLevel::Debug, message: $message, context: $context);
     }
 
     // ── Internal ─────────────────────────────────────────────────────────
@@ -133,6 +150,6 @@ final class StructuredLogger implements Logger
             $spanId = $activeSpan->spanId;
         }
 
-        return new LogEntry($level, $message, $context, (float) $this->clock->nanotime() / 1e9, $traceId, $spanId, $this->channel);
+        return new LogEntry(level: $level, message: $message, context: $context, timestamp: (float) $this->clock->nanotime() / 1e9, traceId: $traceId, spanId: $spanId, channel: $this->channel);
     }
 }

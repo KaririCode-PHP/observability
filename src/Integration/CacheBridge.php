@@ -7,11 +7,28 @@ namespace KaririCode\Observability\Integration;
 use KaririCode\Observability\Contract\MetricCollector;
 
 /**
- * Observability bridge for kariricode/cache.
+ * Turns the cache events of kariricode/cache into metrics: hits, misses,
+ * latency and evictions, without the cache depending on observability.
  *
- * Wraps cache operations to record hit/miss ratios, latency,
- * and eviction counts without modifying the cache component itself.
- * Injected via DI as a decorator or listener.
+ * Hits and misses are labelled by key prefix, the part before the first
+ * colon, so a label never carries a whole key (unbounded cardinality, and
+ * possibly user data).
+ *
+ * Preconditions: keys follow the `prefix:rest` convention; a key without a
+ * colon is labelled `default`.
+ *
+ * Thread-safety: stateless; the collector serializes the writes.
+ *
+ * Side effects: one metric write per call (cache.hits, cache.misses,
+ * cache.latency_ms, cache.evictions).
+ *
+ * Example:
+ *
+ *     $bridge = new CacheBridge($metrics);
+ *     $bridge->recordHit('user:42');
+ *     $bridge->recordLatency(0.8);
+ *
+ * References: ADR-007; SPEC-001 §11.
  */
 final class CacheBridge
 {
@@ -42,6 +59,6 @@ final class CacheBridge
     private function extractPrefix(string $key): string
     {
         $pos = strpos($key, ':');
-        return $pos !== false ? substr($key, 0, $pos) : 'default';
+        return $pos !== false ? substr(string: $key, offset: 0, length: $pos) : 'default';
     }
 }

@@ -5,16 +5,27 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Attribute;
 
 /**
- * Marks a method for automatic metric collection.
+ * Marks a method for metrics: `{name}_total` on every call,
+ * `{name}_errors_total` when it throws and `{name}_duration_ms` as a
+ * histogram, each with the attribute's static labels.
  *
- * Instruments method invocations with:
- * - Counter: incremented on every call (+ error counter on exception)
- * - Histogram: execution duration in milliseconds
+ * The buckets argument is accepted but not applied yet:
+ * MetricCollector::histogram() takes no boundaries, so the registry's
+ * default buckets are used.
  *
- * Ecosystem integration points:
- * - ServiceInstrumentor: Reads via reflection, wraps callables
- * - MetricsProcessor: ProcessorPipeline 'observability' context
- * - ClassDiscovery: Auto-discovered via AttributeDiscovery scan
+ * Preconditions: the metric name and labels are valid for the collector;
+ * labels are static, so per-call values never reach a label (cardinality).
+ *
+ * Thread-safety: an attribute; immutable.
+ *
+ * Side effects: none by itself; ServiceInstrumentor reads it.
+ *
+ * Example:
+ *
+ *     #[Metered(metricName: 'orders_place', labels: ['channel' => 'web'])]
+ *     public function place(Order $order): Receipt { ... }
+ *
+ * References: ADR-004; SPEC-001 §10.
  */
 #[\Attribute(\Attribute::TARGET_METHOD | \Attribute::IS_REPEATABLE)]
 final readonly class Metered

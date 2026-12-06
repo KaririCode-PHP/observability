@@ -10,11 +10,24 @@ use KaririCode\Observability\Exception\ConfigurationException;
 use KaririCode\Observability\Tracing\SpanContext;
 
 /**
- * Deterministic sampling based on trace ID hash.
+ * Samples a fixed share of traces, decided from the trace id alone.
  *
- * A ratio of 0.01 samples ~1% of traces. The decision is stable
- * for a given trace ID — all spans within a trace are either
- * sampled or dropped together, even across services.
+ * The lower 8 bytes of the trace id, read as a signed 64-bit integer and
+ * taken in absolute value as the Java SDK does, are compared with
+ * ratio × 2^63. The decision is stable for a trace id, so every service
+ * that uses the same ratio keeps or drops the same traces.
+ *
+ * Preconditions: 0.0 ≤ ratio ≤ 1.0, else ConfigurationException 8203; trace
+ * ids come from a random source (IdGenerator), as W3C Trace Context
+ * requires.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example: `new ParentBasedSampler(new TraceIdRatioSampler(0.01))` keeps about 1 % of new traces.
+ *
+ * References: OpenTelemetry trace SDK, TraceIdRatioBased sampler.
  */
 final class TraceIdRatioSampler implements Sampler
 {
@@ -49,7 +62,7 @@ final class TraceIdRatioSampler implements Sampler
         // Use the lower 16 hex chars (8 bytes) of the trace ID
         // Lower 64 bits as a signed integer; |x| as in the Java SDK. PHP_INT_MIN
         // has no positive counterpart, so it maps to PHP_INT_MAX.
-        $bytes = hex2bin(substr($traceId, 16, 16));
+        $bytes = hex2bin(substr(string: $traceId, offset: 16, length: 16));
         $decoded = $bytes !== false && strlen($bytes) === 8 ? unpack('J', $bytes) : false;
         $value = is_array($decoded) && isset($decoded[1]) && is_int($decoded[1]) ? $decoded[1] : 0;
         $hash = $value === PHP_INT_MIN ? PHP_INT_MAX : abs($value);

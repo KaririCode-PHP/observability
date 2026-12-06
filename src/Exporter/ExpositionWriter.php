@@ -13,9 +13,18 @@ use KaririCode\Observability\Metrics\MetricDescriptor;
  * # UNIT (OpenMetrics only, when the family name ends with the unit) and
  * # TYPE lines once, before its first sample; OpenMetrics ends with # EOF.
  *
+ * Preconditions: all samples of a family are written right after its
+ * family() call, since both formats forbid interleaving families.
+ *
+ * Thread-safety: single use, by the render() that created it.
+ *
  * Side effects: none outside the instance.
  *
- * Example: `$writer->family('http_requests', 'counter', 'http.requests'); $writer->sample('http_requests_total 3');`
+ * Example:
+ *
+ *     $writer->family('http_requests', 'counter', 'http.requests');
+ *     $writer->sample('http_requests_total 3');
+ *     $body = $writer->text();
  *
  * References: Prometheus exposition formats; OpenMetrics 1.0 §4.1; ADR-010.
  */
@@ -64,8 +73,8 @@ final class ExpositionWriter
 
     private function escapeHelp(string $text): string
     {
-        $escaped = str_replace(['\\', "\n"], ['\\\\', '\\n'], $text);
+        $escaped = str_replace(search: ['\\', "\n"], replace: ['\\\\', '\\n'], subject: $text);
 
-        return $this->openMetrics ? str_replace('"', '\\"', $escaped) : $escaped;
+        return $this->openMetrics ? str_replace(search: '"', replace: '\\"', subject: $escaped) : $escaped;
     }
 }

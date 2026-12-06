@@ -9,8 +9,19 @@ use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Tracing\SpanContext;
 
 /**
- * Records and exports every span. Suitable for development
- * and low-throughput staging environments.
+ * Records and exports every span: development, tests and low-traffic
+ * environments.
+ *
+ * Preconditions: none; in production it exports every request's spans,
+ * so size the backend accordingly.
+ *
+ * Thread-safety: stateless.
+ *
+ * Side effects: none.
+ *
+ * Example: `new TracerOptions(sampler: new AlwaysOnSampler())`.
+ *
+ * References: OpenTelemetry trace SDK, built-in samplers.
  */
 final class AlwaysOnSampler implements Sampler
 {

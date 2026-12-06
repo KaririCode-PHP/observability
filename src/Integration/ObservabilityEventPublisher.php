@@ -14,35 +14,30 @@ use KaririCode\Observability\Event\SpanStartedEvent;
 use KaririCode\Observability\Tracing\SpanImpl;
 
 /**
- * Publishes observability lifecycle events through the ecosystem's
- * EventDispatcher, enabling external systems to react to traces
- * and metrics without coupling to the observability internals.
+ * Publishes observability lifecycle events (span started and ended, metric
+ * recorded, export completed) through any PSR-14 style dispatcher, so
+ * alerting, audits or dashboards react to them without touching the
+ * observability internals.
  *
- * ## Use Cases
+ * The dispatcher is a callable that takes an event object, which keeps
+ * this class free of any concrete EventDispatcher.
  *
- * - Real-time alerting on span errors via event listeners
- * - Adaptive rate limiting based on MetricRecordedEvent frequency
- * - Audit logging of all trace starts/ends
- * - Custom dashboards reacting to export completions
+ * Preconditions: listeners return quickly; they run inside the call that
+ * recorded the telemetry.
  *
- * ## Ecosystem Integration
+ * Thread-safety: stateless.
  *
- * ```php
- * use KaririCode\EventDispatcher\EventDispatcher;
+ * Side effects: one dispatch per hook, with whatever the listeners do.
  *
- * $eventDispatcher = new EventDispatcher();
- * $publisher = new ObservabilityEventPublisher($eventDispatcher->dispatch(...));
+ * Example:
  *
- * $eventDispatcher->addListener(SpanEndedEvent::class, function (SpanEndedEvent $event) {
- *     if ($event->status === SpanStatus::Error) {
- *         $alertService->trigger("Span {$event->name} failed");
- *     }
- * });
- * ```
+ *     $publisher = new ObservabilityEventPublisher($eventDispatcher->dispatch(...));
+ *     $eventDispatcher->addListener(
+ *         SpanEndedEvent::class,
+ *         static fn(SpanEndedEvent $event) => $event->status === SpanStatus::Error && $alerts->trigger($event->name),
+ *     );
  *
- * The dispatch callable accepts any object (PSR-14 style). This class
- * is decoupled from the concrete EventDispatcher — it works with any
- * callable that dispatches event objects.
+ * References: ADR-007; PSR-14.
  */
 final class ObservabilityEventPublisher
 {
@@ -57,19 +52,19 @@ final class ObservabilityEventPublisher
 
     public function onSpanStarted(Span $span): void
     {
-        ($this->dispatch)(new SpanStartedEvent($span->traceId, $span->spanId, $span->name, $span->kind, $span->parentSpanId));
+        ($this->dispatch)(new SpanStartedEvent(traceId: $span->traceId, spanId: $span->spanId, name: $span->name, kind: $span->kind, parentSpanId: $span->parentSpanId));
     }
 
     public function onSpanEnded(SpanImpl $span): void
     {
         ($this->dispatch)(new SpanEndedEvent(
-            $span->traceId,
-            $span->spanId,
-            $span->name,
-            $span->status,
-            (float) $span->durationNanoseconds() / 1e6,
-            count($span->attributes),
-            count($span->events),
+            traceId: $span->traceId,
+            spanId: $span->spanId,
+            name: $span->name,
+            status: $span->status,
+            durationMs: (float) $span->durationNanoseconds() / 1e6,
+            attributeCount: count($span->attributes),
+            eventCount: count($span->events),
         ));
     }
 
@@ -80,7 +75,7 @@ final class ObservabilityEventPublisher
         float $value,
         array $labels = [],
     ): void {
-        ($this->dispatch)(new MetricRecordedEvent($name, $type, $value, $labels));
+        ($this->dispatch)(new MetricRecordedEvent(name: $name, type: $type, value: $value, labels: $labels));
     }
 
     public function onExportCompleted(
@@ -89,6 +84,6 @@ final class ObservabilityEventPublisher
         bool $success,
         float $durationMs = 0.0,
     ): void {
-        ($this->dispatch)(new ExportCompletedEvent($exporterClass, $itemCount, $success, $durationMs));
+        ($this->dispatch)(new ExportCompletedEvent(exporterClass: $exporterClass, itemCount: $itemCount, success: $success, durationMs: $durationMs));
     }
 }

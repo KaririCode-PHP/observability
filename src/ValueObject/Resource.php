@@ -5,11 +5,24 @@ declare(strict_types=1);
 namespace KaririCode\Observability\ValueObject;
 
 /**
- * Identifies the entity producing telemetry (service, host, runtime).
+ * The entity that produces the telemetry — service, version,
+ * environment, host, runtime — attached to everything exported so
+ * backends can group and filter by service.
  *
- * Attached to every exported span, metric, and log so backends can
- * group and filter by service. Follows OpenTelemetry semantic
- * conventions for resource attributes.
+ * toAttributes() uses the OpenTelemetry resource semantic conventions
+ * (service.name, deployment.environment, host.name, telemetry.sdk.*);
+ * detect() fills the host name and OS family from the running process.
+ *
+ * Preconditions: the service name is stable across deploys, since
+ * backends key dashboards on it.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: detect() reads the host name.
+ *
+ * Example: `$resource = Resource::detect('checkout', '2.3.1', 'staging');`
+ *
+ * References: OpenTelemetry resource semantic conventions; ADR-003.
  */
 final readonly class Resource
 {

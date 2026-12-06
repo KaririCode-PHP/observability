@@ -5,11 +5,31 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Contract;
 
 /**
- * Export pipeline for telemetry data (logs, metrics, spans).
+ * Ships recorded telemetry (spans, log entries, metric points) to a
+ * backend, the last step of the export chain the provider builds.
  *
- * Implementations batch and ship data to external backends.
- * Must handle failures gracefully — export errors never propagate
- * to application code.
+ * export() hands over a batch; true means the backend took it or it is
+ * buffered for a later flush, false that it was refused after the
+ * implementation's own retries. Failures never reach application code:
+ * the caller decides whether a false result is worth logging.
+ *
+ * Preconditions: the items are of the kind the implementation exports;
+ * export() and flush() are not called after shutdown().
+ *
+ * Thread-safety: implementations that buffer keep one buffer per instance;
+ * share an instance between fibers only through the provider's chain.
+ *
+ * Side effects: network or file I/O when a batch is sent; buffering
+ * implementations keep the items in memory until flush().
+ *
+ * Example:
+ *
+ *     $otlp     = new OtlpJsonExporter('https://collector:4318/v1/traces');
+ *     $exporter = new BatchExporter($otlp, batchSize: 512);
+ *     $exporter->export([$span]);   // buffered
+ *     $exporter->flush();           // sent
+ *
+ * References: ADR-003, ADR-005, ADR-006, ADR-010; SPEC-001 §8.
  */
 interface Exporter
 {

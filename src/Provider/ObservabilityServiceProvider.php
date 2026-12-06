@@ -72,6 +72,13 @@ use Psr\Log\LoggerInterface;
  * registers optional instrumentation and logs, instead of throwing, when
  * that fails.
  *
+ * Preconditions: register() runs before boot() (ConfigurationException
+ * 8207 otherwise); config values have the types below, and production
+ * keeps log redaction on (8215).
+ *
+ * Thread-safety: one provider per process; the cached services are shared
+ * by its fibers.
+ *
  * Side effects: boot() binds proxies and decorators and registers one
  * shutdown function.
  *
@@ -204,9 +211,9 @@ final class ObservabilityServiceProvider implements ServiceProvider
     public function resourceFactory(): Resource
     {
         return $this->resource ??= Resource::detect(
-            $this->config['service_name'] ?? 'unknown',
-            $this->config['service_version'] ?? '0.0.0',
-            $this->config['environment'] ?? 'production',
+            serviceName: $this->config['service_name'] ?? 'unknown',
+            serviceVersion: $this->config['service_version'] ?? '0.0.0',
+            environment: $this->config['environment'] ?? 'production',
         );
     }
 
@@ -236,7 +243,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
         $tracing = $this->config['tracing'] ?? [];
         $exporter = $this->withCircuitBreaker($tracing['exporter'] ?? $this->otlpExporter($tracing) ?? new NullExporter(), $tracing);
 
-        return $this->exporter = new BatchExporter($exporter, $tracing['batch_size'] ?? 512, $tracing['retry_policy'] ?? null);
+        return $this->exporter = new BatchExporter(delegate: $exporter, batchSize: $tracing['batch_size'] ?? 512, retryPolicy: $tracing['retry_policy'] ?? null);
     }
 
     public function tracerFactory(): Tracer
@@ -282,7 +289,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
     public function securityEventRecorderFactory(): SecurityEventRecorder
     {
         return $this->securityEvents ??= new SecurityEventRecorder(
-            $this->structuredLogger($this->config['logging'] ?? [], 'security', LogLevel::Info),
+            $this->structuredLogger(logging: $this->config['logging'] ?? [], channel: 'security', minimumLevel: LogLevel::Info),
             $this->metricCollectorFactory(),
         );
     }
@@ -354,7 +361,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
                 continue; // The runtime or the application already provides it
             }
 
-            $container->bind($id, $factory, singleton: true);
+            $container->bind(abstract: $id, concrete: $factory, singleton: true);
         }
     }
 
@@ -368,7 +375,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
             $this->registerInstrumentation($container, $this->config['instrumentation'] ?? []);
         } catch (\Throwable $failure) {
             // Instrumentation is optional: the application boots, and the reason is logged
-            $observability->log(LogLevel::Warning, 'Observability instrumentation was not registered', [
+            $observability->log(level: LogLevel::Warning, message: 'Observability instrumentation was not registered', context: [
                 'exception' => $failure::class,
                 'code'      => $failure->getCode(),
             ]);
@@ -447,7 +454,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
     private function structuredLogger(array $logging, ?string $channel = null, ?LogLevel $minimumLevel = null): StructuredLogger
     {
         $logger = new StructuredLogger(
-            $minimumLevel ?? $this->resolveLogLevel($logging['level'] ?? 'Debug'),
+            minimumLevel: $minimumLevel ?? $this->resolveLogLevel($logging['level'] ?? 'Debug'),
             channel: $channel ?? $logging['channel'] ?? 'app',
             clock: $this->clockFactory(),
         );
@@ -536,7 +543,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
     private function registerDecorators(BindableContainer $container, array $bindings): void
     {
         foreach ($bindings as $interface => $implementation) {
-            $container->bind($interface, function () use ($container, $interface, $implementation): object {
+            $container->bind(abstract: $interface, concrete: function () use ($container, $interface, $implementation): object {
                 $service = $container->get($implementation);
                 if (!is_object($service)) {
                     throw ServiceResolutionException::targetMissing($implementation);

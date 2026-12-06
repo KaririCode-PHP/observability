@@ -17,6 +17,11 @@ use KaririCode\Observability\Contract\MetricCollector;
  * `event`, which log processors and SIEM rules key on (16.2.4); enrichment
  * adds the request and trace IDs (16.2.1).
  *
+ * Preconditions: the logger is not rate-limited or sampled.
+ *
+ * Thread-safety: stateless; the logger and the collector keep their own
+ * rules.
+ *
  * Side effects: one log line and one increment of
  * `security_events_total{event}` per event.
  *
@@ -33,7 +38,7 @@ final readonly class SecurityEventRecorder
 
     public function record(SecurityEvent $event): void
     {
-        $this->logger->log($event->level, $event->description, ['event' => $event->vocabulary(), 'security' => true]);
-        $this->metrics?->increment('security_events_total', 1.0, ['event' => $event->type]);
+        $this->logger->log(level: $event->level, message: $event->description, context: ['event' => $event->vocabulary(), 'security' => true]);
+        $this->metrics?->increment(name: 'security_events_total', value: 1.0, labels: ['event' => $event->type]);
     }
 }

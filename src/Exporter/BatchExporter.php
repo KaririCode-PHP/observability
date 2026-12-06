@@ -15,10 +15,19 @@ use KaririCode\Observability\Contract\Exporter;
  * batch. A failed export is retried under the injected RetryPolicy, or
  * ExponentialBackoffPolicy (2 retries, 10 ms base) without one.
  *
- * Side effects: calls the delegate; sleeps between attempts through the
- * injected sleeper.
+ * Preconditions: batchSize ≥ 1; the delegate is not shared with another
+ * batching wrapper.
  *
- * Example: `new BatchExporter($otlp, batchSize: 512, retryPolicy: $jitteredBackoff)`.
+ * Thread-safety: one buffer per instance, not synchronized; give each
+ * worker its own exporter chain.
+ *
+ * Side effects: calls the delegate; sleeps between attempts through the
+ * injected sleeper; keeps up to batchSize items in memory.
+ *
+ * Example:
+ *
+ *     $exporter = new BatchExporter($otlp, batchSize: 512, retryPolicy: $jitteredBackoff);
+ *     $exporter->export([$span]);
  *
  * References: ADR-003, ADR-013.
  */

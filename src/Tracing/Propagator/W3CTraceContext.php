@@ -14,6 +14,19 @@ use KaririCode\Observability\Tracing\SpanContext;
  * Header lookup is case-insensitive (HTTP field names are, RFC 9110 §5.1)
  * and also accepts PHP's $_SERVER form (HTTP_TRACEPARENT). tracestate is
  * propagated unchanged, as the specification requires of intermediaries.
+ *
+ * Preconditions: extract() receives untrusted headers; a malformed
+ * traceparent yields null, never an exception.
+ *
+ * Thread-safety: stateless.
+ *
+ * Side effects: none; inject() returns a new carrier.
+ *
+ * Example:
+ *
+ *     $parent = (new W3CTraceContext())->extract($_SERVER);
+ *
+ * References: ADR-002; W3C Trace Context Level 1; RFC 9110 §5.1.
  */
 final class W3CTraceContext implements Propagator
 {

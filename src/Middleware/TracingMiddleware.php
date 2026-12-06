@@ -24,6 +24,12 @@ use Psr\Http\Server\RequestHandlerInterface;
  * Error; 4xx stay Unset, as OpenTelemetry's HTTP conventions require for
  * server spans.
  *
+ * Preconditions: the incoming headers are untrusted; a malformed
+ * traceparent starts a new trace instead of failing the request.
+ *
+ * Thread-safety: stateless; the span is the active span of the fiber that
+ * serves the request.
+ *
  * Side effects: starts and ends one span per request.
  *
  * Example: `$handler->pipe(new TracingMiddleware($provider->tracerFactory()));`
@@ -46,9 +52,9 @@ final readonly class TracingMiddleware implements MiddlewareInterface
         $method = $request->getMethod();
 
         $span = $this->tracer->startSpan(
-            $route === null ? $method : "{$method} {$route}",
-            SpanKind::Server,
-            $this->propagator->extract(self::headers($request)),
+            name: $route === null ? $method : "{$method} {$route}",
+            kind: SpanKind::Server,
+            parent: $this->propagator->extract(self::headers($request)),
         );
         $span->setAttribute('http.request.method', $method);
         $span->setAttribute('url.path', $request->getUri()->getPath());

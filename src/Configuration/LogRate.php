@@ -13,7 +13,13 @@ use KaririCode\Observability\Exception\ConfigurationException;
  * Preconditions: perSecond > 0 and burst ≥ 1, else ConfigurationException
  * 8208 at construction.
  *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
  * Example: `new LogRate(perSecond: 500.0, burst: 1000.0)`.
+ *
+ * References: ADR-013; token bucket (Turner, 1986).
  */
 final readonly class LogRate
 {

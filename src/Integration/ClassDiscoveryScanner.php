@@ -27,6 +27,22 @@ use KaririCode\Observability\Exception\ServiceResolutionException;
  * Directory scanning uses kariricode/class-discovery; scanClasses() and
  * registerClassesInContainer() need no dependency. A failing discovery or
  * container never breaks boot (ADR-007).
+ *
+ * Preconditions: scan() needs kariricode/class-discovery, or a class
+ * finder closure; the scanned classes are autoloadable.
+ *
+ * Thread-safety: meant for boot time, once per process.
+ *
+ * Side effects: reads the given directories; binds alias ids in the
+ * container.
+ *
+ * Example:
+ *
+ *     $scanner = new ClassDiscoveryScanner($instrumentor);
+ *     $count = $scanner->registerInContainer($container, [__DIR__ . '/src/Service']);
+ *     $orders = $container->get(ClassDiscoveryScanner::proxyId(OrderService::class));
+ *
+ * References: ADR-004, ADR-007, ADR-008.
  */
 final class ClassDiscoveryScanner
 {
@@ -171,7 +187,7 @@ final class ClassDiscoveryScanner
         $instrumentor = $this->instrumentor;
 
         foreach (array_keys($discovered) as $className) {
-            $container->bind(self::proxyId($className), static function () use ($container, $instrumentor, $className): object {
+            $container->bind(abstract: self::proxyId($className), concrete: static function () use ($container, $instrumentor, $className): object {
                 $service = $container->get($className);
                 if (!is_object($service)) {
                     throw ServiceResolutionException::targetMissing($className);

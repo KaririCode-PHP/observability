@@ -10,30 +10,27 @@ use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
 
 /**
- * ProcessorPipeline-compatible processor that wraps data in a tracing span.
+ * Processor-pipeline stage and decorator that wraps each processor call in
+ * a span, so a pipeline shows up in the trace step by step.
  *
- * Implements kariricode/contract's Processor interface, so it can be
- * registered directly in ProcessorRegistry for any context.
+ * It implements kariricode/contract's Processor, so ProcessorRegistry takes
+ * it like any other stage; decorate() wraps an existing processor instead.
  *
- * ## Usage with ProcessorPipeline
+ * Preconditions: the span name is set per stage; without one, decorate()
+ * derives it from the processor's class.
  *
- * ```php
- * use KaririCode\ProcessorPipeline\ProcessorRegistry;
+ * Thread-safety: stateless; each call opens and ends its own span.
  *
- * $registry = new ProcessorRegistry();
- * $registry->register('observability', 'tracing', new TracingProcessor($tracer));
+ * Side effects: one span per call; the wrapped processor's exception is
+ * recorded with Error status and rethrown.
  *
- * // Any pipeline can add observability:
- * $pipeline = $builder->buildPipeline('observability', ['tracing']);
- * $result = $pipeline->process($input);
- * ```
+ * Example:
  *
- * ## As a Decorator
+ *     $registry->register('observability', 'tracing', new TracingProcessor($tracer));
+ *     $traced = TracingProcessor::decorate($tracer, $emailValidator, 'validate.email');
+ *     $result = $traced->process($input);
  *
- * ```php
- * $tracedValidator = TracingProcessor::decorate($tracer, $emailValidator, 'validate.email');
- * $result = $tracedValidator->process($input);
- * ```
+ * References: kariricode/contract Processor\Processor; ADR-007.
  */
 final class TracingProcessor implements Processor
 {
@@ -70,7 +67,7 @@ final class TracingProcessor implements Processor
     {
         $name = $spanName ?? 'processor.' . self::shortName($processor);
 
-        return new class ($tracer, $processor, $name) implements Processor {
+        return new class (tracer: $tracer, delegate: $processor, spanName: $name) implements Processor {
             public function __construct(
                 private readonly Tracer $tracer,
                 private readonly Processor $delegate,
@@ -111,6 +108,6 @@ final class TracingProcessor implements Processor
         $reflection = new \ReflectionClass($processor);
         $name = $reflection->isAnonymous() ? 'anonymous' : $reflection->getShortName();
 
-        return strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $name));
+        return strtolower((string) preg_replace(pattern: '/(?<!^)[A-Z]/', replacement: '_$0', subject: $name));
     }
 }

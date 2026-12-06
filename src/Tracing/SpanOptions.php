@@ -16,7 +16,16 @@ use KaririCode\Observability\Core\SystemClock;
  * passes it to every span. The span copies the values and keeps no
  * reference, so ended spans still serialize for QueueExporter.
  *
- * Example: `new SpanImpl($context, 'db.query', SpanKind::Client, new SpanOptions(clock: $frozenClock))`.
+ * Preconditions: the onEnd callback must not throw; it runs inside
+ * Span::end().
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     new SpanImpl($context, 'db.query', SpanKind::Client, new SpanOptions(clock: $frozenClock));
  *
  * References: ADR-016.
  */

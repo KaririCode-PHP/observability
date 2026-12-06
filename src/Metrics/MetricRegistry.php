@@ -12,10 +12,31 @@ use KaririCode\Observability\Metrics\Metric\Gauge;
 use KaririCode\Observability\Metrics\Metric\Histogram;
 
 /**
- * In-memory metric registry with metric views and descriptor support.
+ * In-memory MetricCollector: counters, gauges and histograms per name and
+ * label set, with descriptors for the exposition, label filtering views
+ * and optional exemplars.
  *
- * Supports pre-registration via MetricDescriptor (HELP/TYPE in Prometheus),
- * label cardinality reduction via MetricView, and optional exemplar attachment.
+ * Labels are sorted before a series is chosen, so the same labels in any
+ * order are one series. summary() records into a histogram: there is no
+ * quantile sketch.
+ *
+ * Preconditions: the default buckets are the Prometheus defaults, in
+ * seconds; the package's instrumentation records `_duration_ms` in
+ * milliseconds, so pass boundaries in milliseconds when those histograms
+ * matter.
+ *
+ * Thread-safety: one registry per process; a recording call completes
+ * before the next starts, and collect() returns clones.
+ *
+ * Side effects: recording creates or updates series in memory; reset()
+ * clears them.
+ *
+ * Example:
+ *
+ *     $registry = new MetricRegistry(defaultBuckets: [5, 10, 25, 50, 100, 250, 500, 1000]);
+ *     $registry->histogram('http_request_duration_ms', 37.0, ['route' => '/orders']);
+ *
+ * References: ADR-010, ADR-016; OpenMetrics 1.0; SPEC-001 §6.
  */
 final class MetricRegistry implements MetricCollector
 {
@@ -101,7 +122,7 @@ final class MetricRegistry implements MetricCollector
         $this->validateName($name);
         $labels = $this->applyViews($name, $labels);
         $key = $this->labelKey($name, $labels);
-        $this->gauges[$key] = new Gauge($name, $value, $labels);
+        $this->gauges[$key] = new Gauge(name: $name, value: $value, labels: $labels);
     }
 
     #[\Override]
@@ -112,7 +133,7 @@ final class MetricRegistry implements MetricCollector
         $key = $this->labelKey($name, $labels);
 
         if (!isset($this->histograms[$key])) {
-            $this->histograms[$key] = new Histogram($name, $labels, $this->defaultBuckets);
+            $this->histograms[$key] = new Histogram(name: $name, labels: $labels, boundaries: $this->defaultBuckets);
         }
 
         $this->histograms[$key]->observe($value);
@@ -132,7 +153,7 @@ final class MetricRegistry implements MetricCollector
         $key = $this->labelKey($name, $labels);
 
         if (!isset($this->histograms[$key])) {
-            $this->histograms[$key] = new Histogram($name, $labels, $this->defaultBuckets);
+            $this->histograms[$key] = new Histogram(name: $name, labels: $labels, boundaries: $this->defaultBuckets);
         }
 
         $this->histograms[$key]->observe($value, $exemplar);
@@ -141,7 +162,7 @@ final class MetricRegistry implements MetricCollector
     #[\Override]
     public function summary(string $name, float $value, array $labels = []): void
     {
-        $this->histogram($name, $value, $labels);
+        $this->histogram(name: $name, value: $value, labels: $labels);
     }
 
     /** Point-in-time copy (clones) of every series, keyed by series identity. */
@@ -149,9 +170,9 @@ final class MetricRegistry implements MetricCollector
     public function collect(): MetricSnapshot
     {
         return new MetricSnapshot(
-            array_map(static fn(Counter $counter): Counter => clone $counter, $this->counters),
-            array_map(static fn(Gauge $gauge): Gauge => clone $gauge, $this->gauges),
-            array_map(static fn(Histogram $histogram): Histogram => clone $histogram, $this->histograms),
+            counters: array_map(static fn(Counter $counter): Counter => clone $counter, $this->counters),
+            gauges: array_map(static fn(Gauge $gauge): Gauge => clone $gauge, $this->gauges),
+            histograms: array_map(static fn(Histogram $histogram): Histogram => clone $histogram, $this->histograms),
         );
     }
 

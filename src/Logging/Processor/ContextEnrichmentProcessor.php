@@ -17,6 +17,12 @@ use KaririCode\Observability\ValueObject\RequestId;
  * the entry has none, and the RequestId stored by RequestIdMiddleware —
  * the log half of ARFA 1.3 P5's correlated signals.
  *
+ * Preconditions: the ContextStorage is the one the tracer writes; without
+ * one, only hostname and PID are added.
+ *
+ * Thread-safety: hostname and PID are read once; the trace is read per
+ * entry from the current fiber's context.
+ *
  * Side effects: none; it returns a new LogEntry.
  *
  * Example: `$logger->addProcessor(new ContextEnrichmentProcessor($storage));`
@@ -50,13 +56,13 @@ final class ContextEnrichmentProcessor implements LogProcessor
         }
 
         return new LogEntry(
-            $entry->level,
-            $entry->message,
-            $context,
-            $entry->timestamp,
-            $entry->traceId ?? $current?->traceId,
-            $entry->spanId ?? $current?->spanId,
-            $entry->channel,
+            level: $entry->level,
+            message: $entry->message,
+            context: $context,
+            timestamp: $entry->timestamp,
+            traceId: $entry->traceId ?? $current?->traceId,
+            spanId: $entry->spanId ?? $current?->spanId,
+            channel: $entry->channel,
         );
     }
 }

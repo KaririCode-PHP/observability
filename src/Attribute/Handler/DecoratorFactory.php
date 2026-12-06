@@ -16,6 +16,22 @@ use KaririCode\Observability\Exception\ConfigurationException;
  * compiler. The directory holds executable PHP: keep it out of the web
  * root and writable only by the deploy/runtime user — never a shared temp
  * directory.
+ *
+ * Preconditions: the service implements the interface (8205 otherwise); a
+ * service without annotated methods is returned as it is.
+ *
+ * Thread-safety: concurrent processes may write the same file; the rename
+ * is atomic, and identical content makes the last writer harmless.
+ *
+ * Side effects: creates the cache directory and writes generated PHP files
+ * into it; loads them with require_once.
+ *
+ * Example:
+ *
+ *     $factory = new DecoratorFactory($instrumentor, '/var/cache/app/observability');
+ *     $orders  = $factory->decorate($orderService, OrderService::class);   // still an OrderService
+ *
+ * References: ADR-004, ADR-008.
  */
 final class DecoratorFactory
 {
@@ -38,7 +54,7 @@ final class DecoratorFactory
     public function decorate(object $service, string $interface): object
     {
         if (!$service instanceof $interface) {
-            throw ConfigurationException::decoratorUnsupported($interface, $service::class, 'the service does not implement the interface');
+            throw ConfigurationException::decoratorUnsupported(interface: $interface, implementation: $service::class, reason: 'the service does not implement the interface');
         }
 
         $instrumented = $this->instrumentor->wrapAll($service);
@@ -51,7 +67,7 @@ final class DecoratorFactory
         $decorator = new $class($service, $instrumented);
 
         if (!$decorator instanceof $interface) {
-            throw ConfigurationException::decoratorUnsupported($interface, $service::class, "{$class} does not implement the interface");
+            throw ConfigurationException::decoratorUnsupported(interface: $interface, implementation: $service::class, reason: "{$class} does not implement the interface");
         }
 
         return $decorator;
@@ -74,7 +90,7 @@ final class DecoratorFactory
         }
 
         if (!class_exists($generated->className, false)) {
-            throw ConfigurationException::decoratorUnsupported($interface, $implementation, "the generated file did not declare {$generated->className}");
+            throw ConfigurationException::decoratorUnsupported(interface: $interface, implementation: $implementation, reason: "the generated file did not declare {$generated->className}");
         }
 
         return $generated->className;
@@ -108,19 +124,19 @@ final class DecoratorFactory
      */
     private function generate(string $interface, string $implementation): GeneratedDecorator
     {
-        return $this->generator->generate($interface, $implementation, array_keys($this->instrumentor->scan($implementation)));
+        return $this->generator->generate(interface: $interface, implementation: $implementation, instrumented: array_keys($this->instrumentor->scan($implementation)));
     }
 
     private function write(GeneratedDecorator $generated): string
     {
         $directory = rtrim($this->cacheDirectory, '/');
-        $file = $directory . '/' . str_replace('\\', '_', $generated->className) . '.php';
+        $file = $directory . '/' . str_replace(search: '\\', replace: '_', subject: $generated->className) . '.php';
 
         if (is_file($file)) {
             return $file;
         }
 
-        if (!is_dir($directory) && !@mkdir($directory, 0o755, true) && !is_dir($directory)) {
+        if (!is_dir($directory) && !@mkdir(directory: $directory, permissions: 0o755, recursive: true) && !is_dir($directory)) {
             throw ConfigurationException::decoratorCacheUnwritable();
         }
 
