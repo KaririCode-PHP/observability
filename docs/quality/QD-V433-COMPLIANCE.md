@@ -151,5 +151,5 @@ objects and method extraction (ADR-016).
 | 5 | G6: ASVS chapters other than V16 (V11 cryptography, V13 configuration); resolved on 2026-12-07: SECURITY.md maps V1, V2, V11, V13 and V15 | — |
 | 6 | P5: profiles signal | OpenTelemetry Profiles reaches beta (ADR-019) |
 | 7 | `#[Metered(buckets: …)]` is not applied, and MetricRegistry's default buckets are the Prometheus ones, in seconds, while the instrumentation records `_duration_ms` in milliseconds: those histograms fill `+Inf` | histogram boundaries follow the recorded unit (per-metric buckets, or millisecond defaults for the `_ms` instruments) |
-| 8 | MetricView declares rename, description, unit and temporality, but MetricRegistry applies only its label filter | the fields are applied, or removed before 4.0.0 is tagged |
+| 8 | MetricView declares rename, description, unit and temporality, but MetricRegistry applies only its label filter | the fields are applied in a 4.x release; 4.0.0 ships with them declared, so removing them now takes a major version |
 | 9 | CacheCheck and DatabaseCheck put the driver's exception message (host, user) in the health result | the result carries a fixed message and the detail goes to the log |
