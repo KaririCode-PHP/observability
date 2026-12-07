@@ -1,12 +1,37 @@
-# KaririCode\Observability
+# KaririCode Observability
 
-Traces, metrics and structured logs for PHP 8.4: three pillars behind one facade, with OpenTelemetry-compatible wire formats.
+[![CI](https://github.com/KaririCode-PHP/observability/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/observability/actions/workflows/ci.yml)
+[![PHP](https://img.shields.io/badge/PHP-%3E%3D8.4-777BB4)](composer.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
 
-**Dependencies:** `kariricode/contract`, `kariricode/exception` and the PSR interfaces only.
+Traces, metrics and structured logs behind one facade, with OpenTelemetry-compatible wire formats.
 
-**ARFA 1.3 Level 1 · ASVS 5.0 Level 2 (declared) · Spec V4.3.3 · PHP 8.4 · MIT**
+## Contents
 
-## 1. Overview
+- [Overview](#overview)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Tracing](#tracing)
+- [Metrics](#metrics)
+- [Logging](#logging)
+- [Exporters](#exporters)
+- [Middleware](#middleware)
+- [Auto-instrumentation](#auto-instrumentation)
+- [Health checks and error codes](#health-checks-and-error-codes)
+- [Architecture](#architecture)
+- [Ecosystem](#ecosystem)
+- [Conformance](#conformance)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Overview
 
 - **Tracing** — W3C Trace Context and B3 propagation, parent-based ratio sampling, span limits, OTLP/HTTP JSON export. Span state is kept per execution context, so one process can serve concurrent requests.
 - **Metrics** — counters, gauges and histograms with exemplars, views for label cardinality, Prometheus text 0.0.4 and OpenMetrics 1.0.
@@ -15,7 +40,18 @@ Traces, metrics and structured logs for PHP 8.4: three pillars behind one facade
 - **Instrumentation** — `#[Traced]`, `#[Metered]`, `#[Logged]`, `#[Observable]` on methods.
 - **Resilience** — batching, retries, circuit breaking and queue export through kariricode/contract ports, each with a built-in fallback. Telemetry failures never reach application code.
 
-## 2. Installation
+## Requirements
+
+- PHP >=8.4
+- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.2
+- [psr/clock](https://packagist.org/packages/psr/clock) ^1.0
+- [psr/http-message](https://packagist.org/packages/psr/http-message) ^2.0
+- [psr/http-server-middleware](https://packagist.org/packages/psr/http-server-middleware)
+  ^1.0
+- [psr/log](https://packagist.org/packages/psr/log) ^3.0
+
+## Installation
 
 ```bash
 composer require kariricode/observability
@@ -23,7 +59,7 @@ composer require kariricode/observability
 
 **Requirements:** PHP 8.4, `kariricode/contract ^2.11`, `kariricode/exception ^2.0.2`, PSR-3, PSR-7, PSR-15 and PSR-20.
 
-## 3. Quick Start
+## Usage
 
 ```php
 use KaririCode\Observability\Enum\LogLevel;
@@ -57,7 +93,7 @@ The provider implements the contract's `ServiceProvider`:
 
 ```php
 $provider->register($container); // BindableContainer: 11 singleton bindings, nothing resolved
-$provider->boot();               // facade, shutdown hook, instrumentation (§10)
+$provider->boot();               // facade, shutdown hook, auto-instrumentation
 ```
 
 `register()` keeps a `ContextStorage` or a PSR-3 `LoggerInterface` the container already has — the runtime's storage, the application's logger. `boot()` before `register()` throws `ConfigurationException` 8207. A failing optional instrumentation step is logged as a warning and does not stop the boot.
@@ -90,44 +126,11 @@ pcntl_signal(SIGTERM, static function () use ($obs): void {
 | `tracing.retry_policy` | `ExponentialBackoffPolicy` | any contract `RetryPolicy` for the batch exporter |
 | `metrics.buckets` | registry defaults | histogram buckets |
 | `instrumentation.classes` / `scan_dirs` + `discovery` | — | classes to instrument at boot (`discovery` is a class-finder closure) |
-| `instrumentation.decorate`, `instrumentation.cache_dir` | — | interface → implementation bindings served by generated decorators (§10) |
+| `instrumentation.decorate`, `instrumentation.cache_dir` | — | interface → implementation bindings served by generated decorators (see [Auto-instrumentation](#auto-instrumentation)) |
 
 Without `tracing.exporter` or `tracing.otlp_endpoint`, spans go to `NullExporter`.
 
-## 4. Architecture
-
-```
-Application ──► ObservabilityFacade (Contract\Observability) — fail-open
-                  ├── Logger ─► processors ─► handlers            PsrLogger: PSR-3 view
-                  ├── MetricRegistry ─► PrometheusExporter (scrape)
-                  └── TracerImpl ── ActiveSpans / SpanContext ──► ContextStorage (contract)
-                        └── BatchExporter ─[RetryPolicy]─► [CircuitBreakingExporter] ─► exporter
-```
-
-`Tracer::flush()` exports finished spans and force-flushes the whole chain (ADR-003).
-
-```
-src/
-├── Attribute/       Traced, Metered, Logged, Observable, InstrumentedCallable, Handler/
-├── Configuration/   SpanLimits, MetricView, TracerOptions, LogRate, BreakerThresholds, QueueWorkerOptions, ObservabilityConfigProvider
-├── Contract/        13 interfaces (Observability, Tracer, Span, Exporter, Clock, TelemetryQueue, ...)
-├── Core/            ObservabilityFacade, Telemetry, SystemClock, FrozenClock, FiberContextStorage
-├── Enum/            SpanKind, SpanStatus, LogLevel, MetricType, CircuitState, ...
-├── Event/           SpanStarted/SpanEnded/MetricRecorded/ExportCompleted events
-├── Exception/       abstract base + 7 final classes, one contract family each
-├── Exporter/        OtlpJson, Json, Prometheus (+ ExpositionWriter), Batch, AsyncBatch, Null, ExponentialBackoffPolicy, ExportRetrier
-├── HealthCheck/     HealthChecker, HealthResult, HealthReport, Check/
-├── Integration/     circuit breaker, rate limiter, queue export, worker and PayloadSigner, discovery, pipeline, events
-├── Logging/         StructuredLogger, BufferedLogger, PsrLogger, Formatter/, Handler/, Processor/
-├── Metrics/         MetricRegistry, MetricSnapshot, Metric/, MetricDescriptor, Exemplar
-├── Middleware/      Tracing, Metrics, RequestId (PSR-15)
-├── Provider/        ObservabilityServiceProvider
-├── Sampling/        AlwaysOn, AlwaysOff, TraceIdRatio, ParentBased
-├── Tracing/         TracerImpl, SpanImpl, SpanOptions, NoopSpan, SpanContext, ActiveSpans, CurrentContext, ContextCarrier, IdGenerator, Propagator/
-└── ValueObject/     TraceId, RequestId, Resource, LogEntry, MetricPoint
-```
-
-## 5. Tracing
+## Tracing
 
 ### Span status
 
@@ -218,7 +221,7 @@ $b3 = new B3Propagator(); // injects the single `b3` header; extracts single and
 
 `ContextCarrier` uses the method names of kariricode/queue's `ContextPropagator` (Queue ADR-016), so an adapter there only delegates. `CurrentContext::of($storage)` returns the context a log line or an outgoing call should carry: the active span, else the remote parent.
 
-## 6. Metrics
+## Metrics
 
 ```php
 use KaririCode\Observability\Configuration\MetricView;
@@ -246,7 +249,7 @@ $registry->histogramWithExemplar('http_request_duration_seconds', $seconds, ['me
 - **Cardinality** has no hard per-metric limit; control it with `MetricView`.
 - **Collection:** `collect()` returns a `MetricSnapshot` of clones (`->counters`, `->gauges`, `->histograms`), so a scrape is consistent while requests keep recording.
 
-## 7. Logging
+## Logging
 
 ```php
 use KaririCode\Observability\Enum\LogLevel;
@@ -315,7 +318,7 @@ use KaririCode\Observability\Logging\BufferedLogger;
 $buffered = new BufferedLogger(delegate: $logger, exporter: $exporter, batchSize: 100);
 ```
 
-## 8. Exporters
+## Exporters
 
 | Exporter | Use |
 |---|---|
@@ -356,7 +359,7 @@ $openMetrics = new PrometheusExporter($registry, openMetrics: true);
 
 Timestamps are Unix-epoch nanoseconds, as OTLP requires (ADR-010). `SystemClock` produces them from a wall-clock anchor plus a monotonic delta.
 
-## 9. Middleware
+## Middleware
 
 PSR-15 middleware. Pipe them after routing, so that the matched route is in the `_route` request attribute, which kariricode/http sets:
 
@@ -383,7 +386,7 @@ $handler->pipe(new MetricsMiddleware($provider->metricCollectorFactory()));
 - records `http.server.requests`, `http.server.responses`, `http.server.errors` and `http.server.duration_ms`;
 - labels them with the method and the route — `unmatched` when routing did not match — never with the raw path.
 
-## 10. Auto-Instrumentation
+## Auto-instrumentation
 
 ```php
 use KaririCode\Observability\Attribute\Metered;
@@ -462,7 +465,98 @@ Keep the cache directory outside the web root and writable only by the deploy/ru
 
 **Rejected with 8205:** `static` return types, by-reference returns, instrumented methods with by-reference parameters, interface properties and anonymous implementations. A missing or unwritable cache directory raises 8206.
 
-## 11. Ecosystem Integration
+## Health checks and error codes
+
+```php
+use KaririCode\Observability\HealthCheck\Check\DatabaseCheck;
+use KaririCode\Observability\HealthCheck\HealthChecker;
+use KaririCode\Observability\HealthCheck\HealthResult;
+
+$health = new HealthChecker();
+$health->register('database', new DatabaseCheck($pdo));
+$health->register('queue', static fn (): HealthResult => $queue->ping() ? HealthResult::healthy() : HealthResult::unhealthy('no pong'));
+
+$report = $health->run(); // HealthReport: $status (HealthStatus), $checks (name → HealthResult with durationMs)
+
+http_response_code($report->isHealthy() ? 200 : 503);
+echo json_encode([
+    'status' => $report->status->name,
+    'checks' => array_map(static fn (HealthResult $r): array => [
+        'status' => $r->status->name, 'message' => $r->message, 'duration_ms' => $r->durationMs,
+    ], $report->checks),
+]);
+```
+
+**Rules:**
+- A check that throws, or a callable that returns anything but a `HealthResult`, counts as `Unhealthy`.
+- The report's status is derived from its checks.
+- There is no `degraded` state, and the wire format belongs to your endpoint.
+
+**Built-in checks:**
+- `DatabaseCheck` — `SELECT 1`; tolerates drivers without `ATTR_TIMEOUT`, e.g. pgsql;
+- `CacheCheck` — write → read → delete.
+
+Every exception extends the kariricode/exception base of one kariricode/contract family, so the edge maps it without knowing this package (ADR-021). `$e->errorCode` is an `ObCode` case, `getCode()` its integer, and the message starts with `[OB_<code>]`. Messages never repeat the rejected value.
+
+```php
+use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Sampling\TraceIdRatioSampler;
+
+try {
+    new TraceIdRatioSampler(1.5);
+} catch (ConfigurationException $e) {
+    $e->errorCode;     // ObCode::InvalidSamplingRatio
+    $e->getMessage();  // "[OB_8203] Sampling ratio must be within [0.0, 1.0]."
+}
+```
+
+| Code | Class (family) | Meaning |
+|---|---|---|
+| 8200 / 8201 | `InvalidTraceContextException` (Validation) | invalid trace / span ID |
+| 8203–8208, 8215 | `ConfigurationException` (Configuration) | sampling ratio · class finder missing · decorator unsupported · decorator cache · `boot()` before `register()` · setting out of range · redaction disabled in production |
+| 8209 | `ContextSlotException` (Runtime) | value of another type stored in a context slot |
+| 8210 / 8214 | `ExportException` (Runtime) | export failed · stream unavailable |
+| 8216 | `InvalidSecurityEventException` (Validation) | security event type outside the vocabulary shape |
+| 8220 / 8221 | `InvalidMetricException` (Validation) | invalid name · negative increment |
+| 8230 | `LogHandlerException` (Runtime) | log destination unavailable |
+| 8241 / 8242 | `ServiceResolutionException` (ContainerFailure) | instrumented service missing · container entry of the wrong type |
+
+The codes come from the block 8200–8249 that [CODE-BLOCKS.md](https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md) of kariricode/exception assigns to this package under the prefix OB. Codes 8202, 8211–8213, 8222 and 8240 are retired.
+
+## Architecture
+
+```
+Application ──► ObservabilityFacade (Contract\Observability) — fail-open
+                  ├── Logger ─► processors ─► handlers            PsrLogger: PSR-3 view
+                  ├── MetricRegistry ─► PrometheusExporter (scrape)
+                  └── TracerImpl ── ActiveSpans / SpanContext ──► ContextStorage (contract)
+                        └── BatchExporter ─[RetryPolicy]─► [CircuitBreakingExporter] ─► exporter
+```
+
+`Tracer::flush()` exports finished spans and force-flushes the whole chain (ADR-003).
+
+```
+src/
+├── Attribute/       Traced, Metered, Logged, Observable, InstrumentedCallable, Handler/
+├── Configuration/   SpanLimits, MetricView, TracerOptions, LogRate, BreakerThresholds, QueueWorkerOptions, ObservabilityConfigProvider
+├── Contract/        13 interfaces (Observability, Tracer, Span, Exporter, Clock, TelemetryQueue, ...)
+├── Core/            ObservabilityFacade, Telemetry, SystemClock, FrozenClock, FiberContextStorage
+├── Enum/            SpanKind, SpanStatus, LogLevel, MetricType, CircuitState, ...
+├── Event/           SpanStarted/SpanEnded/MetricRecorded/ExportCompleted events
+├── Exception/       abstract base + 7 final classes, one contract family each
+├── Exporter/        OtlpJson, Json, Prometheus (+ ExpositionWriter), Batch, AsyncBatch, Null, ExponentialBackoffPolicy, ExportRetrier
+├── HealthCheck/     HealthChecker, HealthResult, HealthReport, Check/
+├── Integration/     circuit breaker, rate limiter, queue export, worker and PayloadSigner, discovery, pipeline, events
+├── Logging/         StructuredLogger, BufferedLogger, PsrLogger, Formatter/, Handler/, Processor/
+├── Metrics/         MetricRegistry, MetricSnapshot, Metric/, MetricDescriptor, Exemplar
+├── Middleware/      Tracing, Metrics, RequestId (PSR-15)
+├── Provider/        ObservabilityServiceProvider
+├── Sampling/        AlwaysOn, AlwaysOff, TraceIdRatio, ParentBased
+├── Tracing/         TracerImpl, SpanImpl, SpanOptions, NoopSpan, SpanContext, ActiveSpans, CurrentContext, ContextCarrier, IdGenerator, Propagator/
+└── ValueObject/     TraceId, RequestId, Resource, LogEntry, MetricPoint
+```
+
+## Ecosystem
 
 Every integration point is a contract port, a local port or a typed closure. Each is optional, with a built-in fallback (ADR-012, ADR-013):
 
@@ -537,65 +631,16 @@ $result = $observed->process($input);
 | `ObservabilityConfigProvider` | declares the `observability.*` defaults and types to kariricode/configurator (contract `ConfigProvider`) |
 | `ConfiguratorBridge` | `createFromConfigReader($configurator->get(...))`, `providerFromConfigReader()`, `createFromConfig(array)` |
 
-## 12. Health Checks and Error Codes
+## Conformance
 
-```php
-use KaririCode\Observability\HealthCheck\Check\DatabaseCheck;
-use KaririCode\Observability\HealthCheck\HealthChecker;
-use KaririCode\Observability\HealthCheck\HealthResult;
+| Standard | Declared in `composer.json` |
+|---|---|
+| KaririCode Specification | V4.3.3 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 2 |
+| Error codes | OB 8200–8249 |
 
-$health = new HealthChecker();
-$health->register('database', new DatabaseCheck($pdo));
-$health->register('queue', static fn (): HealthResult => $queue->ping() ? HealthResult::healthy() : HealthResult::unhealthy('no pong'));
-
-$report = $health->run(); // HealthReport: $status (HealthStatus), $checks (name → HealthResult with durationMs)
-
-http_response_code($report->isHealthy() ? 200 : 503);
-echo json_encode([
-    'status' => $report->status->name,
-    'checks' => array_map(static fn (HealthResult $r): array => [
-        'status' => $r->status->name, 'message' => $r->message, 'duration_ms' => $r->durationMs,
-    ], $report->checks),
-]);
-```
-
-**Rules:**
-- A check that throws, or a callable that returns anything but a `HealthResult`, counts as `Unhealthy`.
-- The report's status is derived from its checks.
-- There is no `degraded` state, and the wire format belongs to your endpoint.
-
-**Built-in checks:**
-- `DatabaseCheck` — `SELECT 1`; tolerates drivers without `ATTR_TIMEOUT`, e.g. pgsql;
-- `CacheCheck` — write → read → delete.
-
-Every exception extends the kariricode/exception base of one kariricode/contract family, so the edge maps it without knowing this package (ADR-021). `$e->errorCode` is an `ObCode` case, `getCode()` its integer, and the message starts with `[OB_<code>]`. Messages never repeat the rejected value.
-
-```php
-use KaririCode\Observability\Exception\ConfigurationException;
-use KaririCode\Observability\Sampling\TraceIdRatioSampler;
-
-try {
-    new TraceIdRatioSampler(1.5);
-} catch (ConfigurationException $e) {
-    $e->errorCode;     // ObCode::InvalidSamplingRatio
-    $e->getMessage();  // "[OB_8203] Sampling ratio must be within [0.0, 1.0]."
-}
-```
-
-| Code | Class (family) | Meaning |
-|---|---|---|
-| 8200 / 8201 | `InvalidTraceContextException` (Validation) | invalid trace / span ID |
-| 8203–8208, 8215 | `ConfigurationException` (Configuration) | sampling ratio · class finder missing · decorator unsupported · decorator cache · `boot()` before `register()` · setting out of range · redaction disabled in production |
-| 8209 | `ContextSlotException` (Runtime) | value of another type stored in a context slot |
-| 8210 / 8214 | `ExportException` (Runtime) | export failed · stream unavailable |
-| 8216 | `InvalidSecurityEventException` (Validation) | security event type outside the vocabulary shape |
-| 8220 / 8221 | `InvalidMetricException` (Validation) | invalid name · negative increment |
-| 8230 | `LogHandlerException` (Runtime) | log destination unavailable |
-| 8241 / 8242 | `ServiceResolutionException` (ContainerFailure) | instrumented service missing · container entry of the wrong type |
-
-The codes come from the block 8200–8249 that [CODE-BLOCKS.md](https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md) of kariricode/exception assigns to this package under the prefix OB. Codes 8202, 8211–8213, 8222 and 8240 are retired.
-
-## 13. Quality, Conformance and License
+### Quality gates
 
 Measured on 2026-11-27 with PHP 8.4.28, pcov and KaririCode Devkit 1.2.2 ([QD-V433](docs/quality/QD-V433-COMPLIANCE.md) has the details):
 
@@ -638,6 +683,11 @@ Open items and known deviations are listed in [QD-V433](docs/quality/QD-V433-COM
 
 Absolute figures on this host move by up to a quarter between runs (the same span measured 5.31 µs in an earlier run), so compare within one run: a sampled span now costs about 5× a counter increment (4.11 / 0.77 here, 5.31 / 1.06 before), against 3.5× before per-context span state (3.58 / 1.02) — the price of per-context span state ([REVIEW-003](docs/quality/REVIEW-003-v433-alignment.md)).
 
+The ASVS 5.0 requirements, one by one, with the tests behind them:
+[SECURITY.md](SECURITY.md#asvs-50-requirement-map).
+
+## Development
+
 ```bash
 kcode init               # once: the toolchain pinned in devkit.php (ADR-020)
 composer check           # cs-check, phpstan, psalm, complexity, the three suites, mutation
@@ -646,8 +696,29 @@ composer sbom            # CycloneDX 1.5 from composer.lock
 composer bench
 ```
 
-Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
+## Documentation
 
-Documentation: [SPEC-001](docs/spec/SPEC-001-observability.md) · [ADRs](docs/README.md) · [ASVS V16 map](docs/security/ASVS-5.0-V16-MAP.md) · [REVIEW-003](docs/quality/REVIEW-003-v433-alignment.md) · [CHANGELOG](CHANGELOG.md)
+- [SPEC-001](docs/spec/SPEC-001-observability.md)
+- [ADRs](docs/README.md)
+- [ASVS V16 map](docs/security/ASVS-5.0-V16-MAP.md)
+- [REVIEW-003](docs/quality/REVIEW-003-v433-alignment.md)
 
-MIT © Walmir Silva — see [LICENSE](LICENSE).
+## Security
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes;
+please do not open a public issue.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/observability/issues); pull
+requests must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE) © Walmir Silva <walmir.silva@kariricode.org>
