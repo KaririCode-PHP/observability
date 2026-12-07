@@ -2,7 +2,7 @@
 
 **Scope:** what kariricode/observability provides for each Level 2 requirement of ASVS 5.0 chapter V16. The requirement texts are summarized here; the authoritative wording is in the OWASP ASVS repository, `5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md`, checked on 2026-10-01.
 
-**Not covered:** other ASVS chapters (V11 cryptography for the HMAC envelopes, V13 configuration for secrets). Mapping them is an open item in QD-V433.
+**Other chapters:** V1, V2, V11, V13 and V15 are mapped in [SECURITY.md](../../SECURITY.md#asvs-50-requirement-map) (2026-12-07).
 
 **Reading the status column:**
 

@@ -148,7 +148,7 @@ objects and method extraction (ADR-016).
 | 2 | §30: 113 calls without named arguments | closed 2026-12-06: every call named, checked by the conformance suite |
 | 3 | G3: independent review for P0 findings | a second reviewer signs off |
 | 4 | §19: MSI headroom is 3 points; most escaped mutants sit in `ObservabilityServiceProvider`, `DecoratorFactory`, `InstrumentedCallable` and `PrometheusExporter` | tests raise the MSI, or the gate fails first |
-| 5 | G6: ASVS chapters other than V16 (V11 cryptography, V13 configuration) | they are mapped in `docs/security/` |
+| 5 | G6: ASVS chapters other than V16 (V11 cryptography, V13 configuration); resolved on 2026-12-07: SECURITY.md maps V1, V2, V11, V13 and V15 | — |
 | 6 | P5: profiles signal | OpenTelemetry Profiles reaches beta (ADR-019) |
 | 7 | `#[Metered(buckets: …)]` is not applied, and MetricRegistry's default buckets are the Prometheus ones, in seconds, while the instrumentation records `_duration_ms` in milliseconds: those histograms fill `+Inf` | histogram boundaries follow the recorded unit (per-metric buckets, or millisecond defaults for the `_ms` instruments) |
 | 8 | MetricView declares rename, description, unit and temporality, but MetricRegistry applies only its label filter | the fields are applied, or removed before 4.0.0 is tagged |

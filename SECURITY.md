@@ -19,3 +19,23 @@ Security-relevant behaviour of this package (ASVS 5.0 V16 map:
   never name the endpoint, which may hold credentials (Spec V4.3.3 E-047);
 - security events follow the OWASP Logging Vocabulary and are never rate
   limited (ADR-018).
+
+## ASVS 5.0 requirement map
+
+The target is level 2 (`extra.kariricode.asvs`). Chapter V16 is mapped
+requirement by requirement in
+[docs/security/ASVS-5.0-V16-MAP.md](docs/security/ASVS-5.0-V16-MAP.md);
+this table maps the other chapters the package touches. ASVS verifies
+applications, so each row names what the package does and what stays
+with the application. Requirement texts:
+[OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0).
+
+| Requirement | Level | What the package does | Left to the application | Evidence |
+|---|---|---|---|---|
+| V1.5.2 safe deserialization | 2 | `QueueWorker` checks the HMAC before `unserialize()` runs, so an unsigned, altered or foreign payload never reaches it, and then restores only the classes in `allowed_classes` | configure a `PayloadSigner` on producers and workers | `PayloadSigningTest::testTheWorkerExportsSignedBatchesAndDropsEverythingElse`, `QueueExporterTest::testPayloadWithDisallowedClassesIsDropped` |
+| V2.2.1 input validation | 1 | an incoming `X-Request-ID` is kept only when it matches `[A-Za-z0-9._-]{1,128}`; otherwise a new one replaces it and, with a recorder, `input_validation_fail` is reported | — | `SettingsTest::testRequestIdsAcceptOnlySafeCharacters`, `MiddlewareTest::testRequestIdMiddlewareReplacesAnIdThatCouldInjectLogLines` |
+| V11.1.1 key lifecycle | 2 | `PayloadSigner` takes a current key and previous keys, so keys rotate without dropping queued envelopes | write the key management policy and remove a previous key once the queue is drained | `PayloadSigningTest::testRotationAcceptsThePreviousKeyUntilItIsDropped` |
+| V11.2.1, V11.4.1 validated implementation, approved hash | 2 | the MAC is `hash_hmac('sha256')` from PHP's hash extension, compared with `hash_equals()` | — | `PayloadSigningTest::testASignedPayloadVerifiesAndAnAlteredOneDoesNot`, `PropertyTest::testSignedEnvelopesVerifyAndAnySingleByteChangeIsRejected` |
+| V11.2.3 128-bit security | 2 | every accepted key, current or previous, must be at least 32 bytes (8208) | generate keys with a CSPRNG | `PayloadSigningTest::testAShortKeyIsRejected`, `testEveryAcceptedKeyMustBeLongEnough` |
+| V13.3.1 secrets management | 2 | keys are constructor arguments; nothing reads them from code or files | read them from the environment or a secret store | `PayloadSigner` (see its docblock) |
+| V15.1.2 SBOM | 2 | `composer.lock` committed; `composer sbom` writes CycloneDX 1.5 | keep the application's own inventory | CI, `composer sbom` |
