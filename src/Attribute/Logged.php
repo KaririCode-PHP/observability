@@ -27,6 +27,8 @@ use KaririCode\Observability\Enum\LogLevel;
  *     public function cancel(string $orderId): void { ... }
  *
  * References: ADR-004; SPEC-001 §10.
+ *
+ * @api
  */
 #[\Attribute(\Attribute::TARGET_METHOD)]
 final readonly class Logged

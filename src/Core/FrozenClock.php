@@ -29,6 +29,8 @@ use KaririCode\Observability\Contract\Clock;
  *     $span->end();   // 5 ms
  *
  * References: Spec V4.3.3 §19.2; PSR-20.
+ *
+ * @api
  */
 final class FrozenClock implements Clock
 {

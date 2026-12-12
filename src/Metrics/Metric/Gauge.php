@@ -17,6 +17,8 @@ namespace KaririCode\Observability\Metrics\Metric;
  * Example: `$gauge->set((float) memory_get_usage());`
  *
  * References: OpenMetrics 1.0, gauge.
+ *
+ * @api
  */
 final class Gauge
 {

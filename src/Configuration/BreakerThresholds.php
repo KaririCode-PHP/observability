@@ -23,6 +23,8 @@ use KaririCode\Observability\Exception\ConfigurationException;
  * Example: `new BreakerThresholds(failureThreshold: 3, cooldownSeconds: 10)`.
  *
  * References: ADR-005, ADR-013.
+ *
+ * @api
  */
 final readonly class BreakerThresholds
 {

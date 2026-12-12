@@ -24,6 +24,8 @@ use Random\Randomizer;
  * Example: `RequestId::fromHeader($line) ?? RequestId::generate()`.
  *
  * References: ADR-012, ADR-014; OWASP Top 10 A09:2025.
+ *
+ * @api
  */
 final readonly class RequestId
 {

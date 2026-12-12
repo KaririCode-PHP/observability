@@ -26,6 +26,8 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * Example: `$logger->addHandler(new StreamHandler('php://stdout'));`
  *
  * References: SPEC-001 §7.
+ *
+ * @api
  */
 final class StreamHandler implements LogHandler
 {

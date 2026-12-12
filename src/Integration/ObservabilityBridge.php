@@ -36,6 +36,8 @@ use KaririCode\Observability\Tracing\Propagator\W3CTraceContext;
  *
  * References: ADR-002, ADR-007; OpenTelemetry HTTP semantic conventions;
  * ARFA 1.3 P4.
+ *
+ * @api
  */
 final readonly class ObservabilityBridge
 {

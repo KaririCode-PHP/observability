@@ -31,6 +31,8 @@ use Random\Randomizer;
  *     $exporter = new BatchExporter($otlp, retryPolicy: $policy);
  *
  * References: Brooker, "Exponential Backoff And Jitter" (AWS, 2015); ADR-013.
+ *
+ * @api
  */
 final readonly class ExponentialBackoffPolicy implements RetryPolicy
 {

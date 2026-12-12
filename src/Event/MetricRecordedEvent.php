@@ -19,6 +19,8 @@ use KaririCode\Observability\Enum\MetricType;
  * Example: `$publisher->onMetricRecorded('orders_total', MetricType::Counter, 1.0, ['channel' => 'web']);`
  *
  * References: ADR-007; PSR-14.
+ *
+ * @api
  */
 final readonly class MetricRecordedEvent
 {

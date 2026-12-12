@@ -39,6 +39,8 @@ use KaririCode\Observability\ValueObject\Resource;
  *
  * References: ADR-003, ADR-010; OTLP specification, OTLP/HTTP
  * (https://opentelemetry.io/docs/specs/otlp/#otlphttp).
+ *
+ * @api
  */
 final class OtlpJsonExporter implements Exporter
 {

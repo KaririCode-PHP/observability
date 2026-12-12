@@ -19,6 +19,8 @@ namespace KaririCode\Observability\Enum;
  * Example: `CircuitState::Open` after the failure threshold is reached.
  *
  * References: ADR-005; Nygard, Release It! (circuit breaker).
+ *
+ * @api
  */
 enum CircuitState
 {

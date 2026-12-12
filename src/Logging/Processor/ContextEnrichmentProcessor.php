@@ -28,6 +28,8 @@ use KaririCode\Observability\ValueObject\RequestId;
  * Example: `$logger->addProcessor(new ContextEnrichmentProcessor($storage));`
  *
  * References: ADR-012, SPEC-001 §6.
+ *
+ * @api
  */
 final class ContextEnrichmentProcessor implements LogProcessor
 {

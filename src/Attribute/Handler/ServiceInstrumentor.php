@@ -43,6 +43,8 @@ use KaririCode\Observability\Core\Telemetry;
  *     $proxy->process($order);                   // same, via ObservabilityProxy
  *
  * References: ADR-004, ADR-008.
+ *
+ * @api
  */
 final class ServiceInstrumentor
 {

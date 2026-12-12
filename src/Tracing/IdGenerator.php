@@ -28,6 +28,8 @@ use Random\Randomizer;
  *
  * References: W3C Trace Context Level 1 §3.2.2.3 (trace-id), §3.2.2.4
  * (parent-id).
+ *
+ * @api
  */
 final readonly class IdGenerator
 {

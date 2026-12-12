@@ -37,6 +37,8 @@ use KaririCode\Observability\Metrics\Metric\Histogram;
  *     $registry->histogram('http_request_duration_ms', 37.0, ['route' => '/orders']);
  *
  * References: ADR-010, ADR-016; OpenMetrics 1.0; SPEC-001 §6.
+ *
+ * @api
  */
 final class MetricRegistry implements MetricCollector
 {

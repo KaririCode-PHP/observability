@@ -20,6 +20,8 @@ use KaririCode\Observability\Enum\SpanStatus;
  * Example: `$event->status === SpanStatus::Error && $alerts->spanFailed($event->name);`
  *
  * References: ADR-007, ADR-009; PSR-14.
+ *
+ * @api
  */
 final readonly class SpanEndedEvent
 {

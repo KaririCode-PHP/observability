@@ -26,6 +26,8 @@ namespace KaririCode\Observability\Attribute;
  *     public function place(Order $order): Receipt { ... }
  *
  * References: ADR-004; SPEC-001 §10.
+ *
+ * @api
  */
 #[\Attribute(\Attribute::TARGET_METHOD | \Attribute::IS_REPEATABLE)]
 final readonly class Metered

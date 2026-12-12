@@ -24,6 +24,8 @@ use KaririCode\Observability\Contract\Span;
  *     $current = $storage->find(ActiveSpans::class)?->current();
  *
  * References: ADR-012.
+ *
+ * @api
  */
 final readonly class ActiveSpans
 {

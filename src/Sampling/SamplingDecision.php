@@ -21,6 +21,8 @@ namespace KaririCode\Observability\Sampling;
  * Example: `SamplingResult::recordOnly()->decision === SamplingDecision::RecordOnly`.
  *
  * References: OpenTelemetry trace SDK, SamplingResult.
+ *
+ * @api
  */
 enum SamplingDecision
 {

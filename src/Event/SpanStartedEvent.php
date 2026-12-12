@@ -22,6 +22,8 @@ use KaririCode\Observability\Enum\SpanKind;
  * Example: `$publisher->onSpanStarted($span);   // dispatches a SpanStartedEvent`
  *
  * References: ADR-007, ADR-011; PSR-14.
+ *
+ * @api
  */
 final readonly class SpanStartedEvent
 {

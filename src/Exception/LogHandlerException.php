@@ -23,6 +23,8 @@ use KaririCode\Exception\RuntimeException;
  * Example: `(new FileHandler('/read-only/app.log'))($entry)` throws failed().
  *
  * References: ADR-021; Spec V4.3.3 E-047.
+ *
+ * @api
  */
 final class LogHandlerException extends RuntimeException
 {

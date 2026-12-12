@@ -35,6 +35,8 @@ use KaririCode\Observability\Enum\SpanStatus;
  *     $receipt      = $instrumented($order);
  *
  * References: ADR-004, ADR-016.
+ *
+ * @api
  */
 final readonly class InstrumentedCallable
 {

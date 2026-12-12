@@ -19,6 +19,8 @@ namespace KaririCode\Observability\Enum;
  * Example: `$report->status === HealthStatus::Healthy ? 200 : 503`.
  *
  * References: SPEC-001 §12; Spec V4.3.3 E-003.
+ *
+ * @api
  */
 enum HealthStatus
 {

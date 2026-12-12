@@ -32,6 +32,8 @@ use KaririCode\Observability\Tracing\Propagator\W3CTraceContext;
  *     $carrier->restore($envelopeHeaders);      // in the worker, before the job
  *
  * References: ADR-012, Queue ADR-016, W3C Trace Context.
+ *
+ * @api
  */
 final readonly class ContextCarrier
 {

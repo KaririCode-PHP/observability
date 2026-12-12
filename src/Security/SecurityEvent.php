@@ -31,6 +31,8 @@ use KaririCode\Observability\Exception\InvalidSecurityEventException;
  * Example: `SecurityEvent::authnLoginFail($userId)` renders `authn_login_fail:joebob1`.
  *
  * References: OWASP Application Logging Vocabulary Cheat Sheet; ASVS 5.0 V16.3; ADR-018.
+ *
+ * @api
  */
 final readonly class SecurityEvent
 {

@@ -28,6 +28,8 @@ use KaririCode\Observability\Tracing\SpanContext;
  *     $sampler = new ParentBasedSampler(new TraceIdRatioSampler(0.05));
  *
  * References: ADR-002; OpenTelemetry trace SDK, ParentBased sampler.
+ *
+ * @api
  */
 final class ParentBasedSampler implements Sampler
 {

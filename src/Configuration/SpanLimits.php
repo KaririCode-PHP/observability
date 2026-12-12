@@ -23,6 +23,8 @@ namespace KaririCode\Observability\Configuration;
  * Example: `new TracerOptions(spanLimits: new SpanLimits(maxAttributes: 64))`.
  *
  * References: OpenTelemetry trace SDK, span limits; ADR-016.
+ *
+ * @api
  */
 final readonly class SpanLimits
 {

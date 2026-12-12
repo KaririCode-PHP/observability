@@ -24,6 +24,8 @@ use KaririCode\Contract\Configuration\ConfigProvider;
  * Example: `$builder->withProvider(new ObservabilityConfigProvider());`
  *
  * References: Configurator ADR-007, ADR-012.
+ *
+ * @api
  */
 final readonly class ObservabilityConfigProvider implements ConfigProvider
 {

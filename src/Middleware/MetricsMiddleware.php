@@ -31,6 +31,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  * Example: `$handler->pipe(new MetricsMiddleware($provider->metricCollectorFactory()));`
  *
  * References: ADR-014, SPEC-001 §6.
+ *
+ * @api
  */
 final readonly class MetricsMiddleware implements MiddlewareInterface
 {

@@ -21,6 +21,8 @@ namespace KaririCode\Observability\Enum;
  * Example: `$tracer->startSpan('GET /orders', SpanKind::Server)`.
  *
  * References: OpenTelemetry trace API, SpanKind; OTLP trace proto.
+ *
+ * @api
  */
 enum SpanKind
 {

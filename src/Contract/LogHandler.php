@@ -29,6 +29,8 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *     $logger->addHandler(new StreamHandler('php://stderr', new JsonFormatter()));
  *
  * References: ADR-001, ADR-014; SPEC-001 §7.
+ *
+ * @api
  */
 interface LogHandler
 {

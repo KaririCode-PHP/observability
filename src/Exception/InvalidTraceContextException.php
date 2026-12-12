@@ -23,6 +23,8 @@ use KaririCode\Exception\ValidationException;
  * letting this escape; constructing a SpanContext directly throws it.
  *
  * References: ADR-002, ADR-021; W3C Trace Context Level 1 §3.2.
+ *
+ * @api
  */
 final class InvalidTraceContextException extends ValidationException
 {

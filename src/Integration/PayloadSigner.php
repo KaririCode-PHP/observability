@@ -33,6 +33,8 @@ use KaririCode\Observability\Exception\ConfigurationException;
  *     $payload = $signer->verify($signer->sign('batch'));   // 'batch'
  *
  * References: RFC 2104 (HMAC); ADR-017.
+ *
+ * @api
  */
 final readonly class PayloadSigner
 {

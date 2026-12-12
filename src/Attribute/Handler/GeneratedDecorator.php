@@ -19,6 +19,8 @@ namespace KaririCode\Observability\Attribute\Handler;
  * Example: `file_put_contents($path, $generated->source)`.
  *
  * References: ADR-008.
+ *
+ * @api
  */
 final readonly class GeneratedDecorator
 {

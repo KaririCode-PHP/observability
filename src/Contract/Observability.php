@@ -33,6 +33,8 @@ use KaririCode\Observability\Tracing\SpanContext;
  *     $span->end();
  *
  * References: ADR-001, ADR-012; ARFA 1.3 P5; SPEC-001 §2.
+ *
+ * @api
  */
 interface Observability
 {

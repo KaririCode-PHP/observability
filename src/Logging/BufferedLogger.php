@@ -30,6 +30,8 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *     $logger = new BufferedLogger($structured, new JsonExporter('/var/log/app/batch.ndjson'), batchSize: 200);
  *
  * References: ADR-003; SPEC-001 §7.
+ *
+ * @api
  */
 final class BufferedLogger implements Logger
 {

@@ -26,6 +26,8 @@ use KaririCode\Observability\Contract\Tracer;
  * Example: `new Telemetry($tracer, $metrics, clock: new FrozenClock())`.
  *
  * References: ADR-016.
+ *
+ * @api
  */
 final readonly class Telemetry
 {

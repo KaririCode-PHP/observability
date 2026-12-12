@@ -29,6 +29,8 @@ use KaririCode\Observability\Tracing\SpanContext;
  *     $result  = $sampler->shouldSample($traceId, 'GET /orders', SpanKind::Server);
  *
  * References: ADR-002; OpenTelemetry trace SDK, sampling; SPEC-001 §5.
+ *
+ * @api
  */
 interface Sampler
 {

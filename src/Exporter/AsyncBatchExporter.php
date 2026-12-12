@@ -33,6 +33,8 @@ use KaririCode\Observability\Contract\Exporter;
  *     $dropped = $exporter->droppedBatchCount();
  *
  * References: ADR-003, ADR-013.
+ *
+ * @api
  */
 final class AsyncBatchExporter implements Exporter
 {

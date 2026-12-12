@@ -29,6 +29,8 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * Example: `$logger->addProcessor(new SamplingProcessor(maxPerSecond: 5.0));`
  *
  * References: token bucket (Turner, 1986); SPEC-001 §7.
+ *
+ * @api
  */
 final class SamplingProcessor implements LogProcessor
 {

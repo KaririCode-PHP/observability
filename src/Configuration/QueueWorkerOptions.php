@@ -25,6 +25,8 @@ use KaririCode\Observability\Security\SecurityEventRecorder;
  * Example: `new QueueWorkerOptions(batchSize: 500, pollIntervalMs: 50, signer: $signer)`.
  *
  * References: ADR-006, ADR-017, ADR-018.
+ *
+ * @api
  */
 final readonly class QueueWorkerOptions
 {

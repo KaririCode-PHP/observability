@@ -45,6 +45,8 @@ use KaririCode\Observability\Metrics\MetricRegistry;
  *
  * References: ADR-010; Prometheus exposition formats; OpenMetrics 1.0;
  * OpenTelemetry Prometheus compatibility.
+ *
+ * @api
  */
 final class PrometheusExporter implements Exporter
 {

@@ -35,6 +35,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  * Example: `$handler->pipe(new TracingMiddleware($provider->tracerFactory()));`
  *
  * References: OpenTelemetry HTTP semantic conventions, W3C Trace Context, ADR-014.
+ *
+ * @api
  */
 final readonly class TracingMiddleware implements MiddlewareInterface
 {

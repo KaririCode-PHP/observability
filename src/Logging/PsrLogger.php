@@ -29,6 +29,8 @@ use Psr\Log\LoggerTrait;
  * Example: `$psr = new PsrLogger($provider->loggerFactory()); $psr->info('Paid', ['order' => 42]);`
  *
  * References: PSR-3, ADR-014.
+ *
+ * @api
  */
 final readonly class PsrLogger implements LoggerInterface
 {

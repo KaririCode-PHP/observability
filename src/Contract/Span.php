@@ -32,6 +32,8 @@ use KaririCode\Observability\Tracing\SpanContext;
  *     $span->end();
  *
  * References: ADR-009, ADR-011; OpenTelemetry trace API; SPEC-001 §5.
+ *
+ * @api
  */
 interface Span
 {

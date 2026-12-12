@@ -28,6 +28,8 @@ use KaririCode\Observability\Metrics\AggregationTemporality;
  *     $registry->addView(new MetricView('http.*', allowedLabels: ['method', 'status']));
  *
  * References: OpenTelemetry metrics SDK, views; ADR-010.
+ *
+ * @api
  */
 final readonly class MetricView
 {

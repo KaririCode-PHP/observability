@@ -25,6 +25,8 @@ use KaririCode\Contract\Context\ContextStorage;
  *     $traceId = CurrentContext::of($storage)?->traceId;
  *
  * References: ADR-012.
+ *
+ * @api
  */
 final class CurrentContext
 {

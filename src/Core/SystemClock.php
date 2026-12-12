@@ -26,6 +26,8 @@ use KaririCode\Observability\Contract\Clock;
  * Example: `$start = (new SystemClock())->nanotime();`
  *
  * References: ADR-010; OTLP common (time_unix_nano); PSR-20.
+ *
+ * @api
  */
 final class SystemClock implements Clock
 {

@@ -30,6 +30,8 @@ use KaririCode\Observability\ValueObject\Resource;
  *     $tracer  = new TracerImpl($exporter, $options);
  *
  * References: ADR-016.
+ *
+ * @api
  */
 final readonly class TracerOptions
 {

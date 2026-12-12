@@ -40,6 +40,8 @@ use KaririCode\Observability\Tracing\SpanContext;
  *     $observability->increment('orders_total', labels: ['channel' => 'web']);
  *
  * References: ADR-001; ARFA 1.3 P5; GoF, Facade.
+ *
+ * @api
  */
 final class ObservabilityFacade implements Observability
 {

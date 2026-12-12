@@ -28,6 +28,8 @@ use KaririCode\Observability\Core\SystemClock;
  *     new SpanImpl($context, 'db.query', SpanKind::Client, new SpanOptions(clock: $frozenClock));
  *
  * References: ADR-016.
+ *
+ * @api
  */
 final readonly class SpanOptions
 {

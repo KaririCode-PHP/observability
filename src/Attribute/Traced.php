@@ -27,6 +27,8 @@ use KaririCode\Observability\Enum\SpanKind;
  *     public function place(Order $order): Receipt { ... }
  *
  * References: ADR-004, ADR-009; OpenTelemetry trace API, Set Status.
+ *
+ * @api
  */
 #[\Attribute(\Attribute::TARGET_METHOD | \Attribute::IS_REPEATABLE)]
 final readonly class Traced

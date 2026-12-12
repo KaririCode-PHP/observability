@@ -29,6 +29,8 @@ use KaririCode\Observability\Enum\LogLevel;
  *     $logger->log(LogLevel::Warning, 'Retrying payment', ['attempt' => 2]);
  *
  * References: ADR-001, ADR-014; RFC 5424 §6.2.1; SPEC-001 §7.
+ *
+ * @api
  */
 interface Logger
 {

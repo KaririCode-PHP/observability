@@ -27,6 +27,8 @@ use KaririCode\Observability\Tracing\SpanContext;
  *     $headers = (new B3Propagator())->inject($span->spanContext);   // ['b3' => '{trace}-{span}-1']
  *
  * References: ADR-002; openzipkin/b3-propagation.
+ *
+ * @api
  */
 final class B3Propagator implements Propagator
 {

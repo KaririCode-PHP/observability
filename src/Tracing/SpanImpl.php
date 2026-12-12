@@ -35,6 +35,8 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * References: ADR-009, ADR-011, ADR-016; OpenTelemetry trace SDK (span
  * limits).
+ *
+ * @api
  */
 final class SpanImpl implements SpanContract
 {

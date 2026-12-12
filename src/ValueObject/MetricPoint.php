@@ -23,6 +23,8 @@ use KaririCode\Observability\Enum\MetricType;
  * Example: `$point = MetricPoint::gauge('queue_depth', 12.0, ['queue' => 'mail']);`
  *
  * References: ADR-016; OpenMetrics 1.0.
+ *
+ * @api
  */
 final readonly class MetricPoint
 {

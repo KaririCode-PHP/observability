@@ -28,6 +28,8 @@ use KaririCode\Observability\Attribute\Traced;
  *     $metadata->isTraced();   // true when #[Traced] or #[Observable] is present
  *
  * References: ADR-004, ADR-016.
+ *
+ * @api
  */
 final readonly class MethodMetadata
 {

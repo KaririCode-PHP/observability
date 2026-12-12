@@ -24,6 +24,8 @@ use KaririCode\Observability\Enum\MetricType;
  *     $registry->describe(new MetricDescriptor('http_requests', MetricType::Counter, 'HTTP requests served'));
  *
  * References: OpenMetrics 1.0 §4.1 (metric families); ADR-010.
+ *
+ * @api
  */
 final readonly class MetricDescriptor
 {

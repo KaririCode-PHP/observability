@@ -22,6 +22,8 @@ use KaririCode\Observability\Tracing\SpanContext;
  * Example: `new TracerOptions(sampler: new AlwaysOnSampler())`.
  *
  * References: OpenTelemetry trace SDK, built-in samplers.
+ *
+ * @api
  */
 final class AlwaysOnSampler implements Sampler
 {

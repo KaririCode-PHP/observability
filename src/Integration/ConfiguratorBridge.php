@@ -32,6 +32,8 @@ use KaririCode\Observability\Provider\ObservabilityServiceProvider;
  * References: Configurator ADR-007, ADR-012.
  *
  * @phpstan-import-type ProviderConfig from ObservabilityServiceProvider
+ *
+ * @api
  */
 final class ConfiguratorBridge
 {

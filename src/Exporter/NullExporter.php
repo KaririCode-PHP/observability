@@ -25,6 +25,8 @@ use KaririCode\Observability\Contract\Exporter;
  *     $tracer = new TracerImpl(exporter: $exporter);
  *
  * References: ADR-003.
+ *
+ * @api
  */
 final class NullExporter implements Exporter
 {
