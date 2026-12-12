@@ -24,6 +24,7 @@ Traces, metrics and structured logs behind one facade, with OpenTelemetry-compat
 - [Health checks and error codes](#health-checks-and-error-codes)
 - [Architecture](#architecture)
 - [Ecosystem](#ecosystem)
+- [Limits](#limits)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
 - [Development](#development)
@@ -658,6 +659,12 @@ $result = $observed->process($input);
 | `ObservabilityBridge` | request lifecycle hooks for routers without PSR-15 |
 | `ObservabilityConfigProvider` | declares the `observability.*` defaults and types to kariricode/configurator (contract `ConfigProvider`) |
 | `ConfiguratorBridge` | `createFromConfigReader($configurator->get(...))`, `providerFromConfigReader()`, `createFromConfig(array)` |
+
+## Limits
+
+- Export never throws into the application: a batch that fails its retries is dropped, and spans not yet exported are lost if the process dies without `Observability::shutdown()`, which long-running runtimes call from their own SIGTERM handling ([ADR-003](docs/adr/ADR-003-batched-export.md)).
+- A tracer without an exporter keeps nothing ([ADR-003](docs/adr/ADR-003-batched-export.md)).
+- The built-in export circuit breaker keeps no state across processes, so under PHP-FPM it starts again on every request ([ADR-005](docs/adr/ADR-005-circuit-breaking-export.md)).
 
 ## Conformance
 
