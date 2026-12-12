@@ -28,6 +28,8 @@ use KaririCode\Observability\Exception\ExportException;
  *     $sent = $retrier->run(fn(): bool => $otlp->export($batch), $otlp::class);
  *
  * References: kariricode/contract 2.10 RetryPolicy; ADR-013.
+ *
+ * @api
  */
 final readonly class ExportRetrier
 {

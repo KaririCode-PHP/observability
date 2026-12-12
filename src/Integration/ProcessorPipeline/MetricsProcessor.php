@@ -32,6 +32,8 @@ use KaririCode\Observability\Core\SystemClock;
  *     $result = $metered->process($input);
  *
  * References: kariricode/contract Processor\Processor; ADR-016.
+ *
+ * @api
  */
 final class MetricsProcessor implements Processor
 {

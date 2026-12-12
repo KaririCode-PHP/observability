@@ -28,6 +28,8 @@ use KaririCode\Observability\Core\SystemClock;
  *     $exemplar = Exemplar::fromContext($span->traceId, $span->spanId, 0.42, $clock);
  *
  * References: ADR-010; OpenMetrics 1.0, exemplars.
+ *
+ * @api
  */
 final readonly class Exemplar
 {

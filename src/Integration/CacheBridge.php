@@ -29,6 +29,8 @@ use KaririCode\Observability\Contract\MetricCollector;
  *     $bridge->recordLatency(0.8);
  *
  * References: ADR-007; SPEC-001 §11.
+ *
+ * @internal
  */
 final class CacheBridge
 {

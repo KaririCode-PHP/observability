@@ -31,6 +31,8 @@ use KaririCode\Observability\Metrics\MetricSnapshot;
  *     $snapshot = $metrics->collect();
  *
  * References: ADR-001, ADR-010, ADR-016; OpenMetrics 1.0; SPEC-001 §6.
+ *
+ * @api
  */
 interface MetricCollector
 {

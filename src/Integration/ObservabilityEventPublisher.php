@@ -38,6 +38,8 @@ use KaririCode\Observability\Tracing\SpanImpl;
  *     );
  *
  * References: ADR-007; PSR-14.
+ *
+ * @api
  */
 final class ObservabilityEventPublisher
 {

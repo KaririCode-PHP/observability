@@ -26,6 +26,8 @@ use KaririCode\Observability\Enum\HealthStatus;
  *     $failed = array_keys($report->failures());
  *
  * References: SPEC-001 §12; Spec V4.3.3 E-004.
+ *
+ * @api
  */
 final readonly class HealthReport
 {

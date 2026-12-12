@@ -43,6 +43,8 @@ use KaririCode\Observability\Exception\ServiceResolutionException;
  *     $orders = $container->get(ClassDiscoveryScanner::proxyId(OrderService::class));
  *
  * References: ADR-004, ADR-007, ADR-008.
+ *
+ * @api
  */
 final class ClassDiscoveryScanner
 {

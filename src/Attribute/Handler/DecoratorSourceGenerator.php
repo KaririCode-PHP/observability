@@ -36,6 +36,8 @@ use KaririCode\Observability\Exception\ConfigurationException;
  *     $generated->className;   // the class the source declares
  *
  * References: ADR-004, ADR-008.
+ *
+ * @api
  */
 final class DecoratorSourceGenerator
 {

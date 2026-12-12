@@ -27,6 +27,8 @@ use KaririCode\Observability\Metrics\MetricDescriptor;
  *     $body = $writer->text();
  *
  * References: Prometheus exposition formats; OpenMetrics 1.0 §4.1; ADR-010.
+ *
+ * @api
  */
 final class ExpositionWriter
 {

@@ -129,6 +129,8 @@ use Psr\Log\LoggerInterface;
  *     metrics?: array{buckets?: list<float>},
  *     instrumentation?: InstrumentationConfig,
  * }
+ *
+ * @api
  */
 final class ObservabilityServiceProvider implements ServiceProvider
 {

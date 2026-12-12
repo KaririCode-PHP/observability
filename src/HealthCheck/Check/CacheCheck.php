@@ -29,6 +29,8 @@ use KaririCode\Observability\HealthCheck\HealthResult;
  *     $checker->register('cache', new CacheCheck($cache->set(...), $cache->get(...), $cache->delete(...)));
  *
  * References: PSR-16; SPEC-001 §12.
+ *
+ * @api
  */
 final class CacheCheck implements HealthCheck
 {

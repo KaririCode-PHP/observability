@@ -29,6 +29,8 @@ use KaririCode\Observability\Core\SystemClock;
  *     $report = $checker->run();
  *
  * References: SPEC-001 §12.
+ *
+ * @api
  */
 final class HealthChecker
 {

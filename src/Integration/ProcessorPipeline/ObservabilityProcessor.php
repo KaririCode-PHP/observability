@@ -36,6 +36,8 @@ use KaririCode\Observability\Enum\SpanStatus;
  *     $observed  = ObservabilityProcessor::decorate($telemetry, $sanitizer, 'sanitize');
  *
  * References: kariricode/contract Processor\Processor; ADR-016.
+ *
+ * @api
  */
 final class ObservabilityProcessor implements Processor
 {

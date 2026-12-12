@@ -27,6 +27,8 @@ namespace KaririCode\Observability\Contract;
  *     }
  *
  * References: ADR-013, SPEC-001 §8.
+ *
+ * @api
  */
 interface TelemetryQueue
 {

@@ -23,6 +23,8 @@ namespace KaririCode\Observability\ValueObject;
  * Example: `$resource = Resource::detect('checkout', '2.3.1', 'staging');`
  *
  * References: OpenTelemetry resource semantic conventions; ADR-003.
+ *
+ * @api
  */
 final readonly class Resource
 {

@@ -24,6 +24,8 @@ use KaririCode\Observability\Enum\LogLevel;
  * Example: `$entry = LogEntry::create(LogLevel::Info, 'Order placed', ['order_id' => 42]);`
  *
  * References: ADR-001; SPEC-001 §7.
+ *
+ * @api
  */
 final readonly class LogEntry
 {

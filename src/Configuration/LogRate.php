@@ -20,6 +20,8 @@ use KaririCode\Observability\Exception\ConfigurationException;
  * Example: `new LogRate(perSecond: 500.0, burst: 1000.0)`.
  *
  * References: ADR-013; token bucket (Turner, 1986).
+ *
+ * @api
  */
 final readonly class LogRate
 {

@@ -23,6 +23,8 @@ use KaririCode\Observability\Tracing\IdGenerator;
  * Example: `(string) TraceId::generate()   // 'a3f0…' (32 characters)`
  *
  * References: W3C Trace Context Level 1 §3.2.2.3; ADR-002.
+ *
+ * @api
  */
 final readonly class TraceId
 {

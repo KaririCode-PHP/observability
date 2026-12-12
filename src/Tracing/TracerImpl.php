@@ -52,6 +52,8 @@ use KaririCode\Observability\ValueObject\Resource;
  *     try { ... } finally { $span->end(); }
  *
  * References: ADR-002, ADR-003, ADR-012, ADR-016, SPEC-001 §5.
+ *
+ * @api
  */
 final class TracerImpl implements TracerContract
 {

@@ -36,6 +36,8 @@ use KaririCode\Observability\Security\SecurityEvent;
  *     $worker->run(static fn(): bool => $stopping);
  *
  * References: ADR-006, ADR-013, ADR-017, ADR-018.
+ *
+ * @api
  */
 final readonly class QueueWorker
 {

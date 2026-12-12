@@ -28,6 +28,8 @@ use KaririCode\Observability\Tracing\SpanContext;
  * Example: `new ParentBasedSampler(new TraceIdRatioSampler(0.01))` keeps about 1 % of new traces.
  *
  * References: OpenTelemetry trace SDK, TraceIdRatioBased sampler.
+ *
+ * @api
  */
 final class TraceIdRatioSampler implements Sampler
 {

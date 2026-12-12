@@ -22,6 +22,8 @@ namespace KaririCode\Observability\Metrics;
  * Example: `new MetricView('jobs.*', temporality: AggregationTemporality::Cumulative)`.
  *
  * References: OpenTelemetry metrics data model, temporality.
+ *
+ * @api
  */
 enum AggregationTemporality
 {

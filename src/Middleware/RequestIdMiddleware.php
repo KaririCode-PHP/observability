@@ -34,6 +34,8 @@ use Random\Randomizer;
  * Example: `$handler->pipe(new RequestIdMiddleware($contextStorage));`
  *
  * References: ADR-012, ADR-014, ADR-018.
+ *
+ * @api
  */
 final readonly class RequestIdMiddleware implements MiddlewareInterface
 {

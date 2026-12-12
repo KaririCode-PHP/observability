@@ -30,6 +30,8 @@ namespace KaririCode\Observability\Contract;
  *     $exporter->flush();           // sent
  *
  * References: ADR-003, ADR-005, ADR-006, ADR-010; SPEC-001 §8.
+ *
+ * @api
  */
 interface Exporter
 {

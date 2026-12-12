@@ -22,6 +22,8 @@ namespace KaririCode\Observability\Enum;
  * Example: `LogLevel::Warning->isAtLeast(LogLevel::Info)   // true`.
  *
  * References: RFC 5424 §6.2.1; PSR-3; ADR-014.
+ *
+ * @api
  */
 enum LogLevel
 {

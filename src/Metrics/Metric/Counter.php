@@ -25,6 +25,8 @@ use KaririCode\Observability\Metrics\Exemplar;
  * Example: `$counter->add(1.0, Exemplar::fromContext($traceId, $spanId, 1.0));`
  *
  * References: OpenMetrics 1.0, counter; ADR-010.
+ *
+ * @api
  */
 final class Counter
 {

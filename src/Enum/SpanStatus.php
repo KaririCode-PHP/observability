@@ -24,6 +24,8 @@ namespace KaririCode\Observability\Enum;
  * Example: `$span->setStatus(SpanStatus::Error, 'payment declined')`.
  *
  * References: ADR-009; OpenTelemetry trace API, Set Status.
+ *
+ * @api
  */
 enum SpanStatus
 {

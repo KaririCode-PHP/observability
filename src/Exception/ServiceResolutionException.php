@@ -20,6 +20,8 @@ use KaririCode\Exception\ContainerException;
  * container cannot build raises targetMissing() on first resolution.
  *
  * References: ADR-008, ADR-021; Spec V4.3.3 §8.4.
+ *
+ * @api
  */
 final class ServiceResolutionException extends ContainerException
 {

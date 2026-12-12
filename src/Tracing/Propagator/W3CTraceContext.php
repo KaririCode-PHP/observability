@@ -27,6 +27,8 @@ use KaririCode\Observability\Tracing\SpanContext;
  *     $parent = (new W3CTraceContext())->extract($_SERVER);
  *
  * References: ADR-002; W3C Trace Context Level 1; RFC 9110 §5.1.
+ *
+ * @api
  */
 final class W3CTraceContext implements Propagator
 {

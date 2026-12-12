@@ -29,6 +29,8 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * References: ADR-009, ADR-011; OpenTelemetry trace API (non-recording
  * span).
+ *
+ * @api
  */
 final class NoopSpan implements Span
 {

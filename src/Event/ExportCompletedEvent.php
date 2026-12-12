@@ -23,6 +23,8 @@ namespace KaririCode\Observability\Event;
  *     $dispatcher->addListener(ExportCompletedEvent::class, static fn(ExportCompletedEvent $e) => $e->success || $alerts->exportFailed($e->exporterClass));
  *
  * References: ADR-007; PSR-14.
+ *
+ * @api
  */
 final readonly class ExportCompletedEvent
 {

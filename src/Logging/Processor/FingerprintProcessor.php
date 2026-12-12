@@ -22,6 +22,8 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * Example: `$logger->addProcessor(new FingerprintProcessor());`
  *
  * References: SPEC-001 §7.
+ *
+ * @api
  */
 final class FingerprintProcessor implements LogProcessor
 {

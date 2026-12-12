@@ -17,6 +17,8 @@ namespace KaririCode\Observability\Enum;
  * Example: `$publisher->onMetricRecorded('orders_total', MetricType::Counter, 1.0);`
  *
  * References: OpenMetrics 1.0 (metric types); SPEC-001 §6.
+ *
+ * @api
  */
 enum MetricType
 {

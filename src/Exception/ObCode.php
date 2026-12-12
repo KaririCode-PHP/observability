@@ -47,6 +47,8 @@ use KaririCode\Exception\ErrorCode;
  *
  * References: Spec V4.3.3 §8.4; kariricode/exception ErrorCode and
  * CODE-BLOCKS.md; ADR-021.
+ *
+ * @api
  */
 enum ObCode: int implements ErrorCode
 {

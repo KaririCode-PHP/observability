@@ -35,6 +35,8 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *     $logger->info('Order placed', ['order_id' => 42]);
  *
  * References: ADR-001, ADR-014; SPEC-001 §7.
+ *
+ * @api
  */
 final class StructuredLogger implements Logger
 {

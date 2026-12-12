@@ -33,6 +33,8 @@ use KaririCode\Observability\Enum\SpanStatus;
  *     $bridge->afterDispatch(OrderPlaced::class, $listeners);
  *
  * References: ADR-007; SPEC-001 §11.
+ *
+ * @api
  */
 final class EventDispatcherBridge
 {

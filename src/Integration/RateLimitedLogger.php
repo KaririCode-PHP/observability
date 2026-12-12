@@ -35,6 +35,8 @@ use KaririCode\Observability\Enum\LogLevel;
  *     $logger = new RateLimitedLogger($structured, rate: new LogRate(perSecond: 500.0));
  *
  * References: ADR-013; kariricode/contract 2.10 SPEC §8.4.
+ *
+ * @api
  */
 final class RateLimitedLogger implements Logger
 {

@@ -36,6 +36,8 @@ use KaririCode\Observability\HealthCheck\HealthResult;
  *     }
  *
  * References: SPEC-001 §12.
+ *
+ * @api
  */
 interface HealthCheck
 {

@@ -30,6 +30,8 @@ use KaririCode\Observability\Tracing\SpanImpl;
  *     $exporter->export([$span]);
  *
  * References: ADR-003; JSON Lines (jsonlines.org).
+ *
+ * @api
  */
 final class JsonExporter implements Exporter
 {

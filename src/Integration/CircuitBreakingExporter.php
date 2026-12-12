@@ -38,6 +38,8 @@ use KaririCode\Observability\Exception\ExportException;
  *     $exporter = new CircuitBreakingExporter($otlp, thresholds: new BreakerThresholds(cooldownSeconds: 60));
  *
  * References: ADR-005, ADR-013; kariricode/contract 2.10 SPEC §8.4.
+ *
+ * @api
  */
 final class CircuitBreakingExporter implements Exporter
 {

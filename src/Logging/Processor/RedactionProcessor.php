@@ -29,6 +29,8 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * References: ADR-017; OWASP Logging Cheat Sheet (data to exclude); LGPD
  * art. 46.
+ *
+ * @api
  */
 final class RedactionProcessor implements LogProcessor
 {

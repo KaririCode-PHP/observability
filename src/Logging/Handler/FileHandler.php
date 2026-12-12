@@ -31,6 +31,8 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *     $logger->addHandler(new FileHandler('/var/log/app', maxDays: 30));
  *
  * References: SPEC-001 §7.
+ *
+ * @api
  */
 final class FileHandler implements LogHandler
 {

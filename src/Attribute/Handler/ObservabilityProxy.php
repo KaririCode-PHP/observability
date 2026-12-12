@@ -35,6 +35,8 @@ use KaririCode\Observability\Attribute\InstrumentedCallable;
  *     $proxy->place($order);   // traced, metered, logged
  *
  * References: ADR-008; GoF, Proxy.
+ *
+ * @api
  */
 final class ObservabilityProxy
 {

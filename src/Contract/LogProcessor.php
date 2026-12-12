@@ -26,6 +26,8 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *     $logger->addProcessor(new RedactionProcessor());
  *
  * References: ADR-001, ADR-017; SPEC-001 §7.
+ *
+ * @api
  */
 interface LogProcessor
 {

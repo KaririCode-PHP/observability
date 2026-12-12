@@ -19,6 +19,8 @@ namespace KaririCode\Observability\Sampling;
  *     return new SamplingResult(SamplingDecision::RecordAndSample, ['sampler.rule' => 'checkout']);
  *
  * References: OpenTelemetry trace SDK, SamplingResult.
+ *
+ * @api
  */
 final readonly class SamplingResult
 {

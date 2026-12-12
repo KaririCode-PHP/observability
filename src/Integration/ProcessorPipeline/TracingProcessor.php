@@ -31,6 +31,8 @@ use KaririCode\Observability\Enum\SpanStatus;
  *     $result = $traced->process($input);
  *
  * References: kariricode/contract Processor\Processor; ADR-007.
+ *
+ * @api
  */
 final class TracingProcessor implements Processor
 {

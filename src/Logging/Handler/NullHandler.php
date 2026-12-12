@@ -26,6 +26,8 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *     $handler->captured()[0]->message;   // 'hello'
  *
  * References: SPEC-001 §7.
+ *
+ * @api
  */
 final class NullHandler implements LogHandler
 {

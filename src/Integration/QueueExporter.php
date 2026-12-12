@@ -42,6 +42,8 @@ use KaririCode\Observability\Tracing\SpanImpl;
  *     $exporter->export($spans);   // enqueued; QueueWorker exports them
  *
  * References: ADR-006, ADR-013, ADR-017; SPEC-001 §8.
+ *
+ * @api
  */
 final class QueueExporter implements Exporter
 {

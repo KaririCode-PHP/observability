@@ -28,6 +28,8 @@ use KaririCode\Observability\HealthCheck\HealthResult;
  * Example: `$checker->register('database', new DatabaseCheck($pdo, timeoutSeconds: 2));`
  *
  * References: SPEC-001 §12.
+ *
+ * @api
  */
 final class DatabaseCheck implements HealthCheck
 {

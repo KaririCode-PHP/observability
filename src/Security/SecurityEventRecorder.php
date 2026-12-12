@@ -28,6 +28,8 @@ use KaririCode\Observability\Contract\MetricCollector;
  * Example: `$recorder->record(SecurityEvent::authzFail($userId, 'orders/42'));`
  *
  * References: ASVS 5.0 V16.3; ADR-018.
+ *
+ * @api
  */
 final readonly class SecurityEventRecorder
 {

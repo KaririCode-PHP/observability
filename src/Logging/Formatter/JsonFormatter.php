@@ -24,6 +24,8 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * Example: `echo (new JsonFormatter())->format($entry);   // {"@timestamp":"…","level":"Info",…}`
  *
  * References: Elastic Common Schema; RFC 8259.
+ *
+ * @api
  */
 final class JsonFormatter
 {

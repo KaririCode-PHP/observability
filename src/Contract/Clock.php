@@ -30,6 +30,8 @@ use Psr\Clock\ClockInterface;
  *     $elapsedMs = ($clock->nanotime() - $start) / 1e6;
  *
  * References: ADR-010, ADR-014; PSR-20.
+ *
+ * @api
  */
 interface Clock extends ClockInterface
 {

@@ -32,6 +32,8 @@ use Random\Randomizer;
  *     $processor->addProcessor(SpanProcessor::durationFilter(minDurationMs: 50));
  *
  * References: ADR-003; OpenTelemetry trace SDK, span processor.
+ *
+ * @internal
  */
 final class SpanProcessor
 {

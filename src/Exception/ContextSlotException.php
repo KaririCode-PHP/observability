@@ -20,6 +20,8 @@ use KaririCode\Exception\RuntimeException;
  * Example: `$storage->store(SpanContext::class, new \stdClass())` throws typeMismatch().
  *
  * References: ADR-012, ADR-021; Spec V4.3.3 §8.4.
+ *
+ * @api
  */
 final class ContextSlotException extends RuntimeException
 {

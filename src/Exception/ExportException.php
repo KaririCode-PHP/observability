@@ -23,6 +23,8 @@ use KaririCode\Exception\RuntimeException;
  * Example: `ExportException::failed(OtlpJsonExporter::class)`.
  *
  * References: ADR-005, ADR-013, ADR-021; Spec V4.3.3 E-047.
+ *
+ * @api
  */
 final class ExportException extends RuntimeException
 {

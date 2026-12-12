@@ -32,6 +32,8 @@ use KaririCode\Observability\Exception\ConfigurationException;
  *     $orders  = $factory->decorate($orderService, OrderService::class);   // still an OrderService
  *
  * References: ADR-004, ADR-008.
+ *
+ * @api
  */
 final class DecoratorFactory
 {

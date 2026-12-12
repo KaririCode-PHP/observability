@@ -28,6 +28,8 @@ use KaririCode\Observability\Exception\InvalidTraceContextException;
  *     $sampled = $context?->isSampled();   // true
  *
  * References: ADR-002, ADR-011; W3C Trace Context Level 1 §3.2.
+ *
+ * @api
  */
 final readonly class SpanContext
 {

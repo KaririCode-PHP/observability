@@ -26,6 +26,8 @@ use KaririCode\Observability\Metrics\Metric\Histogram;
  * Example: `foreach ($registry->collect()->counters as $counter) { ... }`
  *
  * References: ADR-016.
+ *
+ * @api
  */
 final readonly class MetricSnapshot
 {

@@ -28,6 +28,8 @@ use KaririCode\Observability\Tracing\SpanContext;
  *     $parent  = $propagator->extract(['traceparent' => $request->getHeaderLine('traceparent')]);
  *
  * References: ADR-002; W3C Trace Context Level 1; B3 Propagation.
+ *
+ * @api
  */
 interface Propagator
 {

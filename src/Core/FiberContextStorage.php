@@ -29,6 +29,8 @@ use KaririCode\Observability\Exception\ContextSlotException;
  * Example: `$storage->store(SpanContext::class, $remoteParent);`
  *
  * References: ADR-012; Spec V4.3.3 §12.
+ *
+ * @api
  */
 final class FiberContextStorage implements ContextStorage
 {

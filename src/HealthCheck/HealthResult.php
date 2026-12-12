@@ -24,6 +24,8 @@ use KaririCode\Observability\Enum\HealthStatus;
  * Example: `return HealthResult::unhealthy('replica lag above 30 s');`
  *
  * References: SPEC-001 §12; Spec V4.3.3 E-002.
+ *
+ * @api
  */
 final readonly class HealthResult
 {

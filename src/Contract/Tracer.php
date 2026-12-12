@@ -32,6 +32,8 @@ use KaririCode\Observability\Tracing\SpanContext;
  *     }
  *
  * References: ADR-002, ADR-012; OpenTelemetry trace API; SPEC-001 §5.
+ *
+ * @api
  */
 interface Tracer
 {

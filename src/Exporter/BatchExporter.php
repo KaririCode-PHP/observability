@@ -30,6 +30,8 @@ use KaririCode\Observability\Contract\Exporter;
  *     $exporter->export([$span]);
  *
  * References: ADR-003, ADR-013.
+ *
+ * @api
  */
 final class BatchExporter implements Exporter
 {

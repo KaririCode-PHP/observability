@@ -27,6 +27,8 @@ use KaririCode\Observability\Enum\SpanKind;
  *     public function charge(Money $amount): Receipt { ... }
  *
  * References: ADR-004; SPEC-001 §10.
+ *
+ * @api
  */
 #[\Attribute(\Attribute::TARGET_METHOD)]
 final readonly class Observable

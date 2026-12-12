@@ -25,6 +25,8 @@ use KaririCode\Observability\Metrics\Exemplar;
  * Example: `$histogram->observe(0.042);   // in the le="0.05" bucket and above`
  *
  * References: OpenMetrics 1.0, histogram; ADR-010.
+ *
+ * @api
  */
 final class Histogram
 {

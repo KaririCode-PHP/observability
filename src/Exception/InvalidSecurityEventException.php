@@ -19,6 +19,8 @@ use KaririCode\Exception\ValidationException;
  * Example: `new SecurityEvent('Login Failed', LogLevel::Warning, '...')` throws invalidType().
  *
  * References: ADR-018, ADR-021; OWASP Logging Vocabulary Cheat Sheet.
+ *
+ * @api
  */
 final class InvalidSecurityEventException extends ValidationException
 {

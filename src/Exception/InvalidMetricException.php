@@ -24,6 +24,8 @@ use KaririCode\Exception\ValidationException;
  *
  * References: ADR-021; OpenMetrics 1.0 (metric names); Spec V4.3.3
  * E-047.
+ *
+ * @api
  */
 final class InvalidMetricException extends ValidationException
 {
