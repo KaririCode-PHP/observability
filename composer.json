@@ -91,7 +91,8 @@
             "@test",
             "@mutation"
         ],
-        "bench": "php benchmarks/run.php"
+        "bench": "php benchmarks/run.php",
+        "perf-cachegrind": "kcode --no-docker perf:cachegrind"
     },
     "extra": {
         "kariricode": {

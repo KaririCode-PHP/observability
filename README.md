@@ -700,7 +700,7 @@ The suites also pass against the lowest versions the constraints allow (karirico
 
 Open items and known deviations are listed in [QD-V433](docs/quality/QD-V433-COMPLIANCE.md).
 
-**Micro-benchmarks** (`composer bench`, 2026-10-01) ran on a static PHP CLI without opcache or JIT. They are host-specific: compare on the same machine only.
+**Micro-benchmarks** (`composer bench`, 2026-10-01) ran on a static PHP CLI without opcache or JIT. They are host-specific: compare on the same machine only. `composer perf-cachegrind` (kcode perf:cachegrind, where Valgrind is installed) counts the instructions of the same operations in [tools/quality/devkit-instructions.php](tools/quality/devkit-instructions.php) and fails when they grow more than 1% over the baseline committed in [tools/quality/devkit-instructions.json](tools/quality/devkit-instructions.json).
 
 | Operation                                |     µs/op |
 |------------------------------------------|------------|

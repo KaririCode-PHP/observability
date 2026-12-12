@@ -10,6 +10,16 @@ declare(strict_types=1);
 // stays in require-dev and resolves in the same tree, with
 // psr/http-factory ^1.1 (1.0.x raises PHP 8.4 deprecations).
 return [
+    // Spec 4.6 §13.4: the README's performance figures rest on this workload;
+    // kcode perf:cachegrind gates its instructions against the baseline.
+    'performance' => [
+        'benchmarks' => [
+            'observability' => ['script' => 'tools/quality/devkit-instructions.php'],
+        ],
+        'modes' => ['opcache'],
+        'tolerance' => 0.01,
+        'instruction_baseline' => 'tools/quality/devkit-instructions.json',
+    ],
     'root_configs' => true,
     'tools' => [
         'phpunit' => '11.5.56',
