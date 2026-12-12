@@ -22,6 +22,8 @@ Every integration class implements a **dual-mode** pattern:
 ### Constructor Pattern
 
 ```php
+use KaririCode\Observability\Contract\Exporter;
+
 final class CircuitBreakingExporter implements Exporter
 {
     public function __construct(
