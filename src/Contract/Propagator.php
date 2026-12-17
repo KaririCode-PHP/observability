@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Contract;
 
-use KaririCode\Observability\Tracing\SpanContext;
+use KaririCode\Observability\Core\Tracing\SpanContext;
 
 /**
  * Carries a trace context across a process boundary: writes it into the

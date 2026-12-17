@@ -59,8 +59,8 @@ From kariricode/exception 2.0: the family bases `ValidationException`, `Configur
 | Contract | Purpose |
 |---|---|
 | `Clock` | PSR-20 clock plus `nanotime()` (epoch nanoseconds, monotonic) |
-| `Exporter` | export pipeline for logs, metrics and spans |
-| `HealthCheck` | single probe returning a `HealthResult` |
+| `Core\Exporter` | export pipeline for logs, metrics and spans |
+| `Core\HealthCheck` | single probe returning a `HealthResult` |
 | `LogHandler`, `LogProcessor` | log output and transformation |
 | `Logger` | structured logger keyed by `LogLevel` |
 | `MetricCollector` | counters, gauges, histograms; `collect()` returns a `MetricSnapshot` of clones |
@@ -309,7 +309,7 @@ Every exception extends the kariricode/exception base of its family, keeps a pri
 | Psalm 6.19.1 level 1 (src) | 0 errors (2 written exemptions, QD-V433 §6) |
 | PHP-CS-Fixer 3.95.27 (PER-CS 3.0 + PHP 8.4 migration) | 0 of 214 files to fix |
 | Complexity gate | 553 methods, 0 breaches, empty baseline |
-| Security | no advisories in the runtime or toolchain lock; secret scan clean; `fail-closed` group green |
+| Core\Security | no advisories in the runtime or toolchain lock; secret scan clean; `fail-closed` group green |
 | Infection 0.35.5 | MSI 83.11 % (2,149 mutants: 1,772 killed, 5 timed out, 9 errors, 363 escaped, 0 not covered), one run over all of `src` |
 | Lowest dependencies | the suites pass with kariricode/contract 2.11.0, psr/log 3.0.0 and psr/http-factory 1.1.0 |
 | Size | src 131 files / 8,921 lines · tests 79 files / 7,696 lines |

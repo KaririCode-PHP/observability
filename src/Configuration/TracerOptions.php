@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Configuration;
 
 use KaririCode\Observability\Contract\Sampler;
+use KaririCode\Observability\Core\Sampling\AlwaysOnSampler;
+use KaririCode\Observability\Core\Tracing\IdGenerator;
 use KaririCode\Observability\Exception\ConfigurationException;
-use KaririCode\Observability\Sampling\AlwaysOnSampler;
-use KaririCode\Observability\Tracing\IdGenerator;
 use KaririCode\Observability\ValueObject\Resource;
 
 /**

@@ -6,10 +6,10 @@ namespace KaririCode\Observability\Integration;
 
 use KaririCode\Observability\Contract\Observability;
 use KaririCode\Observability\Contract\Propagator;
+use KaririCode\Observability\Core\Tracing\Propagator\W3CTraceContext;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
-use KaririCode\Observability\Tracing\Propagator\W3CTraceContext;
 
 /**
  * Request lifecycle hooks for kariricode/router and kariricode/http.

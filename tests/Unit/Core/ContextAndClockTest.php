@@ -7,8 +7,8 @@ namespace KaririCode\Observability\Tests\Unit\Core;
 use KaririCode\Observability\Core\FiberContextStorage;
 use KaririCode\Observability\Core\FrozenClock;
 use KaririCode\Observability\Core\SystemClock;
+use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Exception\ContextSlotException;
-use KaririCode\Observability\Tracing\SpanContext;
 use KaririCode\Observability\ValueObject\RequestId;
 use PHPUnit\Framework\TestCase;
 

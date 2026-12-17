@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Integration;
 
 use KaririCode\Observability\Contract\Span;
+use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Enum\MetricType;
 use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\Event\ExportCompletedEvent;
 use KaririCode\Observability\Event\MetricRecordedEvent;
 use KaririCode\Observability\Event\SpanEndedEvent;
 use KaririCode\Observability\Event\SpanStartedEvent;
-use KaririCode\Observability\Tracing\SpanImpl;
 
 /**
  * Publishes observability lifecycle events (span started and ended, metric

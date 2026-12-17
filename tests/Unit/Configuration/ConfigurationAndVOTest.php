@@ -6,10 +6,10 @@ namespace KaririCode\Observability\Tests\Unit\Configuration;
 
 use KaririCode\Observability\Configuration\MetricView;
 use KaririCode\Observability\Configuration\SpanLimits;
+use KaririCode\Observability\Core\Metrics\AggregationTemporality;
+use KaririCode\Observability\Core\Metrics\Exemplar;
+use KaririCode\Observability\Core\Metrics\MetricDescriptor;
 use KaririCode\Observability\Enum\MetricType;
-use KaririCode\Observability\Metrics\AggregationTemporality;
-use KaririCode\Observability\Metrics\Exemplar;
-use KaririCode\Observability\Metrics\MetricDescriptor;
 use KaririCode\Observability\ValueObject\Resource;
 use PHPUnit\Framework\TestCase;
 

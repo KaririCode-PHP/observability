@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Configuration;
 
-use KaririCode\Observability\Metrics\AggregationTemporality;
+use KaririCode\Observability\Core\Metrics\AggregationTemporality;
 
 /**
  * Declares, for the metrics whose name matches, which labels are kept, so

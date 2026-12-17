@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Tests\Unit\Integration;
 
 use KaririCode\Observability\Contract\TelemetryQueue;
+use KaririCode\Observability\Core\Tracing\SpanContext;
+use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Integration\QueueExporter;
 use KaririCode\Observability\Integration\QueueWorker;
-use KaririCode\Observability\Tests\Fixtures\Exporter\SpyExporter;
-use KaririCode\Observability\Tests\Fixtures\Queue\InMemoryQueue;
-use KaririCode\Observability\Tracing\SpanContext;
-use KaririCode\Observability\Tracing\SpanImpl;
+use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
+use KaririCode\Observability\Tests\Fixture\Queue\InMemoryQueue;
 use PHPUnit\Framework\TestCase;
 
 final class QueueExporterTest extends TestCase

@@ -9,9 +9,9 @@ use KaririCode\Observability\Contract\MetricCollector;
 use KaririCode\Observability\Contract\Observability;
 use KaririCode\Observability\Contract\Span;
 use KaririCode\Observability\Contract\Tracer;
+use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
-use KaririCode\Observability\Tracing\SpanContext;
 
 /**
  * Facade over the three pillars (GoF Facade) — the single dependency

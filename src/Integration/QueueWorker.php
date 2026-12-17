@@ -7,9 +7,9 @@ namespace KaririCode\Observability\Integration;
 use KaririCode\Observability\Configuration\QueueWorkerOptions;
 use KaririCode\Observability\Contract\Exporter;
 use KaririCode\Observability\Contract\TelemetryQueue;
+use KaririCode\Observability\Core\Exporter\ExportRetrier;
+use KaririCode\Observability\Core\Security\SecurityEvent;
 use KaririCode\Observability\Enum\LogLevel;
-use KaririCode\Observability\Exporter\ExportRetrier;
-use KaririCode\Observability\Security\SecurityEvent;
 
 /**
  * Worker side of QueueExporter: pops serialized batches from a

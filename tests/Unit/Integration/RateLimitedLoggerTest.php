@@ -6,11 +6,11 @@ namespace KaririCode\Observability\Tests\Unit\Integration;
 
 use KaririCode\Observability\Configuration\LogRate;
 use KaririCode\Observability\Core\FrozenClock;
+use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Integration\RateLimitedLogger;
-use KaririCode\Observability\Logging\Handler\NullHandler;
-use KaririCode\Observability\Logging\StructuredLogger;
-use KaririCode\Observability\Tests\Fixtures\Resilience\FakeRateLimiter;
+use KaririCode\Observability\Tests\Fixture\Resilience\FakeRateLimiter;
 use PHPUnit\Framework\TestCase;
 
 final class RateLimitedLoggerTest extends TestCase

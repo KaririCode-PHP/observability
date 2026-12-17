@@ -1,0 +1,157 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Core\Logging;
+
+use KaririCode\Observability\Contract\Clock;
+use KaririCode\Observability\Contract\Logger;
+use KaririCode\Observability\Contract\LogProcessor;
+use KaririCode\Observability\Contract\Tracer;
+use KaririCode\Observability\Core\SystemClock;
+use KaririCode\Observability\Enum\LogLevel;
+use KaririCode\Observability\ValueObject\LogEntry;
+
+/**
+ * Structured logger with a processor chain and trace correlation.
+ *
+ * Processing pipeline: build the entry (with the trace and span ids of the
+ * tracer's active span) → processors, which may enrich or drop it →
+ * handlers. Entries below the minimum level are discarded first. A
+ * failing handler never prevents the next one from running.
+ *
+ * Preconditions: handlers are callables that take a LogEntry; the stock
+ * handlers are invokable.
+ *
+ * Thread-safety: register processors and handlers at boot; logging calls
+ * keep no per-entry state on the instance.
+ *
+ * Side effects: the writes of its handlers.
+ *
+ * Example:
+ *
+ *     $logger = new StructuredLogger(minimumLevel: LogLevel::Info, tracer: $tracer, channel: 'orders');
+ *     $logger->addHandler(new StreamHandler());
+ *     $logger->info('Order placed', ['order_id' => 42]);
+ *
+ * References: ADR-001, ADR-014; SPEC-001 §7.
+ *
+ * @api
+ */
+final class StructuredLogger implements Logger
+{
+    /** @var list<LogProcessor> */
+    private array $processors = [];
+
+    /** @var list<callable(LogEntry): void> */
+    private array $handlers = [];
+
+    public function __construct(
+        private readonly LogLevel $minimumLevel = LogLevel::Debug,
+        private readonly ?Tracer $tracer = null,
+        private readonly string $channel = 'app',
+        private readonly Clock $clock = new SystemClock(),
+    ) {}
+
+    public function addProcessor(LogProcessor $processor): void
+    {
+        $this->processors[] = $processor;
+    }
+
+    /** @param callable(LogEntry): void $handler */
+    public function addHandler(callable $handler): void
+    {
+        $this->handlers[] = $handler;
+    }
+
+    #[\Override]
+    public function log(LogLevel $level, string $message, array $context = []): void
+    {
+        if (!$level->isAtLeast($this->minimumLevel)) {
+            return;
+        }
+
+        $entry = $this->buildEntry(level: $level, message: $message, context: $context);
+
+        // Run through processor chain — null return means drop
+        foreach ($this->processors as $processor) {
+            $entry = $processor->process($entry);
+            if ($entry === null) {
+                return;
+            }
+        }
+
+        foreach ($this->handlers as $handler) {
+            try {
+                $handler($entry);
+            } catch (\Throwable) {
+                // Logging must never throw — graceful degradation
+            }
+        }
+    }
+
+    #[\Override]
+    public function emergency(string $message, array $context = []): void
+    {
+        $this->log(level: LogLevel::Emergency, message: $message, context: $context);
+    }
+
+    #[\Override]
+    public function alert(string $message, array $context = []): void
+    {
+        $this->log(level: LogLevel::Alert, message: $message, context: $context);
+    }
+
+    #[\Override]
+    public function critical(string $message, array $context = []): void
+    {
+        $this->log(level: LogLevel::Critical, message: $message, context: $context);
+    }
+
+    #[\Override]
+    public function error(string $message, array $context = []): void
+    {
+        $this->log(level: LogLevel::Error, message: $message, context: $context);
+    }
+
+    #[\Override]
+    public function warning(string $message, array $context = []): void
+    {
+        $this->log(level: LogLevel::Warning, message: $message, context: $context);
+    }
+
+    #[\Override]
+    public function notice(string $message, array $context = []): void
+    {
+        $this->log(level: LogLevel::Notice, message: $message, context: $context);
+    }
+
+    #[\Override]
+    public function info(string $message, array $context = []): void
+    {
+        $this->log(level: LogLevel::Info, message: $message, context: $context);
+    }
+
+    #[\Override]
+    public function debug(string $message, array $context = []): void
+    {
+        $this->log(level: LogLevel::Debug, message: $message, context: $context);
+    }
+
+    // ── Internal ─────────────────────────────────────────────────────────
+
+    /** @param array<string, mixed> $context */
+    private function buildEntry(LogLevel $level, string $message, array $context): LogEntry
+    {
+        $traceId = null;
+        $spanId = null;
+
+        $activeSpan = $this->tracer?->activeSpan();
+        if ($activeSpan !== null) {
+            $traceId = $activeSpan->traceId;
+            $spanId = $activeSpan->spanId;
+        }
+
+        return new LogEntry(level: $level, message: $message, context: $context, timestamp: (float) $this->clock->nanotime() / 1e9, traceId: $traceId, spanId: $spanId, channel: $this->channel);
+    }
+}

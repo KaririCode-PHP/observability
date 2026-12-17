@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Configuration;
 
+use KaririCode\Observability\Core\Security\SecurityEventRecorder;
 use KaririCode\Observability\Exception\ConfigurationException;
 use KaririCode\Observability\Integration\PayloadSigner;
-use KaririCode\Observability\Security\SecurityEventRecorder;
 
 /**
  * Settings of QueueWorker: channel, batch size, idle poll interval, the

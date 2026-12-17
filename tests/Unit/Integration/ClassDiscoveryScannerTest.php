@@ -8,8 +8,8 @@ use KaririCode\Observability\Attribute\Handler\ObservabilityProxy;
 use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
 use KaririCode\Observability\Exception\ConfigurationException;
 use KaririCode\Observability\Integration\ClassDiscoveryScanner;
-use KaririCode\Observability\Tests\Fixtures\Attribute\StubService;
-use KaririCode\Observability\Tests\Fixtures\Container\ArrayContainer;
+use KaririCode\Observability\Tests\Fixture\Attribute\StubService;
+use KaririCode\Observability\Tests\Fixture\Container\ArrayContainer;
 use PHPUnit\Framework\TestCase;
 
 final class ClassDiscoveryScannerTest extends TestCase
