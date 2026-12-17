@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Contract;
 
+use KaririCode\Observability\Core\Sampling\SamplingResult;
+use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Enum\SpanKind;
-use KaririCode\Observability\Sampling\SamplingResult;
-use KaririCode\Observability\Tracing\SpanContext;
 
 /**
  * Decides, before a span is created, whether its trace is recorded and

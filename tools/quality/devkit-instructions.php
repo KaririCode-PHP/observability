@@ -10,11 +10,11 @@ declare(strict_types=1);
 
 use KaririCode\Observability\Configuration\TracerOptions;
 use KaririCode\Observability\Enum\LogLevel;
-use KaririCode\Observability\Exporter\NullExporter;
-use KaririCode\Observability\Logging\Handler\NullHandler;
-use KaririCode\Observability\Logging\StructuredLogger;
-use KaririCode\Observability\Metrics\MetricRegistry;
-use KaririCode\Observability\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Exporter\NullExporter;
+use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+use KaririCode\Observability\Core\Logging\StructuredLogger;
+use KaririCode\Observability\Core\Metrics\MetricRegistry;
+use KaririCode\Observability\Core\Tracing\TracerImpl;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 

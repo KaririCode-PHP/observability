@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Contract;
 
-use KaririCode\Observability\HealthCheck\HealthResult;
+use KaririCode\Observability\Core\HealthCheck\HealthResult;
 
 /**
  * Probes one dependency (database, cache, external service) and reports

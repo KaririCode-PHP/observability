@@ -8,8 +8,8 @@ use KaririCode\Observability\Configuration\BreakerThresholds;
 use KaririCode\Observability\Core\FrozenClock;
 use KaririCode\Observability\Enum\CircuitState;
 use KaririCode\Observability\Integration\CircuitBreakingExporter;
-use KaririCode\Observability\Tests\Fixtures\Exporter\SpyExporter;
-use KaririCode\Observability\Tests\Fixtures\Resilience\FakeCircuitBreaker;
+use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
+use KaririCode\Observability\Tests\Fixture\Resilience\FakeCircuitBreaker;
 use PHPUnit\Framework\TestCase;
 
 final class CircuitBreakingExporterTest extends TestCase

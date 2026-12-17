@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Contract;
 
+use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
-use KaririCode\Observability\Tracing\SpanContext;
 
 /**
  * One dependency for the three pillars: logs, metrics and traces,

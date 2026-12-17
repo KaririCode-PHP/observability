@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Tests\Unit\Integration;
 
 use KaririCode\Observability\Core\FrozenClock;
+use KaririCode\Observability\Core\Tracing\SpanContext;
+use KaririCode\Observability\Core\Tracing\SpanImpl;
+use KaririCode\Observability\Core\Tracing\SpanOptions;
 use KaririCode\Observability\Enum\MetricType;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
@@ -13,9 +16,6 @@ use KaririCode\Observability\Event\MetricRecordedEvent;
 use KaririCode\Observability\Event\SpanEndedEvent;
 use KaririCode\Observability\Event\SpanStartedEvent;
 use KaririCode\Observability\Integration\ObservabilityEventPublisher;
-use KaririCode\Observability\Tracing\SpanContext;
-use KaririCode\Observability\Tracing\SpanImpl;
-use KaririCode\Observability\Tracing\SpanOptions;
 use PHPUnit\Framework\TestCase;
 
 final class ObservabilityEventPublisherTest extends TestCase

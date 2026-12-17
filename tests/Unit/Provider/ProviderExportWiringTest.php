@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Tests\Unit\Provider;
 
-use KaririCode\Observability\Exporter\BatchExporter;
+use KaririCode\Observability\Core\Exporter\BatchExporter;
+use KaririCode\Observability\Core\Tracing\NoopSpan;
 use KaririCode\Observability\Integration\ClassDiscoveryScanner;
 use KaririCode\Observability\Integration\RateLimitedLogger;
 use KaririCode\Observability\Provider\ObservabilityServiceProvider;
-use KaririCode\Observability\Tests\Fixtures\Attribute\StubService;
-use KaririCode\Observability\Tests\Fixtures\Container\ArrayContainer;
-use KaririCode\Observability\Tests\Fixtures\Decorator\Checkout;
-use KaririCode\Observability\Tests\Fixtures\Decorator\CheckoutService;
-use KaririCode\Observability\Tests\Fixtures\Exporter\SpyExporter;
-use KaririCode\Observability\Tracing\NoopSpan;
+use KaririCode\Observability\Tests\Fixture\Attribute\StubService;
+use KaririCode\Observability\Tests\Fixture\Container\ArrayContainer;
+use KaririCode\Observability\Tests\Fixture\Decorator\Checkout;
+use KaririCode\Observability\Tests\Fixture\Decorator\CheckoutService;
+use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use PHPUnit\Framework\TestCase;
 
 /** Spans created through the provider must reach the configured exporter. */

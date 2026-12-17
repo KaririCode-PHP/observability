@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Core;
 
 use KaririCode\Observability\Contract\Exporter;
+use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Enum\SpanStatus;
-use KaririCode\Observability\Tracing\SpanImpl;
 use Random\Randomizer;
 
 /**

@@ -7,16 +7,16 @@ namespace KaririCode\Observability\Tests\Unit\Integration\ProcessorPipeline;
 use KaririCode\Contract\Processor\Processor;
 use KaririCode\Observability\Configuration\TracerOptions;
 use KaririCode\Observability\Core\FrozenClock;
+use KaririCode\Observability\Core\Metrics\MetricRegistry;
+use KaririCode\Observability\Core\Metrics\MetricSnapshot;
+use KaririCode\Observability\Core\Sampling\AlwaysOnSampler;
 use KaririCode\Observability\Core\Telemetry;
+use KaririCode\Observability\Core\Tracing\SpanImpl;
+use KaririCode\Observability\Core\Tracing\TracerImpl;
 use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\Integration\ProcessorPipeline\MetricsProcessor;
 use KaririCode\Observability\Integration\ProcessorPipeline\ObservabilityProcessor;
-use KaririCode\Observability\Metrics\MetricRegistry;
-use KaririCode\Observability\Metrics\MetricSnapshot;
-use KaririCode\Observability\Sampling\AlwaysOnSampler;
-use KaririCode\Observability\Tests\Fixtures\Exporter\SpyExporter;
-use KaririCode\Observability\Tracing\SpanImpl;
-use KaririCode\Observability\Tracing\TracerImpl;
+use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use PHPUnit\Framework\TestCase;
 
 /**

@@ -6,20 +6,20 @@ namespace KaririCode\Observability\Tests\Unit\Attribute\Handler;
 
 use KaririCode\Observability\Attribute\Handler\DecoratorFactory;
 use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
+use KaririCode\Observability\Core\Metrics\Metric\Counter;
+use KaririCode\Observability\Core\Metrics\MetricRegistry;
+use KaririCode\Observability\Core\Tracing\SpanImpl;
+use KaririCode\Observability\Core\Tracing\TracerImpl;
 use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\Exception\ConfigurationException;
-use KaririCode\Observability\Metrics\Metric\Counter;
-use KaririCode\Observability\Metrics\MetricRegistry;
-use KaririCode\Observability\Tests\Fixtures\Attribute\StubService;
-use KaririCode\Observability\Tests\Fixtures\Decorator\Builder;
-use KaririCode\Observability\Tests\Fixtures\Decorator\Checkout;
-use KaririCode\Observability\Tests\Fixtures\Decorator\CheckoutService;
-use KaririCode\Observability\Tests\Fixtures\Decorator\InstrumentedMutator;
-use KaririCode\Observability\Tests\Fixtures\Decorator\Mutator;
-use KaririCode\Observability\Tests\Fixtures\Decorator\StaticBuilder;
-use KaririCode\Observability\Tests\Fixtures\Exporter\SpyExporter;
-use KaririCode\Observability\Tracing\SpanImpl;
-use KaririCode\Observability\Tracing\TracerImpl;
+use KaririCode\Observability\Tests\Fixture\Attribute\StubService;
+use KaririCode\Observability\Tests\Fixture\Decorator\Builder;
+use KaririCode\Observability\Tests\Fixture\Decorator\Checkout;
+use KaririCode\Observability\Tests\Fixture\Decorator\CheckoutService;
+use KaririCode\Observability\Tests\Fixture\Decorator\InstrumentedMutator;
+use KaririCode\Observability\Tests\Fixture\Decorator\Mutator;
+use KaririCode\Observability\Tests\Fixture\Decorator\StaticBuilder;
+use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use PHPUnit\Framework\TestCase;
 
 final class DecoratorFactoryTest extends TestCase

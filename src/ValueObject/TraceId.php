@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\ValueObject;
 
+use KaririCode\Observability\Core\Tracing\IdGenerator;
 use KaririCode\Observability\Exception\InvalidTraceContextException;
-use KaririCode\Observability\Tracing\IdGenerator;
 
 /**
  * 128-bit trace identifier, stored as 32 lowercase hex characters.

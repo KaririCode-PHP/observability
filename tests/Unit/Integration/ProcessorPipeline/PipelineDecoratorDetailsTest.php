@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Tests\Unit\Integration\ProcessorPipeline;
 
 use KaririCode\Contract\Processor\Processor;
+use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Core\Telemetry;
+use KaririCode\Observability\Core\Tracing\SpanImpl;
+use KaririCode\Observability\Core\Tracing\TracerImpl;
 use KaririCode\Observability\Integration\ProcessorPipeline\MetricsProcessor;
 use KaririCode\Observability\Integration\ProcessorPipeline\ObservabilityProcessor;
 use KaririCode\Observability\Integration\ProcessorPipeline\TracingProcessor;
-use KaririCode\Observability\Metrics\MetricRegistry;
-use KaririCode\Observability\Tests\Fixtures\Clock\SteppingClock;
-use KaririCode\Observability\Tests\Fixtures\Exporter\SpyExporter;
-use KaririCode\Observability\Tests\Fixtures\Pipeline\TrimWhitespace;
-use KaririCode\Observability\Tracing\SpanImpl;
-use KaririCode\Observability\Tracing\TracerImpl;
+use KaririCode\Observability\Tests\Fixture\Clock\SteppingClock;
+use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
+use KaririCode\Observability\Tests\Fixture\Pipeline\TrimWhitespace;
 use PHPUnit\Framework\TestCase;
 
 /**

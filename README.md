@@ -162,9 +162,9 @@ Identity is read through properties: `$span->traceId`, `$span->spanId`, `$span->
 ```php
 // illustrative — $exporter comes from your application or an earlier example
 use KaririCode\Observability\Configuration\TracerOptions;
-use KaririCode\Observability\Sampling\ParentBasedSampler;
-use KaririCode\Observability\Sampling\TraceIdRatioSampler;
-use KaririCode\Observability\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Sampling\ParentBasedSampler;
+use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
+use KaririCode\Observability\Core\Tracing\TracerImpl;
 
 $tracer = new TracerImpl(
     $exporter,
@@ -212,9 +212,9 @@ Otherwise the span starts a new trace, so workers never merge unrelated requests
 
 ```php
 // illustrative — $span comes from your application or an earlier example
-use KaririCode\Observability\Tracing\ContextCarrier;
-use KaririCode\Observability\Tracing\Propagator\B3Propagator;
-use KaririCode\Observability\Tracing\Propagator\W3CTraceContext;
+use KaririCode\Observability\Core\Tracing\ContextCarrier;
+use KaririCode\Observability\Core\Tracing\Propagator\B3Propagator;
+use KaririCode\Observability\Core\Tracing\Propagator\W3CTraceContext;
 use KaririCode\Observability\Enum\SpanKind;
 
 $propagator = new W3CTraceContext();
@@ -236,10 +236,10 @@ $b3 = new B3Propagator(); // injects the single `b3` header; extracts single and
 ```php
 // illustrative — $span comes from your application or an earlier example
 use KaririCode\Observability\Configuration\MetricView;
+use KaririCode\Observability\Core\Metrics\Exemplar;
+use KaririCode\Observability\Core\Metrics\MetricDescriptor;
+use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Enum\MetricType;
-use KaririCode\Observability\Metrics\Exemplar;
-use KaririCode\Observability\Metrics\MetricDescriptor;
-use KaririCode\Observability\Metrics\MetricRegistry;
 
 $registry = new MetricRegistry();
 
@@ -264,13 +264,13 @@ $registry->histogramWithExemplar('http_request_duration_seconds', $seconds, ['me
 
 ```php
 // illustrative — $clock comes from your application or an earlier example
+use KaririCode\Observability\Core\Logging\Handler\StreamHandler;
+use KaririCode\Observability\Core\Logging\Processor\ContextEnrichmentProcessor;
+use KaririCode\Observability\Core\Logging\Processor\FingerprintProcessor;
+use KaririCode\Observability\Core\Logging\Processor\RedactionProcessor;
+use KaririCode\Observability\Core\Logging\Processor\SamplingProcessor;
+use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Enum\LogLevel;
-use KaririCode\Observability\Logging\Handler\StreamHandler;
-use KaririCode\Observability\Logging\Processor\ContextEnrichmentProcessor;
-use KaririCode\Observability\Logging\Processor\FingerprintProcessor;
-use KaririCode\Observability\Logging\Processor\RedactionProcessor;
-use KaririCode\Observability\Logging\Processor\SamplingProcessor;
-use KaririCode\Observability\Logging\StructuredLogger;
 
 $logger = new StructuredLogger(LogLevel::Debug, clock: $clock);
 $logger->addProcessor(new ContextEnrichmentProcessor($contextStorage)); // trace_id, span_id, request_id, hostname, pid
@@ -314,7 +314,7 @@ Authentication, authorization and bypass attempts are recorded in the OWASP Appl
 
 ```php
 // illustrative — $provider comes from your application or an earlier example
-use KaririCode\Observability\Security\SecurityEvent;
+use KaririCode\Observability\Core\Security\SecurityEvent;
 
 $security = $provider->securityEventRecorderFactory();
 $security->record(SecurityEvent::authnLoginFail($userId));            // authn_login_fail:joebob1, WARN
@@ -329,7 +329,7 @@ Arguments are cleaned of separators and control characters. Every event also inc
 
 ```php
 // illustrative — $logger comes from your application or an earlier example
-use KaririCode\Observability\Logging\BufferedLogger;
+use KaririCode\Observability\Core\Logging\BufferedLogger;
 
 $buffered = new BufferedLogger(delegate: $logger, exporter: $exporter, batchSize: 100);
 ```
@@ -347,10 +347,10 @@ $buffered = new BufferedLogger(delegate: $logger, exporter: $exporter, batchSize
 
 ```php
 // illustrative — $resource comes from your application or an earlier example
-use KaririCode\Observability\Exporter\BatchExporter;
-use KaririCode\Observability\Exporter\ExponentialBackoffPolicy;
-use KaririCode\Observability\Exporter\OtlpJsonExporter;
-use KaririCode\Observability\Exporter\PrometheusExporter;
+use KaririCode\Observability\Core\Exporter\BatchExporter;
+use KaririCode\Observability\Core\Exporter\ExponentialBackoffPolicy;
+use KaririCode\Observability\Core\Exporter\OtlpJsonExporter;
+use KaririCode\Observability\Core\Exporter\PrometheusExporter;
 
 $otlp = new OtlpJsonExporter(
     endpoint: 'http://tempo:4318/v1/traces',
@@ -382,9 +382,9 @@ PSR-15 middleware. Pipe them after routing, so that the matched route is in the 
 
 ```php
 // illustrative — $handler comes from your application or an earlier example
-use KaririCode\Observability\Middleware\MetricsMiddleware;
-use KaririCode\Observability\Middleware\RequestIdMiddleware;
-use KaririCode\Observability\Middleware\TracingMiddleware;
+use KaririCode\Observability\Core\Middleware\MetricsMiddleware;
+use KaririCode\Observability\Core\Middleware\RequestIdMiddleware;
+use KaririCode\Observability\Core\Middleware\TracingMiddleware;
 
 $handler->pipe(new RequestIdMiddleware($provider->contextStorageFactory()));
 $handler->pipe(new TracingMiddleware($provider->tracerFactory()));
@@ -493,9 +493,9 @@ Keep the cache directory outside the web root and writable only by the deploy/ru
 
 ```php
 // illustrative — $pdo comes from your application or an earlier example
-use KaririCode\Observability\HealthCheck\Check\DatabaseCheck;
-use KaririCode\Observability\HealthCheck\HealthChecker;
-use KaririCode\Observability\HealthCheck\HealthResult;
+use KaririCode\Observability\Core\HealthCheck\Check\DatabaseCheck;
+use KaririCode\Observability\Core\HealthCheck\HealthChecker;
+use KaririCode\Observability\Core\HealthCheck\HealthResult;
 
 $health = new HealthChecker();
 $health->register('database', new DatabaseCheck($pdo));
@@ -524,8 +524,8 @@ echo json_encode([
 Every exception extends the kariricode/exception base of one kariricode/contract family, so the edge maps it without knowing this package (ADR-021). `$e->errorCode` is an `ObCode` case, `getCode()` its integer, and the message starts with `[OB_<code>]`. Messages never repeat the rejected value.
 
 ```php
+use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
 use KaririCode\Observability\Exception\ConfigurationException;
-use KaririCode\Observability\Sampling\TraceIdRatioSampler;
 use KaririCode\Observability\Exception\ObCode;
 
 try {
@@ -573,18 +573,18 @@ src/
 ├── Configuration/   SpanLimits, MetricView, TracerOptions, LogRate, BreakerThresholds, QueueWorkerOptions, ObservabilityConfigProvider
 ├── Contract/        13 interfaces (Observability, Tracer, Span, Exporter, Clock, TelemetryQueue, ...)
 ├── Core/            ObservabilityFacade, Telemetry, SystemClock, FrozenClock, FiberContextStorage
+│   ├── Exporter/    OtlpJson, Json, Prometheus (+ ExpositionWriter), Batch, AsyncBatch, Null, ExponentialBackoffPolicy, ExportRetrier
+│   ├── HealthCheck/ HealthChecker, HealthResult, HealthReport, Check/
+│   ├── Logging/     StructuredLogger, BufferedLogger, PsrLogger, Formatter/, Handler/, Processor/
+│   ├── Metrics/     MetricRegistry, MetricSnapshot, Metric/, MetricDescriptor, Exemplar
+│   ├── Middleware/  Tracing, Metrics, RequestId (PSR-15)
+│   ├── Sampling/    AlwaysOn, AlwaysOff, TraceIdRatio, ParentBased
+│   └── Tracing/     TracerImpl, SpanImpl, SpanOptions, NoopSpan, SpanContext, ActiveSpans, CurrentContext, ContextCarrier, IdGenerator, Propagator/
 ├── Enum/            SpanKind, SpanStatus, LogLevel, MetricType, CircuitState, ...
 ├── Event/           SpanStarted/SpanEnded/MetricRecorded/ExportCompleted events
 ├── Exception/       abstract base + 7 final classes, one contract family each
-├── Exporter/        OtlpJson, Json, Prometheus (+ ExpositionWriter), Batch, AsyncBatch, Null, ExponentialBackoffPolicy, ExportRetrier
-├── HealthCheck/     HealthChecker, HealthResult, HealthReport, Check/
 ├── Integration/     circuit breaker, rate limiter, queue export, worker and PayloadSigner, discovery, pipeline, events
-├── Logging/         StructuredLogger, BufferedLogger, PsrLogger, Formatter/, Handler/, Processor/
-├── Metrics/         MetricRegistry, MetricSnapshot, Metric/, MetricDescriptor, Exemplar
-├── Middleware/      Tracing, Metrics, RequestId (PSR-15)
 ├── Provider/        ObservabilityServiceProvider
-├── Sampling/        AlwaysOn, AlwaysOff, TraceIdRatio, ParentBased
-├── Tracing/         TracerImpl, SpanImpl, SpanOptions, NoopSpan, SpanContext, ActiveSpans, CurrentContext, ContextCarrier, IdGenerator, Propagator/
 └── ValueObject/     TraceId, RequestId, Resource, LogEntry, MetricPoint
 ```
 
@@ -606,13 +606,13 @@ Every integration point is a contract port, a local port or a typed closure. Eac
 ```php
 // illustrative — $otlp comes from your application or an earlier example
 use KaririCode\Observability\Configuration\BreakerThresholds;
-use KaririCode\Observability\Contract\TelemetryQueue;
-use KaririCode\Observability\Integration\CircuitBreakingExporter;
 use KaririCode\Observability\Configuration\QueueWorkerOptions;
+use KaririCode\Observability\Contract\TelemetryQueue;
+use KaririCode\Observability\Enum\CircuitState;
+use KaririCode\Observability\Integration\CircuitBreakingExporter;
 use KaririCode\Observability\Integration\PayloadSigner;
 use KaririCode\Observability\Integration\QueueExporter;
 use KaririCode\Observability\Integration\QueueWorker;
-use KaririCode\Observability\Enum\CircuitState;
 
 // Circuit breaker (ADR-005): a contract CircuitBreaker, or the built-in one
 $exporter = new CircuitBreakingExporter($otlp, $circuitBreaker);
@@ -725,7 +725,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 129 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 2 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 129 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 2 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 

@@ -221,7 +221,7 @@ final class ArfaConformanceTest extends TestCase
             self::assertNotFalse($base, $class->getName());
             self::assertSame('KaririCode\\Exception', $base->getNamespaceName(), "{$class->getShortName()} extends a kariricode/exception family base (ADR-021)");
             self::assertSame([], $class->getReflectionConstants(), "{$class->getShortName()}: codes live in ObCode, not in class constants");
-            self::assertDoesNotMatchRegularExpression('/new self\(\s*+(?!ObCode::)/', $this->read($file), "{$class->getShortName()}: every factory passes an ObCode case");
+            self::assertDoesNotMatchRegularExpression('/new self\(\s*+(?!(?:(?:error)?[cC]ode:\s*+)?ObCode::)/', $this->read($file), "{$class->getShortName()}: every factory passes an ObCode case");
         }
 
         $others = array_diff(array_map($this->relative(...), $this->files('src/Exception')), array_map($this->relative(...), $this->exceptionFiles()));
@@ -282,10 +282,10 @@ final class ArfaConformanceTest extends TestCase
 
     public function testSamplersAndPropagatorsImplementTheirContracts(): void
     {
-        foreach (glob(self::ROOT . '/src/Sampling/*Sampler.php') ?: [] as $file) {
+        foreach (glob(self::ROOT . '/src/Core/Sampling/*Sampler.php') ?: [] as $file) {
             self::assertContains(Sampler::class, class_implements($this->className($file)) ?: []);
         }
-        foreach ($this->files('src/Tracing/Propagator') as $file) {
+        foreach ($this->files('src/Core/Tracing/Propagator') as $file) {
             self::assertContains(Propagator::class, class_implements($this->className($file)) ?: []);
         }
     }
@@ -297,7 +297,7 @@ final class ArfaConformanceTest extends TestCase
 
     public function testRequiredDirectoriesExist(): void
     {
-        foreach (['src/Contract', 'src/Core', 'src/Tracing', 'src/Metrics', 'src/Logging', 'src/Exporter', 'src/Integration', 'src/Attribute', 'src/Provider', 'docs/adr', 'docs/spec'] as $directory) {
+        foreach (['src/Contract', 'src/Core', 'src/Core/Tracing', 'src/Core/Metrics', 'src/Core/Logging', 'src/Core/Exporter', 'src/Integration', 'src/Attribute', 'src/Provider', 'docs/adr', 'docs/spec'] as $directory) {
             self::assertDirectoryExists(self::ROOT . '/' . $directory);
         }
     }

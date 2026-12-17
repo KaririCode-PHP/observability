@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Contract;
 
-use KaririCode\Observability\Metrics\MetricSnapshot;
+use KaririCode\Observability\Core\Metrics\MetricSnapshot;
 
 /**
  * Records the four metric kinds and hands out a typed snapshot for the

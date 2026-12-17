@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Tests\Integration;
 
+use KaririCode\Observability\Core\Exporter\NullExporter;
+use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+use KaririCode\Observability\Core\Logging\StructuredLogger;
+use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Core\ObservabilityFacade;
+use KaririCode\Observability\Core\Tracing\TracerImpl;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
-use KaririCode\Observability\Exporter\NullExporter;
-use KaririCode\Observability\Logging\Handler\NullHandler;
-use KaririCode\Observability\Logging\StructuredLogger;
-use KaririCode\Observability\Metrics\MetricRegistry;
-use KaririCode\Observability\Tracing\TracerImpl;
 use PHPUnit\Framework\TestCase;
 
 /**

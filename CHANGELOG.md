@@ -2,6 +2,42 @@
 
 All notable changes to `kariricode/observability`. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [5.0.0] — 2026-12-16
+
+The folders of `src/` follow the project structure of the KaririCode
+Specification (§31). No behaviour changes: the moved classes keep their
+names and their code, and only their namespaces change.
+
+### Changed
+
+- **Breaking:** only the roles of §31 stay at the top of `src/`
+  (`Contract`, `ValueObject`, `Core`, `Configuration`, `Exception`,
+  `Event`, `Integration`, `Provider`, plus `Enum` and `Attribute`); the
+  folders of the domain move under `Core/`. Update the imports:
+
+  | 4.x | 5.0 |
+  |---|---|
+  | `KaririCode\Observability\Exporter\` | `KaririCode\Observability\Core\Exporter\` |
+  | `KaririCode\Observability\HealthCheck\` | `KaririCode\Observability\Core\HealthCheck\` |
+  | `KaririCode\Observability\Logging\` | `KaririCode\Observability\Core\Logging\` |
+  | `KaririCode\Observability\Metrics\` | `KaririCode\Observability\Core\Metrics\` |
+  | `KaririCode\Observability\Middleware\` | `KaririCode\Observability\Core\Middleware\` |
+  | `KaririCode\Observability\Sampling\` | `KaririCode\Observability\Core\Sampling\` |
+  | `KaririCode\Observability\Security\` | `KaririCode\Observability\Core\Security\` |
+  | `KaririCode\Observability\Tracing\` | `KaririCode\Observability\Core\Tracing\` |
+
+- The tests mirror the new folders and `tests/` keeps only the three
+  suites of §31 with the prelude of the examples and the fixtures and
+  support they share (`Fixtures` becomes `Fixture`).
+- The lock moves to kariricode/contract 2.16.0 and kariricode/exception
+  2.1.11.
+
+### Added
+
+- `tests/Conformance/ProjectStructureTest.php` keeps the folders of
+  `src/` and `tests/` to §31, and `NamedArgumentsTest.php` keeps the calls
+  to §30, on every run.
+
 ## [4.0.1] — 2026-12-16
 
 Declares KaririCode Specification 4.6.0. Nothing in the public API is

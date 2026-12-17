@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Contract;
 
+use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
-use KaririCode\Observability\Tracing\SpanContext;
 
 /**
  * Handle of one unit of work in a trace, from start to end, with its
