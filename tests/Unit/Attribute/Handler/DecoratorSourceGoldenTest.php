@@ -7,6 +7,7 @@ namespace KaririCode\Observability\Tests\Unit\Attribute\Handler;
 use KaririCode\Observability\Attribute\Handler\DecoratorSourceGenerator;
 use KaririCode\Observability\Tests\Fixture\Decorator\Checkout;
 use KaririCode\Observability\Tests\Fixture\Decorator\CheckoutService;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -16,7 +17,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class DecoratorSourceGoldenTest extends TestCase
 {
-    public function testGeneratedSourceMatchesTheGoldenFile(): void
+    #[Test]
+    public function generatedSourceMatchesTheGoldenFile(): void
     {
         $generated = new DecoratorSourceGenerator()->generate(Checkout::class, CheckoutService::class, ['pay', 'total']);
 

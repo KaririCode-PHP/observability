@@ -42,7 +42,7 @@ final class FiberContextStorage implements ContextStorage
 
     public function __construct()
     {
-        /** @var \WeakMap<object, array<string, object>> $fibers */
+        /** @var \WeakMap<object, array<string, object>> $fibers the analysers type a new WeakMap as WeakMap<object, mixed>, whatever it will hold (E-077) */
         $fibers = new \WeakMap();
         $this->fibers = $fibers;
     }

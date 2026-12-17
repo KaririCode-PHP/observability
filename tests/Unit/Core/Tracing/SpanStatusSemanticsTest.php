@@ -8,17 +8,20 @@ use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /** OpenTelemetry Trace API, "Set Status": Unset is ignored, Ok is final, descriptions only for Error. */
 final class SpanStatusSemanticsTest extends TestCase
 {
-    public function testNewSpanIsUnset(): void
+    #[Test]
+    public function newSpanIsUnset(): void
     {
         self::assertSame(SpanStatus::Unset, $this->span()->status);
     }
 
-    public function testSettingUnsetIsIgnored(): void
+    #[Test]
+    public function settingUnsetIsIgnored(): void
     {
         $span = $this->span()->setStatus(SpanStatus::Error, 'db down');
         $span->setStatus(SpanStatus::Unset);
@@ -26,7 +29,8 @@ final class SpanStatusSemanticsTest extends TestCase
         self::assertSame(SpanStatus::Error, $this->statusOf($span));
     }
 
-    public function testOkIsFinal(): void
+    #[Test]
+    public function okIsFinal(): void
     {
         $span = $this->span()->setStatus(SpanStatus::Ok);
         $span->setStatus(SpanStatus::Error, 'too late');
@@ -34,7 +38,8 @@ final class SpanStatusSemanticsTest extends TestCase
         self::assertSame(SpanStatus::Ok, $this->statusOf($span));
     }
 
-    public function testErrorKeepsItsDescriptionAndOkDropsIt(): void
+    #[Test]
+    public function errorKeepsItsDescriptionAndOkDropsIt(): void
     {
         $failed = $this->span();
         $failed->setStatus(SpanStatus::Error, 'timeout');
@@ -47,7 +52,8 @@ final class SpanStatusSemanticsTest extends TestCase
         self::assertSame('', $recovered->statusDescription);
     }
 
-    public function testStatusIsFrozenAfterEnd(): void
+    #[Test]
+    public function statusIsFrozenAfterEnd(): void
     {
         $span = $this->span();
         $span->end();

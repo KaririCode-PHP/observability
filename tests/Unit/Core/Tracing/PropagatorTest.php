@@ -7,13 +7,15 @@ namespace KaririCode\Observability\Tests\Unit\Core\Tracing;
 use KaririCode\Observability\Core\Tracing\Propagator\B3Propagator;
 use KaririCode\Observability\Core\Tracing\Propagator\W3CTraceContext;
 use KaririCode\Observability\Core\Tracing\SpanContext;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class PropagatorTest extends TestCase
 {
     // ── W3CTraceContext ──────────────────────────────────────────────────
 
-    public function testW3CInjectAndExtractRoundTrip(): void
+    #[Test]
+    public function w3CInjectAndExtractRoundTrip(): void
     {
         $ctx = SpanContext::create();
         $propagator = new W3CTraceContext();
@@ -27,7 +29,8 @@ final class PropagatorTest extends TestCase
         $this->assertSame($ctx->spanId, $extracted->spanId);
     }
 
-    public function testW3CInjectIncludesTraceState(): void
+    #[Test]
+    public function w3CInjectIncludesTraceState(): void
     {
         $ctx = new SpanContext(
             bin2hex(random_bytes(16)),
@@ -40,7 +43,8 @@ final class PropagatorTest extends TestCase
         $this->assertSame('vendor=test,congo=t61rcWkgMzE', $carrier['tracestate']);
     }
 
-    public function testW3CExtractFromServerGlobals(): void
+    #[Test]
+    public function w3CExtractFromServerGlobals(): void
     {
         $ctx = SpanContext::create();
         $propagator = new W3CTraceContext();
@@ -52,7 +56,8 @@ final class PropagatorTest extends TestCase
         $this->assertSame($ctx->traceId, $extracted->traceId);
     }
 
-    public function testW3CExtractReturnsNullOnMissingHeader(): void
+    #[Test]
+    public function w3CExtractReturnsNullOnMissingHeader(): void
     {
         $propagator = new W3CTraceContext();
         $this->assertNull($propagator->extract([]));
@@ -60,7 +65,8 @@ final class PropagatorTest extends TestCase
 
     // ── B3Propagator ─────────────────────────────────────────────────────
 
-    public function testB3SingleHeaderInjectAndExtract(): void
+    #[Test]
+    public function b3SingleHeaderInjectAndExtract(): void
     {
         $ctx = SpanContext::create();
         $propagator = new B3Propagator();
@@ -74,7 +80,8 @@ final class PropagatorTest extends TestCase
         $this->assertSame($ctx->spanId, $extracted->spanId);
     }
 
-    public function testB3InjectIncludesParentSpanId(): void
+    #[Test]
+    public function b3InjectIncludesParentSpanId(): void
     {
         $ctx = new SpanContext(
             bin2hex(random_bytes(16)),
@@ -87,7 +94,8 @@ final class PropagatorTest extends TestCase
         $this->assertStringContainsString('-abc123def4567890', $carrier['b3']);
     }
 
-    public function testB3MultiHeaderExtract(): void
+    #[Test]
+    public function b3MultiHeaderExtract(): void
     {
         $traceId = bin2hex(random_bytes(16));
         $spanId = bin2hex(random_bytes(8));
@@ -103,7 +111,8 @@ final class PropagatorTest extends TestCase
         $this->assertSame($spanId, $extracted->spanId);
     }
 
-    public function testB3Pads64BitTraceId(): void
+    #[Test]
+    public function b3Pads64BitTraceId(): void
     {
         $shortTraceId = bin2hex(random_bytes(8)); // 16 chars
         $spanId = bin2hex(random_bytes(8));
@@ -119,13 +128,15 @@ final class PropagatorTest extends TestCase
         $this->assertStringEndsWith($shortTraceId, $extracted->traceId);
     }
 
-    public function testB3ExtractReturnsNullOnMissingHeaders(): void
+    #[Test]
+    public function b3ExtractReturnsNullOnMissingHeaders(): void
     {
         $propagator = new B3Propagator();
         $this->assertNull($propagator->extract([]));
     }
 
-    public function testB3ExtractReturnsNullOnInvalidSingleHeader(): void
+    #[Test]
+    public function b3ExtractReturnsNullOnInvalidSingleHeader(): void
     {
         $propagator = new B3Propagator();
         $this->assertNull($propagator->extract(['b3' => 'invalid']));

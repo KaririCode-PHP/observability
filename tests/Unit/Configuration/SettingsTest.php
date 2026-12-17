@@ -11,13 +11,15 @@ use KaririCode\Observability\Configuration\QueueWorkerOptions;
 use KaririCode\Observability\Exception\ConfigurationException;
 use KaririCode\Observability\ValueObject\RequestId;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
 final class SettingsTest extends TestCase
 {
-    public function testTheConfigProviderDeclaresATypeForEveryDefault(): void
+    #[Test]
+    public function theConfigProviderDeclaresATypeForEveryDefault(): void
     {
         $provider = new ObservabilityConfigProvider();
 
@@ -38,7 +40,8 @@ final class SettingsTest extends TestCase
 
     /** @param \Closure(): object $build */
     #[DataProvider('outOfRangeSettings')]
-    public function testOutOfRangeSettingsFailAtConstruction(\Closure $build): void
+    #[Test]
+    public function outOfRangeSettingsFailAtConstruction(\Closure $build): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(8208);
@@ -46,7 +49,8 @@ final class SettingsTest extends TestCase
         $build();
     }
 
-    public function testRequestIdsAcceptOnlySafeCharacters(): void
+    #[Test]
+    public function requestIdsAcceptOnlySafeCharacters(): void
     {
         self::assertSame('a.b_c-9', RequestId::fromHeader('a.b_c-9')?->value);
         self::assertNull(RequestId::fromHeader(''));

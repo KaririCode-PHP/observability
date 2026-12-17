@@ -12,13 +12,15 @@ use KaririCode\Observability\Integration\QueueExporter;
 use KaririCode\Observability\Integration\QueueWorker;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use KaririCode\Observability\Tests\Fixture\Queue\InMemoryQueue;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class QueueExporterTest extends TestCase
 {
     private const string CHANNEL = 'observability.telemetry';
 
-    public function testStandaloneModeBuffersUntilFlush(): void
+    #[Test]
+    public function standaloneModeBuffersUntilFlush(): void
     {
         $spy = new SpyExporter();
         $exporter = new QueueExporter($spy);
@@ -32,7 +34,8 @@ final class QueueExporterTest extends TestCase
         self::assertSame([['a', 'b']], $spy->batches);
     }
 
-    public function testShutdownFlushesAndClosesTheDelegate(): void
+    #[Test]
+    public function shutdownFlushesAndClosesTheDelegate(): void
     {
         $spy = new SpyExporter();
         $exporter = new QueueExporter($spy);
@@ -44,7 +47,8 @@ final class QueueExporterTest extends TestCase
         self::assertSame(1, $spy->shutdownCalls);
     }
 
-    public function testEmptyExportIsANoOp(): void
+    #[Test]
+    public function emptyExportIsANoOp(): void
     {
         $exporter = new QueueExporter(new SpyExporter());
 
@@ -52,7 +56,8 @@ final class QueueExporterTest extends TestCase
         self::assertSame(0, $exporter->pendingCount);
     }
 
-    public function testQueueModeEnqueuesWithoutTouchingTheDelegate(): void
+    #[Test]
+    public function queueModeEnqueuesWithoutTouchingTheDelegate(): void
     {
         $queue = new InMemoryQueue();
         $spy = new SpyExporter();
@@ -62,7 +67,8 @@ final class QueueExporterTest extends TestCase
         self::assertSame(0, $spy->exportCalls);
     }
 
-    public function testWorkerRestoresSpansAndExportsThem(): void
+    #[Test]
+    public function workerRestoresSpansAndExportsThem(): void
     {
         $queue = new InMemoryQueue();
         new QueueExporter(new SpyExporter(), $queue)->export([$this->finishedSpan('checkout')]);
@@ -78,7 +84,8 @@ final class QueueExporterTest extends TestCase
         self::assertSame('checkout', $span->name);
     }
 
-    public function testPayloadWithDisallowedClassesIsDropped(): void
+    #[Test]
+    public function payloadWithDisallowedClassesIsDropped(): void
     {
         $queue = new InMemoryQueue();
         $queue->push(self::CHANNEL, serialize([new \ArrayObject([1, 2])]));
@@ -89,7 +96,8 @@ final class QueueExporterTest extends TestCase
         self::assertSame(0, $delegate->exportedCount);
     }
 
-    public function testFailedEnqueueFallsBackToTheBuffer(): void
+    #[Test]
+    public function failedEnqueueFallsBackToTheBuffer(): void
     {
         $queue = new class implements TelemetryQueue {
             public function push(string $channel, string $payload): void

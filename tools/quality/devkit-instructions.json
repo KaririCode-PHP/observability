@@ -2,8 +2,12 @@
     "schema_version": "1.0",
     "php_version": "8.4.28",
     "lanes": {
+        "observability/jit": {
+            "instructions": 30427162,
+            "ratio": null
+        },
         "observability/opcache": {
-            "instructions": 40611982,
+            "instructions": 41302222,
             "ratio": null
         }
     }

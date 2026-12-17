@@ -9,11 +9,13 @@ use KaririCode\Observability\Core\Logging\BufferedLogger;
 use KaririCode\Observability\Core\Logging\Handler\NullHandler;
 use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Enum\LogLevel;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class BufferedLoggerTest extends TestCase
 {
-    public function testBufferedLoggerDelegatesToInnerLogger(): void
+    #[Test]
+    public function bufferedLoggerDelegatesToInnerLogger(): void
     {
         $handler = new NullHandler(capture: true);
         $inner = new StructuredLogger(LogLevel::Debug);
@@ -27,7 +29,8 @@ final class BufferedLoggerTest extends TestCase
         $this->assertSame('test message', $handler->captured()[0]->message);
     }
 
-    public function testBufferedLoggerFlushesOnThreshold(): void
+    #[Test]
+    public function bufferedLoggerFlushesOnThreshold(): void
     {
         $exporter = new NullExporter();
         $inner = new StructuredLogger(LogLevel::Debug);
@@ -41,7 +44,8 @@ final class BufferedLoggerTest extends TestCase
         $this->assertSame(1, $exporter->exportCount());
     }
 
-    public function testBufferedLoggerFlushesOnCritical(): void
+    #[Test]
+    public function bufferedLoggerFlushesOnCritical(): void
     {
         $exporter = new NullExporter();
         $inner = new StructuredLogger(LogLevel::Debug);
@@ -53,7 +57,8 @@ final class BufferedLoggerTest extends TestCase
         $this->assertSame(1, $exporter->exportCount());
     }
 
-    public function testBufferedLoggerManualFlush(): void
+    #[Test]
+    public function bufferedLoggerManualFlush(): void
     {
         $exporter = new NullExporter();
         $inner = new StructuredLogger(LogLevel::Debug);
@@ -66,7 +71,8 @@ final class BufferedLoggerTest extends TestCase
         $this->assertSame(1, $exporter->exportCount());
     }
 
-    public function testBufferedLoggerAllLevelMethods(): void
+    #[Test]
+    public function bufferedLoggerAllLevelMethods(): void
     {
         $handler = new NullHandler(capture: true);
         $inner = new StructuredLogger(LogLevel::Debug);

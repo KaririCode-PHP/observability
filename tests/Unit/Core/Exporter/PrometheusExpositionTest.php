@@ -9,6 +9,7 @@ use KaririCode\Observability\Core\Metrics\Exemplar;
 use KaririCode\Observability\Core\Metrics\MetricDescriptor;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Enum\MetricType;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -17,7 +18,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class PrometheusExpositionTest extends TestCase
 {
-    public function testDottedNamesAreSanitized(): void
+    #[Test]
+    public function dottedNamesAreSanitized(): void
     {
         $registry = new MetricRegistry();
         $registry->increment('http.server.requests', 1.0, ['http.method' => 'GET']);
@@ -29,7 +31,8 @@ final class PrometheusExpositionTest extends TestCase
         self::assertStringNotContainsString('http.server', $output);
     }
 
-    public function testTextFormatHasNoExemplarsAndNoEofMarker(): void
+    #[Test]
+    public function textFormatHasNoExemplarsAndNoEofMarker(): void
     {
         $output = new PrometheusExporter($this->registryWithExemplar())->render();
 
@@ -38,7 +41,8 @@ final class PrometheusExpositionTest extends TestCase
         self::assertStringNotContainsString('# EOF', $output);
     }
 
-    public function testOpenMetricsAddsTotalSuffixExemplarAndEof(): void
+    #[Test]
+    public function openMetricsAddsTotalSuffixExemplarAndEof(): void
     {
         $exporter = new PrometheusExporter($this->registryWithExemplar(), openMetrics: true);
         $output = $exporter->render();
@@ -49,7 +53,8 @@ final class PrometheusExpositionTest extends TestCase
         self::assertStringStartsWith('application/openmetrics-text', $exporter->contentType());
     }
 
-    public function testTextFormatContentType(): void
+    #[Test]
+    public function textFormatContentType(): void
     {
         self::assertSame(
             'text/plain; version=0.0.4; charset=utf-8',
@@ -57,7 +62,8 @@ final class PrometheusExpositionTest extends TestCase
         );
     }
 
-    public function testUnitIsEmittedOnlyWhenTheFamilyNameCarriesIt(): void
+    #[Test]
+    public function unitIsEmittedOnlyWhenTheFamilyNameCarriesIt(): void
     {
         $registry = new MetricRegistry();
         $registry->describe(new MetricDescriptor('request_duration_seconds', MetricType::Histogram, 'Request latency', 'seconds'));
@@ -73,7 +79,8 @@ final class PrometheusExpositionTest extends TestCase
         self::assertStringNotContainsString('# UNIT', $text);
     }
 
-    public function testHelpTextIsEscaped(): void
+    #[Test]
+    public function helpTextIsEscaped(): void
     {
         $registry = new MetricRegistry();
         $registry->describe(new MetricDescriptor('jobs', MetricType::Gauge, "line one\nline two \\ end"));

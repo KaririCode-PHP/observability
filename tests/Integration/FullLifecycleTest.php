@@ -13,6 +13,7 @@ use KaririCode\Observability\Core\Tracing\TracerImpl;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -21,7 +22,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class FullLifecycleTest extends TestCase
 {
-    public function testThreePillarsCorrelatedInSingleRequest(): void
+    #[Test]
+    public function threePillarsCorrelatedInSingleRequest(): void
     {
         // Setup
         $logHandler = new NullHandler(capture: true);
@@ -64,7 +66,8 @@ final class FullLifecycleTest extends TestCase
         self::assertSame(1, $exporter->exportCount());
     }
 
-    public function testGracefulDegradationOnExporterFailure(): void
+    #[Test]
+    public function gracefulDegradationOnExporterFailure(): void
     {
         $metrics = new MetricRegistry();
         $tracer = new TracerImpl();
@@ -82,7 +85,8 @@ final class FullLifecycleTest extends TestCase
         $this->addToAssertionCount(1); // Reaching this line means nothing escaped
     }
 
-    public function testNestedSpansMaintainParentChild(): void
+    #[Test]
+    public function nestedSpansMaintainParentChild(): void
     {
         $tracer = new TracerImpl();
         $metrics = new MetricRegistry();

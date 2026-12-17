@@ -12,6 +12,7 @@ use KaririCode\Observability\Core\ObservabilityFacade;
 use KaririCode\Observability\Core\Tracing\TracerImpl;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ObservabilityFacadeTest extends TestCase
@@ -33,7 +34,8 @@ final class ObservabilityFacadeTest extends TestCase
         $this->obs = new ObservabilityFacade($logger, $this->metrics, $this->tracer);
     }
 
-    public function testLogDelegatesToLogger(): void
+    #[Test]
+    public function logDelegatesToLogger(): void
     {
         $this->obs->log(LogLevel::Info, 'test', ['key' => 'val']);
 
@@ -41,7 +43,8 @@ final class ObservabilityFacadeTest extends TestCase
         self::assertSame('test', $this->logHandler->captured()[0]->message);
     }
 
-    public function testIncrementDelegatesToMetrics(): void
+    #[Test]
+    public function incrementDelegatesToMetrics(): void
     {
         $this->obs->increment('requests', 5.0);
 
@@ -49,7 +52,8 @@ final class ObservabilityFacadeTest extends TestCase
         self::assertCount(1, $collected->counters);
     }
 
-    public function testGaugeDelegatesToMetrics(): void
+    #[Test]
+    public function gaugeDelegatesToMetrics(): void
     {
         $this->obs->gauge('memory', 256.0);
 
@@ -57,7 +61,8 @@ final class ObservabilityFacadeTest extends TestCase
         self::assertCount(1, $collected->gauges);
     }
 
-    public function testHistogramDelegatesToMetrics(): void
+    #[Test]
+    public function histogramDelegatesToMetrics(): void
     {
         $this->obs->histogram('latency', 12.5);
 
@@ -65,7 +70,8 @@ final class ObservabilityFacadeTest extends TestCase
         self::assertCount(1, $collected->histograms);
     }
 
-    public function testStartSpanDelegatesToTracer(): void
+    #[Test]
+    public function startSpanDelegatesToTracer(): void
     {
         $span = $this->obs->startSpan('test.operation', SpanKind::Server);
 
@@ -74,7 +80,8 @@ final class ObservabilityFacadeTest extends TestCase
         self::assertSame(SpanKind::Server, $span->kind);
     }
 
-    public function testActiveSpanReturnsCurrentSpan(): void
+    #[Test]
+    public function activeSpanReturnsCurrentSpan(): void
     {
         self::assertNull($this->obs->activeSpan());
 
@@ -82,7 +89,8 @@ final class ObservabilityFacadeTest extends TestCase
         self::assertSame($span, $this->obs->activeSpan());
     }
 
-    public function testLoggerExceptionDoesNotPropagate(): void
+    #[Test]
+    public function loggerExceptionDoesNotPropagate(): void
     {
         $failLogger = new StructuredLogger();
         $failLogger->addHandler(function () {
@@ -94,7 +102,8 @@ final class ObservabilityFacadeTest extends TestCase
         $this->addToAssertionCount(1); // Reaching this line means nothing escaped
     }
 
-    public function testFlushDoesNotThrow(): void
+    #[Test]
+    public function flushDoesNotThrow(): void
     {
         $this->obs->startSpan('a')->end();
         $this->obs->flush();

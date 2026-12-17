@@ -8,11 +8,13 @@ use KaririCode\Observability\Core\Logging\Handler\NullHandler;
 use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Core\Tracing\TracerImpl;
 use KaririCode\Observability\Enum\LogLevel;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class StructuredLoggerTest extends TestCase
 {
-    public function testLogAtMinimumLevel(): void
+    #[Test]
+    public function logAtMinimumLevel(): void
     {
         $handler = new NullHandler(capture: true);
         $logger = new StructuredLogger(LogLevel::Info);
@@ -25,7 +27,8 @@ final class StructuredLoggerTest extends TestCase
         self::assertSame('visible', $handler->captured()[0]->message);
     }
 
-    public function testConvenienceMethodsMapToLevel(): void
+    #[Test]
+    public function convenienceMethodsMapToLevel(): void
     {
         $handler = new NullHandler(capture: true);
         $logger = new StructuredLogger(LogLevel::Debug);
@@ -45,7 +48,8 @@ final class StructuredLoggerTest extends TestCase
         self::assertSame(LogLevel::Debug, $handler->captured()[7]->level);
     }
 
-    public function testTraceCorrelation(): void
+    #[Test]
+    public function traceCorrelation(): void
     {
         $tracer = new TracerImpl();
         $handler = new NullHandler(capture: true);
@@ -62,7 +66,8 @@ final class StructuredLoggerTest extends TestCase
         self::assertSame($span->traceId, $entry->traceId);
     }
 
-    public function testContextPassedThrough(): void
+    #[Test]
+    public function contextPassedThrough(): void
     {
         $handler = new NullHandler(capture: true);
         $logger = new StructuredLogger();
@@ -73,7 +78,8 @@ final class StructuredLoggerTest extends TestCase
         self::assertSame(['user_id' => 42], $handler->captured()[0]->context);
     }
 
-    public function testHandlerExceptionDoesNotPropagate(): void
+    #[Test]
+    public function handlerExceptionDoesNotPropagate(): void
     {
         $logger = new StructuredLogger();
         $logger->addHandler(function () {
@@ -85,7 +91,8 @@ final class StructuredLoggerTest extends TestCase
         $this->addToAssertionCount(1); // Reaching this line means nothing escaped
     }
 
-    public function testChannelSetInEntry(): void
+    #[Test]
+    public function channelSetInEntry(): void
     {
         $handler = new NullHandler(capture: true);
         $logger = new StructuredLogger(channel: 'payments');

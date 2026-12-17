@@ -12,13 +12,15 @@ use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Core\Tracing\SpanOptions;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class NoopSpanAndLimitsTest extends TestCase
 {
     // ── NoopSpan ─────────────────────────────────────────────────────────
 
-    public function testNoopSpanIdentity(): void
+    #[Test]
+    public function noopSpanIdentity(): void
     {
         $ctx = SpanContext::create();
         $span = new NoopSpan($ctx, 'test-op', SpanKind::Client);
@@ -29,7 +31,8 @@ final class NoopSpanAndLimitsTest extends TestCase
         $this->assertSame(SpanKind::Client, $span->kind);
     }
 
-    public function testNoopSpanDoesNotRecord(): void
+    #[Test]
+    public function noopSpanDoesNotRecord(): void
     {
         $ctx = SpanContext::create();
         $span = new NoopSpan($ctx, 'test');
@@ -38,7 +41,8 @@ final class NoopSpanAndLimitsTest extends TestCase
         $this->assertSame(0, $span->durationNanoseconds());
     }
 
-    public function testNoopSpanMutationsAreNoOps(): void
+    #[Test]
+    public function noopSpanMutationsAreNoOps(): void
     {
         $ctx = SpanContext::create();
         $span = new NoopSpan($ctx, 'test');
@@ -60,7 +64,8 @@ final class NoopSpanAndLimitsTest extends TestCase
 
     // ── SpanLimits on SpanImpl ───────────────────────────────────────────
 
-    public function testSpanImplRespectsMaxAttributes(): void
+    #[Test]
+    public function spanImplRespectsMaxAttributes(): void
     {
         $limits = new SpanLimits(maxAttributes: 3);
         $ctx = SpanContext::create();
@@ -75,7 +80,8 @@ final class NoopSpanAndLimitsTest extends TestCase
         $this->assertArrayNotHasKey('d', $span->attributes);
     }
 
-    public function testSpanImplAllowsUpdatingExistingAttribute(): void
+    #[Test]
+    public function spanImplAllowsUpdatingExistingAttribute(): void
     {
         $limits = new SpanLimits(maxAttributes: 2);
         $ctx = SpanContext::create();
@@ -88,7 +94,8 @@ final class NoopSpanAndLimitsTest extends TestCase
         $this->assertSame('updated', $span->attributes['a']);
     }
 
-    public function testSpanImplRespectsMaxEvents(): void
+    #[Test]
+    public function spanImplRespectsMaxEvents(): void
     {
         $limits = new SpanLimits(maxEvents: 2);
         $ctx = SpanContext::create();
@@ -101,7 +108,8 @@ final class NoopSpanAndLimitsTest extends TestCase
         $this->assertCount(2, $span->events);
     }
 
-    public function testSpanImplTruncatesLongAttributeValues(): void
+    #[Test]
+    public function spanImplTruncatesLongAttributeValues(): void
     {
         $limits = new SpanLimits(maxAttributeValueLength: 10);
         $ctx = SpanContext::create();
@@ -111,7 +119,8 @@ final class NoopSpanAndLimitsTest extends TestCase
         $this->assertSame('this is a ', $span->attributes['long']);
     }
 
-    public function testSpanImplNumericAttributesNotTruncated(): void
+    #[Test]
+    public function spanImplNumericAttributesNotTruncated(): void
     {
         $limits = new SpanLimits(maxAttributeValueLength: 5);
         $ctx = SpanContext::create();
@@ -123,7 +132,8 @@ final class NoopSpanAndLimitsTest extends TestCase
 
     // ── Clock injection ──────────────────────────────────────────────────
 
-    public function testSpanImplUsesInjectedClock(): void
+    #[Test]
+    public function spanImplUsesInjectedClock(): void
     {
         $clock = new FrozenClock(startNanos: 1_000_000);
         $ctx = SpanContext::create();

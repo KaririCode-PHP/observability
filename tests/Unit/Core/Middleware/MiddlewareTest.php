@@ -21,6 +21,7 @@ use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use KaririCode\Observability\ValueObject\RequestId;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -44,7 +45,8 @@ final class MiddlewareTest extends TestCase
 
     // ── TracingMiddleware ────────────────────────────────────────────────
 
-    public function testTracingMiddlewareContinuesTheIncomingTraceAndNamesTheSpanByRoute(): void
+    #[Test]
+    public function tracingMiddlewareContinuesTheIncomingTraceAndNamesTheSpanByRoute(): void
     {
         $exporter = new SpyExporter();
         $tracer = new TracerImpl(exporter: $exporter, options: new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()));
@@ -66,7 +68,8 @@ final class MiddlewareTest extends TestCase
         self::assertNull($tracer->activeSpan(), 'The server span ends with the request');
     }
 
-    public function testTracingMiddlewareMarksServerErrorsButNotClientErrors(): void
+    #[Test]
+    public function tracingMiddlewareMarksServerErrorsButNotClientErrors(): void
     {
         $exporter = new SpyExporter();
         $tracer = new TracerImpl(exporter: $exporter, options: new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()));
@@ -80,7 +83,8 @@ final class MiddlewareTest extends TestCase
         self::assertSame([SpanStatus::Unset, SpanStatus::Error], $statuses);
     }
 
-    public function testTracingMiddlewareRecordsTheExceptionClassWithoutItsMessage(): void
+    #[Test]
+    public function tracingMiddlewareRecordsTheExceptionClassWithoutItsMessage(): void
     {
         $exporter = new SpyExporter();
         $tracer = new TracerImpl(exporter: $exporter, options: new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()));
@@ -102,7 +106,8 @@ final class MiddlewareTest extends TestCase
 
     // ── MetricsMiddleware ────────────────────────────────────────────────
 
-    public function testMetricsMiddlewareLabelsByRouteAndMeasuresWithTheClock(): void
+    #[Test]
+    public function metricsMiddlewareLabelsByRouteAndMeasuresWithTheClock(): void
     {
         $metrics = new MetricRegistry();
         $clock = new FrozenClock(startNanos: 0);
@@ -132,7 +137,8 @@ final class MiddlewareTest extends TestCase
         self::assertStringNotContainsString('/orders/42', $this->prometheusText($metrics), 'Raw paths must never become labels');
     }
 
-    public function testMetricsMiddlewareCountsErrorsAndLabelsUnmatchedRequests(): void
+    #[Test]
+    public function metricsMiddlewareCountsErrorsAndLabelsUnmatchedRequests(): void
     {
         $metrics = new MetricRegistry();
 
@@ -151,7 +157,8 @@ final class MiddlewareTest extends TestCase
 
     // ── RequestIdMiddleware ──────────────────────────────────────────────
 
-    public function testRequestIdMiddlewareGeneratesAnIdWhenMissing(): void
+    #[Test]
+    public function requestIdMiddlewareGeneratesAnIdWhenMissing(): void
     {
         $storage = new FiberContextStorage();
         $handler = $this->respondWith(200);
@@ -164,7 +171,8 @@ final class MiddlewareTest extends TestCase
         self::assertSame($id, $handler->received?->getAttribute(RequestIdMiddleware::ATTRIBUTE));
     }
 
-    public function testRequestIdMiddlewareKeepsAWellFormedIncomingId(): void
+    #[Test]
+    public function requestIdMiddlewareKeepsAWellFormedIncomingId(): void
     {
         $storage = new FiberContextStorage();
         $request = $this->http->createServerRequest('GET', '/')->withHeader('X-Request-ID', 'custom-id.123');
@@ -176,7 +184,8 @@ final class MiddlewareTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testRequestIdMiddlewareReplacesAnIdThatCouldInjectLogLines(): void
+    #[Test]
+    public function requestIdMiddlewareReplacesAnIdThatCouldInjectLogLines(): void
     {
         $storage = new FiberContextStorage();
         $request = $this->http->createServerRequest('GET', '/')->withHeader('X-Request-ID', 'abc" level=critical msg="forged');

@@ -15,6 +15,7 @@ use KaririCode\Observability\Integration\ProcessorPipeline\MetricsProcessor;
 use KaririCode\Observability\Integration\ProcessorPipeline\ObservabilityProcessor;
 use KaririCode\Observability\Integration\ProcessorPipeline\TracingProcessor;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class PipelineProcessorsTest extends TestCase
@@ -30,13 +31,15 @@ final class PipelineProcessorsTest extends TestCase
         $this->metrics = new MetricRegistry();
     }
 
-    public function testTracingMarkerPassesInputThroughAndRecordsASpan(): void
+    #[Test]
+    public function tracingMarkerPassesInputThroughAndRecordsASpan(): void
     {
         self::assertSame(['k' => 'v'], new TracingProcessor($this->tracer, 'pipeline.stage')->process(['k' => 'v']));
         self::assertSame(['pipeline.stage'], array_map(static fn(SpanImpl $span): string => $span->name, $this->spans()));
     }
 
-    public function testTracingDecoratorWrapsTheDelegate(): void
+    #[Test]
+    public function tracingDecoratorWrapsTheDelegate(): void
     {
         $decorated = TracingProcessor::decorate($this->tracer, $this->upper(), 'transform.upper');
 
@@ -44,7 +47,8 @@ final class PipelineProcessorsTest extends TestCase
         self::assertSame('transform.upper', $this->spans()[0]->name);
     }
 
-    public function testTracingDecoratorMarksFailedSpans(): void
+    #[Test]
+    public function tracingDecoratorMarksFailedSpans(): void
     {
         try {
             TracingProcessor::decorate($this->tracer, $this->failing(), 'validate')->process('x');
@@ -55,7 +59,8 @@ final class PipelineProcessorsTest extends TestCase
         self::assertSame(SpanStatus::Error, $this->spans()[0]->status);
     }
 
-    public function testMetricsMarkerCountsAndTimes(): void
+    #[Test]
+    public function metricsMarkerCountsAndTimes(): void
     {
         new MetricsProcessor($this->metrics, 'validate_email')->process('a@b.c');
 
@@ -63,7 +68,8 @@ final class PipelineProcessorsTest extends TestCase
         self::assertCount(1, $this->metrics->collect()->histograms);
     }
 
-    public function testMetricsDecoratorCountsErrors(): void
+    #[Test]
+    public function metricsDecoratorCountsErrors(): void
     {
         try {
             MetricsProcessor::decorate($this->metrics, $this->failing(), 'stage')->process('x');
@@ -73,7 +79,8 @@ final class PipelineProcessorsTest extends TestCase
         self::assertContains('stage_errors_total', $this->counterNames());
     }
 
-    public function testObservabilityDecoratorProducesSpanAndMetrics(): void
+    #[Test]
+    public function observabilityDecoratorProducesSpanAndMetrics(): void
     {
         $decorated = ObservabilityProcessor::decorate(new Telemetry($this->tracer, $this->metrics), $this->trim(), 'sanitize_trim');
 
@@ -82,7 +89,8 @@ final class PipelineProcessorsTest extends TestCase
         self::assertContains('sanitize_trim_total', $this->counterNames());
     }
 
-    public function testDecoratorsCompose(): void
+    #[Test]
+    public function decoratorsCompose(): void
     {
         $value = '  hello world  ';
 

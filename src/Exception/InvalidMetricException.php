@@ -29,6 +29,9 @@ use KaririCode\Exception\ValidationException;
  */
 final class InvalidMetricException extends ValidationException
 {
+    /** The counter given a negative increment. */
+    public private(set) ?string $metric = null;
+
     private function __construct(ObCode $code, string $message)
     {
         parent::__construct(errorCode: $code, message: $message);
@@ -41,6 +44,9 @@ final class InvalidMetricException extends ValidationException
 
     public static function negativeIncrement(string $name): self
     {
-        return new self(ObCode::NegativeIncrement, "Counter '{$name}' received a negative increment; counters only grow.");
+        $negative = new self(ObCode::NegativeIncrement, 'Counter ' . self::quote($name) . ' received a negative increment; counters only grow.');
+        $negative->metric = $name;
+
+        return $negative;
     }
 }

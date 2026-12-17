@@ -6,6 +6,7 @@ namespace KaririCode\Observability\Tests\Unit\Core\Exporter;
 
 use KaririCode\Observability\Core\Exporter\ExponentialBackoffPolicy;
 use KaririCode\Observability\Exception\ConfigurationException;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Random\Engine;
 use Random\Randomizer;
@@ -16,7 +17,8 @@ use Random\Randomizer;
  */
 final class BackoffDefaultsTest extends TestCase
 {
-    public function testDefaultsAreTwoRetriesFromTenMillisecondsCappedAtTenSeconds(): void
+    #[Test]
+    public function defaultsAreTwoRetriesFromTenMillisecondsCappedAtTenSeconds(): void
     {
         $policy = new ExponentialBackoffPolicy(randomizer: self::noJitter());
         $error = new \RuntimeException();
@@ -25,7 +27,8 @@ final class BackoffDefaultsTest extends TestCase
         self::assertSame([10, 20, 40, 10_000], array_map(static fn(int $attempt): int => $policy->delayMilliseconds($error, $attempt), [1, 2, 3, 40]));
     }
 
-    public function testJitterStaysWithinAQuarterOfTheNominalDelay(): void
+    #[Test]
+    public function jitterStaysWithinAQuarterOfTheNominalDelay(): void
     {
         $low = new ExponentialBackoffPolicy(baseDelayMs: 100, randomizer: self::fixed("\x00\x00\x00\x00\x00\x00\x00\x00"));
         $high = new ExponentialBackoffPolicy(baseDelayMs: 100, randomizer: self::fixed("\xff\xff\xff\xff\xff\xff\xff\xff"));
@@ -34,7 +37,8 @@ final class BackoffDefaultsTest extends TestCase
         self::assertSame(125, $high->delayMilliseconds(new \RuntimeException(), 1));
     }
 
-    public function testBoundaryValuesAreAccepted(): void
+    #[Test]
+    public function boundaryValuesAreAccepted(): void
     {
         $policy = new ExponentialBackoffPolicy(maxRetries: 0, baseDelayMs: 0, maxDelayMs: 0, randomizer: self::noJitter());
 
@@ -43,7 +47,8 @@ final class BackoffDefaultsTest extends TestCase
         self::assertSame(50, new ExponentialBackoffPolicy(baseDelayMs: 50, maxDelayMs: 50, randomizer: self::noJitter())->delayMilliseconds(new \RuntimeException(), 9));
     }
 
-    public function testNegativeRetriesAreRejected(): void
+    #[Test]
+    public function negativeRetriesAreRejected(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(8208);
@@ -51,7 +56,8 @@ final class BackoffDefaultsTest extends TestCase
         new ExponentialBackoffPolicy(maxRetries: -1);
     }
 
-    public function testNegativeBaseDelayIsRejected(): void
+    #[Test]
+    public function negativeBaseDelayIsRejected(): void
     {
         $this->expectException(ConfigurationException::class);
 

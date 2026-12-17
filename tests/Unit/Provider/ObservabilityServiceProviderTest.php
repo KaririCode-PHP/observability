@@ -21,13 +21,15 @@ use KaririCode\Observability\Provider\ObservabilityServiceProvider;
 use KaririCode\Observability\Tests\Fixture\Container\ArrayContainer;
 use KaririCode\Observability\ValueObject\Resource;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 final class ObservabilityServiceProviderTest extends TestCase
 {
-    public function testDefinitionsReturnsAllBindings(): void
+    #[Test]
+    public function definitionsReturnsAllBindings(): void
     {
         $provider = new ObservabilityServiceProvider();
         $defs = $provider->definitions();
@@ -47,7 +49,8 @@ final class ObservabilityServiceProviderTest extends TestCase
         $this->assertCount(12, $defs);
     }
 
-    public function testFactoriesReturnCorrectTypes(): void
+    #[Test]
+    public function factoriesReturnCorrectTypes(): void
     {
         $provider = new ObservabilityServiceProvider();
 
@@ -63,7 +66,8 @@ final class ObservabilityServiceProviderTest extends TestCase
         $this->assertInstanceOf(Observability::class, $provider->observabilityFactory());
     }
 
-    public function testSingletonBehavior(): void
+    #[Test]
+    public function singletonBehavior(): void
     {
         $provider = new ObservabilityServiceProvider();
 
@@ -92,7 +96,8 @@ final class ObservabilityServiceProviderTest extends TestCase
         $this->assertSame($obs1, $obs2, 'Observability should be singleton');
     }
 
-    public function testObservabilityFactorySharesInstancesWithIndividualFactories(): void
+    #[Test]
+    public function observabilityFactorySharesInstancesWithIndividualFactories(): void
     {
         $provider = new ObservabilityServiceProvider();
 
@@ -108,7 +113,8 @@ final class ObservabilityServiceProviderTest extends TestCase
         $this->assertInstanceOf(Observability::class, $obs);
     }
 
-    public function testConfigOverrides(): void
+    #[Test]
+    public function configOverrides(): void
     {
         $provider = new ObservabilityServiceProvider([
             'service_name'    => 'test-api',
@@ -128,7 +134,8 @@ final class ObservabilityServiceProviderTest extends TestCase
         $this->assertStringContainsString('0.5', $sampler->description());
     }
 
-    public function testTracingDisabled(): void
+    #[Test]
+    public function tracingDisabled(): void
     {
         $provider = new ObservabilityServiceProvider([
             'tracing' => ['enabled' => false],
@@ -142,7 +149,8 @@ final class ObservabilityServiceProviderTest extends TestCase
         $span->end();
     }
 
-    public function testLogLevelResolution(): void
+    #[Test]
+    public function logLevelResolution(): void
     {
         // Test case-insensitive log level
         $provider = new ObservabilityServiceProvider([
@@ -153,7 +161,8 @@ final class ObservabilityServiceProviderTest extends TestCase
         $this->assertInstanceOf(Logger::class, $logger);
     }
 
-    public function testInvalidLogLevelFallsBackToDebug(): void
+    #[Test]
+    public function invalidLogLevelFallsBackToDebug(): void
     {
         $provider = new ObservabilityServiceProvider([
             'logging' => ['level' => 'nonexistent'],
@@ -163,7 +172,8 @@ final class ObservabilityServiceProviderTest extends TestCase
         $this->assertInstanceOf(Logger::class, $logger);
     }
 
-    public function testRegisterBindsEverySingletonWithoutResolving(): void
+    #[Test]
+    public function registerBindsEverySingletonWithoutResolving(): void
     {
         $container = new ArrayContainer();
         $provider = new ObservabilityServiceProvider();
@@ -176,7 +186,8 @@ final class ObservabilityServiceProviderTest extends TestCase
         $this->assertSame($container->get(Tracer::class), $container->get(Tracer::class));
     }
 
-    public function testRegisterKeepsTheRuntimeContextStorageAndPsrLogger(): void
+    #[Test]
+    public function registerKeepsTheRuntimeContextStorageAndPsrLogger(): void
     {
         $runtimeStorage = new FiberContextStorage();
         $applicationLogger = new NullLogger();
@@ -191,7 +202,8 @@ final class ObservabilityServiceProviderTest extends TestCase
         $this->assertSame($applicationLogger, $container->get(LoggerInterface::class));
     }
 
-    public function testBootBeforeRegisterIsAConfigurationError(): void
+    #[Test]
+    public function bootBeforeRegisterIsAConfigurationError(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(8207);
@@ -199,12 +211,14 @@ final class ObservabilityServiceProviderTest extends TestCase
         new ObservabilityServiceProvider()->boot();
     }
 
-    public function testPsrLoggerFactoryAdaptsTheStructuredLogger(): void
+    #[Test]
+    public function psrLoggerFactoryAdaptsTheStructuredLogger(): void
     {
         $this->assertInstanceOf(PsrLogger::class, new ObservabilityServiceProvider()->psrLoggerFactory());
     }
 
-    public function testFromConfigReaderReadsPrefixedKeysAndFallsBackOnWrongTypes(): void
+    #[Test]
+    public function fromConfigReaderReadsPrefixedKeysAndFallsBackOnWrongTypes(): void
     {
         $values = ['observability.service_name' => 'billing', 'observability.tracing.batch_size' => 'many'];
         $read = static fn(string $key, mixed $default): mixed => $values[$key] ?? $default;
@@ -216,7 +230,8 @@ final class ObservabilityServiceProviderTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testRedactionCannotBeDisabledInProduction(): void
+    #[Test]
+    public function redactionCannotBeDisabledInProduction(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(8215);
@@ -224,7 +239,8 @@ final class ObservabilityServiceProviderTest extends TestCase
         new ObservabilityServiceProvider(['environment' => 'production', 'logging' => ['redaction' => false]])->loggerFactory();
     }
 
-    public function testRedactionMayBeDisabledOutsideProduction(): void
+    #[Test]
+    public function redactionMayBeDisabledOutsideProduction(): void
     {
         $provider = new ObservabilityServiceProvider(['environment' => 'development', 'logging' => ['redaction' => false]]);
 

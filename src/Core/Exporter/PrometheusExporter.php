@@ -184,7 +184,7 @@ final class PrometheusExporter implements Exporter
         $parts = [];
         foreach ($labels as $key => $value) {
             $escaped = str_replace(search: ['\\', '"', "\n"], replace: ['\\\\', '\\"', '\\n'], subject: $value);
-            /** @psalm-suppress RedundantCastGivenDocblockType numeric-string keys become int keys at runtime */
+            /** @psalm-suppress RedundantCastGivenDocblockType numeric-string keys become int keys at runtime, which Psalm does not model from the docblock's string keys (E-077) */
             $parts[] = self::labelName((string) $key) . '="' . $escaped . '"';
         }
 

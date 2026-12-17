@@ -20,6 +20,7 @@ use KaririCode\Observability\Tests\Fixture\Attribute\FailingService;
 use KaririCode\Observability\Tests\Fixture\Attribute\StubService;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use KaririCode\Observability\ValueObject\LogEntry;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ServiceInstrumentorTest extends TestCase
@@ -44,7 +45,8 @@ final class ServiceInstrumentorTest extends TestCase
 
     // ── Scan ─────────────────────────────────────────────────────────────
 
-    public function testScanFindsEveryAnnotatedInstanceMethod(): void
+    #[Test]
+    public function scanFindsEveryAnnotatedInstanceMethod(): void
     {
         self::assertSame(
             ['processOrder', 'chargePayment', 'audit', 'cancelOrder', 'multiAnnotated'],
@@ -52,7 +54,8 @@ final class ServiceInstrumentorTest extends TestCase
         );
     }
 
-    public function testScanExtractsTracedMetadata(): void
+    #[Test]
+    public function scanExtractsTracedMetadata(): void
     {
         $metadata = $this->instrumentor->scan(StubService::class)['processOrder'];
 
@@ -63,7 +66,8 @@ final class ServiceInstrumentorTest extends TestCase
         self::assertSame(StubService::class . '::processOrder', $metadata->qualifiedName());
     }
 
-    public function testObservableExpandsIntoAllThreePillars(): void
+    #[Test]
+    public function observableExpandsIntoAllThreePillars(): void
     {
         $metadata = $this->instrumentor->scan(StubService::class)['cancelOrder'];
 
@@ -71,24 +75,28 @@ final class ServiceInstrumentorTest extends TestCase
         self::assertSame('cancellations', $metadata->metered?->metricName);
     }
 
-    public function testUnannotatedClassYieldsNothing(): void
+    #[Test]
+    public function unannotatedClassYieldsNothing(): void
     {
         self::assertSame([], $this->instrumentor->scan(\stdClass::class));
     }
 
     // ── Wrapping ─────────────────────────────────────────────────────────
 
-    public function testPlainMethodIsNotWrapped(): void
+    #[Test]
+    public function plainMethodIsNotWrapped(): void
     {
         self::assertNull($this->instrumentor->wrapMethod(new StubService(), 'plainMethod'));
     }
 
-    public function testWrappedMethodPreservesBehavior(): void
+    #[Test]
+    public function wrappedMethodPreservesBehavior(): void
     {
         self::assertSame('processed:A-1', $this->wrap(new StubService(), 'processOrder')('A-1'));
     }
 
-    public function testSuccessfulCallExportsOneSpanWithUnsetStatus(): void
+    #[Test]
+    public function successfulCallExportsOneSpanWithUnsetStatus(): void
     {
         $this->wrap(new StubService(), 'processOrder')('A-1');
         $this->tracer->flush();
@@ -99,7 +107,8 @@ final class ServiceInstrumentorTest extends TestCase
         self::assertSame(SpanStatus::Unset, $spans[0]->status);
     }
 
-    public function testFailingCallRecordsErrorStatusAndErrorCounter(): void
+    #[Test]
+    public function failingCallRecordsErrorStatusAndErrorCounter(): void
     {
         $wrapped = $this->wrap(new FailingService(), 'fail');
 
@@ -118,7 +127,8 @@ final class ServiceInstrumentorTest extends TestCase
         self::assertContains('failing_errors_total', $this->counterNames());
     }
 
-    public function testMeteredCallCarriesItsStaticLabels(): void
+    #[Test]
+    public function meteredCallCarriesItsStaticLabels(): void
     {
         $this->wrap(new StubService(), 'chargePayment')(99.9);
 
@@ -131,7 +141,8 @@ final class ServiceInstrumentorTest extends TestCase
         self::assertSame(1.0, $counters[0]->value());
     }
 
-    public function testLoggedCallEmitsEntryAndExitEntries(): void
+    #[Test]
+    public function loggedCallEmitsEntryAndExitEntries(): void
     {
         $this->wrap(new StubService(), 'audit')('login');
 
@@ -141,7 +152,8 @@ final class ServiceInstrumentorTest extends TestCase
         self::assertStringContainsString('Exiting', $messages[1]);
     }
 
-    public function testWrapAllCoversOnlyAnnotatedMethods(): void
+    #[Test]
+    public function wrapAllCoversOnlyAnnotatedMethods(): void
     {
         self::assertSame(
             ['processOrder', 'chargePayment', 'audit', 'cancelOrder', 'multiAnnotated'],
@@ -151,14 +163,16 @@ final class ServiceInstrumentorTest extends TestCase
 
     // ── Proxy ────────────────────────────────────────────────────────────
 
-    public function testServiceWithoutAnnotationsIsReturnedAsIs(): void
+    #[Test]
+    public function serviceWithoutAnnotationsIsReturnedAsIs(): void
     {
         $plain = new \stdClass();
 
         self::assertSame($plain, $this->instrumentor->createProxy($plain));
     }
 
-    public function testProxyInstrumentsAnnotatedCallsAndForwardsTheRest(): void
+    #[Test]
+    public function proxyInstrumentsAnnotatedCallsAndForwardsTheRest(): void
     {
         $service = new StubService();
         $proxy = $this->instrumentor->createProxy($service);

@@ -14,12 +14,14 @@ use KaririCode\Observability\Tests\Fixture\Container\ArrayContainer;
 use KaririCode\Observability\Tests\Fixture\Decorator\Checkout;
 use KaririCode\Observability\Tests\Fixture\Decorator\CheckoutService;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /** Spans created through the provider must reach the configured exporter. */
 final class ProviderExportWiringTest extends TestCase
 {
-    public function testConfiguredExporterReceivesSpansOnFlush(): void
+    #[Test]
+    public function configuredExporterReceivesSpansOnFlush(): void
     {
         $spy = new SpyExporter();
         $observability = new ObservabilityServiceProvider([
@@ -33,7 +35,8 @@ final class ProviderExportWiringTest extends TestCase
         self::assertSame(1, $spy->exportedCount);
     }
 
-    public function testCircuitBreakerKeepsTheChainWorking(): void
+    #[Test]
+    public function circuitBreakerKeepsTheChainWorking(): void
     {
         $spy = new SpyExporter();
         $observability = new ObservabilityServiceProvider([
@@ -46,7 +49,8 @@ final class ProviderExportWiringTest extends TestCase
         self::assertSame(1, $spy->exportedCount);
     }
 
-    public function testExporterFactoryReturnsOneSharedBatchingChain(): void
+    #[Test]
+    public function exporterFactoryReturnsOneSharedBatchingChain(): void
     {
         $provider = new ObservabilityServiceProvider();
 
@@ -54,7 +58,8 @@ final class ProviderExportWiringTest extends TestCase
         self::assertSame($provider->exporterFactory(), $provider->exporterFactory());
     }
 
-    public function testDisabledTracingCreatesNoopSpansAndExportsNothing(): void
+    #[Test]
+    public function disabledTracingCreatesNoopSpansAndExportsNothing(): void
     {
         $spy = new SpyExporter();
         $observability = new ObservabilityServiceProvider([
@@ -69,14 +74,16 @@ final class ProviderExportWiringTest extends TestCase
         self::assertSame(0, $spy->exportedCount);
     }
 
-    public function testRateLimitConfigWrapsTheLogger(): void
+    #[Test]
+    public function rateLimitConfigWrapsTheLogger(): void
     {
         $provider = new ObservabilityServiceProvider(['logging' => ['rate_limit' => 10.0]]);
 
         self::assertInstanceOf(RateLimitedLogger::class, $provider->loggerFactory());
     }
 
-    public function testBootRegistersInstrumentedProxyAliases(): void
+    #[Test]
+    public function bootRegistersInstrumentedProxyAliases(): void
     {
         $container = new ArrayContainer();
         $container->instance(StubService::class, new StubService());
@@ -90,7 +97,8 @@ final class ProviderExportWiringTest extends TestCase
         self::assertTrue($container->has(ClassDiscoveryScanner::proxyId(StubService::class)));
     }
 
-    public function testBootBindsInterfacesToGeneratedDecorators(): void
+    #[Test]
+    public function bootBindsInterfacesToGeneratedDecorators(): void
     {
         $directory = sys_get_temp_dir() . '/kc-observability-provider-' . bin2hex(random_bytes(6));
         $container = new ArrayContainer();

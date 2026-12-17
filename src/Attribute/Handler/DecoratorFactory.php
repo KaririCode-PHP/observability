@@ -56,7 +56,7 @@ final class DecoratorFactory
     public function decorate(object $service, string $interface): object
     {
         if (!$service instanceof $interface) {
-            throw ConfigurationException::decoratorUnsupported(interface: $interface, implementation: $service::class, reason: 'the service does not implement the interface');
+            throw ConfigurationException::implementationNotOfInterface(interface: $interface, implementation: $service::class);
         }
 
         $instrumented = $this->instrumentor->wrapAll($service);
@@ -65,11 +65,11 @@ final class DecoratorFactory
         }
 
         $class = $this->load($interface, $service::class);
-        /** @psalm-suppress MixedMethodCall the class is generated at runtime by DecoratorSourceGenerator */
+        /** @psalm-suppress MixedMethodCall the class is generated at runtime by DecoratorSourceGenerator; Psalm cannot type the constructor of a class known only at runtime (E-077) */
         $decorator = new $class($service, $instrumented);
 
         if (!$decorator instanceof $interface) {
-            throw ConfigurationException::decoratorUnsupported(interface: $interface, implementation: $service::class, reason: "{$class} does not implement the interface");
+            throw ConfigurationException::decoratorNotOfInterface(interface: $interface, implementation: $service::class, decorator: $class);
         }
 
         return $decorator;
@@ -87,12 +87,12 @@ final class DecoratorFactory
         $generated = $this->generate($interface, $implementation);
 
         if (!class_exists($generated->className, false)) {
-            /** @psalm-suppress UnresolvableInclude generated file: its path is known only at runtime */
+            /** @psalm-suppress UnresolvableInclude generated file: its path is known only at runtime, and Psalm resolves only the paths it can read before running (E-077) */
             require_once $this->write($generated);
         }
 
         if (!class_exists($generated->className, false)) {
-            throw ConfigurationException::decoratorUnsupported(interface: $interface, implementation: $implementation, reason: "the generated file did not declare {$generated->className}");
+            throw ConfigurationException::generatedClassMissing(interface: $interface, implementation: $implementation, className: $generated->className);
         }
 
         return $generated->className;

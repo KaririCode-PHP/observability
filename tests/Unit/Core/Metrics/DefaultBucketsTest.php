@@ -7,11 +7,13 @@ namespace KaririCode\Observability\Tests\Unit\Core\Metrics;
 use KaririCode\Observability\Configuration\ObservabilityConfigProvider;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Exception\InvalidMetricException;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class DefaultBucketsTest extends TestCase
 {
-    public function testDefaultHistogramBucketsFollowThePrometheusClientDefaults(): void
+    #[Test]
+    public function defaultHistogramBucketsFollowThePrometheusClientDefaults(): void
     {
         $registry = new MetricRegistry();
         $registry->histogram('latency_seconds', 0.3);
@@ -23,7 +25,8 @@ final class DefaultBucketsTest extends TestCase
         );
     }
 
-    public function testAZeroIncrementIsAcceptedAndANegativeOneIsNot(): void
+    #[Test]
+    public function aZeroIncrementIsAcceptedAndANegativeOneIsNot(): void
     {
         $registry = new MetricRegistry();
         $registry->increment('jobs_total', 0.0);
@@ -34,7 +37,8 @@ final class DefaultBucketsTest extends TestCase
         $registry->increment('jobs_total', -0.001);
     }
 
-    public function testTheConfigProviderDefaultsAndSchemaArePinned(): void
+    #[Test]
+    public function theConfigProviderDefaultsAndSchemaArePinned(): void
     {
         $provider = new ObservabilityConfigProvider();
 

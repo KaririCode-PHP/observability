@@ -10,11 +10,13 @@ use KaririCode\Observability\Enum\CircuitState;
 use KaririCode\Observability\Integration\CircuitBreakingExporter;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use KaririCode\Observability\Tests\Fixture\Resilience\FakeCircuitBreaker;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class CircuitBreakingExporterTest extends TestCase
 {
-    public function testClosedCircuitDelegates(): void
+    #[Test]
+    public function closedCircuitDelegates(): void
     {
         $spy = new SpyExporter();
         $breaker = new CircuitBreakingExporter($spy, thresholds: new BreakerThresholds(3));
@@ -24,7 +26,8 @@ final class CircuitBreakingExporterTest extends TestCase
         self::assertSame(1, $spy->exportCalls);
     }
 
-    public function testOpensAfterThresholdAndFastFailsWithoutIo(): void
+    #[Test]
+    public function opensAfterThresholdAndFastFailsWithoutIo(): void
     {
         $spy = new SpyExporter(succeeds: false);
         $breaker = new CircuitBreakingExporter($spy, thresholds: new BreakerThresholds(2, 3600));
@@ -39,7 +42,8 @@ final class CircuitBreakingExporterTest extends TestCase
         self::assertSame(2, $spy->exportCalls);
     }
 
-    public function testThrowingDelegateCountsAsFailure(): void
+    #[Test]
+    public function throwingDelegateCountsAsFailure(): void
     {
         $breaker = new CircuitBreakingExporter(new SpyExporter(throws: true), thresholds: new BreakerThresholds(1, 3600));
 
@@ -47,7 +51,8 @@ final class CircuitBreakingExporterTest extends TestCase
         self::assertSame(CircuitState::Open, $breaker->state);
     }
 
-    public function testSuccessfulProbeClosesTheCircuit(): void
+    #[Test]
+    public function successfulProbeClosesTheCircuit(): void
     {
         $spy = new SpyExporter(succeeds: false);
         $breaker = new CircuitBreakingExporter($spy, thresholds: new BreakerThresholds(1, 0));
@@ -62,7 +67,8 @@ final class CircuitBreakingExporterTest extends TestCase
         self::assertSame(0, $breaker->consecutiveFailures);
     }
 
-    public function testFailedProbeKeepsTheCircuitTripped(): void
+    #[Test]
+    public function failedProbeKeepsTheCircuitTripped(): void
     {
         $breaker = new CircuitBreakingExporter(new SpyExporter(succeeds: false), thresholds: new BreakerThresholds(1, 0));
 
@@ -73,7 +79,8 @@ final class CircuitBreakingExporterTest extends TestCase
         self::assertNotSame(CircuitState::Closed, $breaker->state);
     }
 
-    public function testCooldownIsMeasuredWithTheInjectedClock(): void
+    #[Test]
+    public function cooldownIsMeasuredWithTheInjectedClock(): void
     {
         $clock = new FrozenClock(startNanos: 0);
         $breaker = new CircuitBreakingExporter(new SpyExporter(succeeds: false), thresholds: new BreakerThresholds(1, 30), clock: $clock);
@@ -89,7 +96,8 @@ final class CircuitBreakingExporterTest extends TestCase
         self::assertSame([CircuitState::Open, CircuitState::Open, CircuitState::HalfOpen], $observed);
     }
 
-    public function testFailedProbeReopensForAFullCooldown(): void
+    #[Test]
+    public function failedProbeReopensForAFullCooldown(): void
     {
         $clock = new FrozenClock(startNanos: 0);
         $spy = new SpyExporter(succeeds: false);
@@ -112,7 +120,8 @@ final class CircuitBreakingExporterTest extends TestCase
         );
     }
 
-    public function testEcosystemBreakerDecidesAndStateIsNull(): void
+    #[Test]
+    public function ecosystemBreakerDecidesAndStateIsNull(): void
     {
         $ecosystem = new FakeCircuitBreaker();
         $spy = new SpyExporter();
@@ -125,7 +134,8 @@ final class CircuitBreakingExporterTest extends TestCase
         self::assertNull($breaker->state);
     }
 
-    public function testFailedExportReachesTheEcosystemBreakerAsAnException(): void
+    #[Test]
+    public function failedExportReachesTheEcosystemBreakerAsAnException(): void
     {
         $ecosystem = new FakeCircuitBreaker();
         $breaker = new CircuitBreakingExporter(new SpyExporter(succeeds: false), $ecosystem);
@@ -134,7 +144,8 @@ final class CircuitBreakingExporterTest extends TestCase
         self::assertSame(1, $ecosystem->failures, 'A false export must count as a failure');
     }
 
-    public function testRejectedCallDropsTheBatchWithoutCallingTheDelegate(): void
+    #[Test]
+    public function rejectedCallDropsTheBatchWithoutCallingTheDelegate(): void
     {
         $spy = new SpyExporter();
         $breaker = new CircuitBreakingExporter($spy, new FakeCircuitBreaker(open: true));

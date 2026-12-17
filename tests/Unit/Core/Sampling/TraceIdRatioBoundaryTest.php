@@ -7,6 +7,7 @@ namespace KaririCode\Observability\Tests\Unit\Core\Sampling;
 use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
 use KaririCode\Observability\Enum\SpanKind;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,19 +31,22 @@ final class TraceIdRatioBoundaryTest extends TestCase
     }
 
     #[DataProvider('decisions')]
-    public function testDecisionFollowsTheLower64Bits(float $ratio, string $lowerBits, bool $sampled): void
+    #[Test]
+    public function decisionFollowsTheLower64Bits(float $ratio, string $lowerBits, bool $sampled): void
     {
         $result = new TraceIdRatioSampler($ratio)->shouldSample('aaaaaaaaaaaaaaaa' . $lowerBits, 'op', SpanKind::Internal);
 
         self::assertSame($sampled, $result->isSampled());
     }
 
-    public function testAnUnparsableTraceIdCountsAsZero(): void
+    #[Test]
+    public function anUnparsableTraceIdCountsAsZero(): void
     {
         self::assertTrue(new TraceIdRatioSampler(0.01)->shouldSample('not-hex', 'op', SpanKind::Internal)->isSampled());
     }
 
-    public function testDescriptionNamesTheRatio(): void
+    #[Test]
+    public function descriptionNamesTheRatio(): void
     {
         self::assertSame('TraceIdRatioSampler(0.25)', new TraceIdRatioSampler(0.25)->description());
     }

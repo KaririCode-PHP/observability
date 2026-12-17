@@ -10,18 +10,21 @@ use KaririCode\Observability\Exception\ConfigurationException;
 use KaririCode\Observability\Integration\ClassDiscoveryScanner;
 use KaririCode\Observability\Tests\Fixture\Attribute\StubService;
 use KaririCode\Observability\Tests\Fixture\Container\ArrayContainer;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ClassDiscoveryScannerTest extends TestCase
 {
-    public function testScanClassesKeepsOnlyAnnotatedClasses(): void
+    #[Test]
+    public function scanClassesKeepsOnlyAnnotatedClasses(): void
     {
         $scanner = new ClassDiscoveryScanner(new ServiceInstrumentor());
 
         self::assertSame([StubService::class], array_keys($scanner->scanClasses([StubService::class, \stdClass::class])));
     }
 
-    public function testProxyIsRegisteredUnderAnAliasAndTheServiceIsUntouched(): void
+    #[Test]
+    public function proxyIsRegisteredUnderAnAliasAndTheServiceIsUntouched(): void
     {
         $service = new StubService();
         $container = new ArrayContainer();
@@ -41,7 +44,8 @@ final class ClassDiscoveryScannerTest extends TestCase
         self::assertSame('processed:A-1', $proxy->__call('processOrder', ['A-1']));
     }
 
-    public function testDirectoryScanWithoutDiscoveryFailsLoudly(): void
+    #[Test]
+    public function directoryScanWithoutDiscoveryFailsLoudly(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(8204);
@@ -49,7 +53,8 @@ final class ClassDiscoveryScannerTest extends TestCase
         new ClassDiscoveryScanner(new ServiceInstrumentor())->scan(['src']);
     }
 
-    public function testDiscoveryResultsAreFilteredAndSummarized(): void
+    #[Test]
+    public function discoveryResultsAreFilteredAndSummarized(): void
     {
         $discovery = static fn(string $attribute, array $directories): array => [StubService::class, 'App\\Missing\\Service'];
         $scanner = new ClassDiscoveryScanner(new ServiceInstrumentor(), $discovery);

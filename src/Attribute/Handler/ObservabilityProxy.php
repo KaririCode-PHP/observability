@@ -53,7 +53,7 @@ final class ObservabilityProxy
             return ($this->instrumented[$name])(...$arguments);
         }
 
-        /** @psalm-suppress MixedMethodCall dynamic dispatch is what a proxy does */
+        /** @psalm-suppress MixedMethodCall dynamic dispatch is what a proxy does; Psalm cannot type a method called by name (E-077) */
         return $this->delegate->{$name}(...$arguments);
     }
 

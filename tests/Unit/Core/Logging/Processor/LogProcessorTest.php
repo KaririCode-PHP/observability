@@ -13,13 +13,15 @@ use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\ValueObject\LogEntry;
 use KaririCode\Observability\ValueObject\RequestId;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class LogProcessorTest extends TestCase
 {
     // ── ContextEnrichmentProcessor ───────────────────────────────────────
 
-    public function testContextEnrichmentAddsHostnameAndPid(): void
+    #[Test]
+    public function contextEnrichmentAddsHostnameAndPid(): void
     {
         $processor = new ContextEnrichmentProcessor();
         $entry = LogEntry::create(LogLevel::Info, 'test');
@@ -30,7 +32,8 @@ final class LogProcessorTest extends TestCase
         $this->assertIsInt($result->context['pid']);
     }
 
-    public function testContextEnrichmentInjectsTraceFromStorage(): void
+    #[Test]
+    public function contextEnrichmentInjectsTraceFromStorage(): void
     {
         $storage = new FiberContextStorage();
         $storage->store(SpanContext::class, new SpanContext(str_repeat('ab', 16), str_repeat('cd', 8)));
@@ -45,7 +48,8 @@ final class LogProcessorTest extends TestCase
         $this->assertSame('req-42', $result->context['request_id'] ?? null);
     }
 
-    public function testContextEnrichmentPreservesExistingTraceIds(): void
+    #[Test]
+    public function contextEnrichmentPreservesExistingTraceIds(): void
     {
         $storage = new FiberContextStorage();
         $storage->store(SpanContext::class, new SpanContext(str_repeat('ab', 16), str_repeat('cd', 8)));
@@ -61,7 +65,8 @@ final class LogProcessorTest extends TestCase
 
     // ── SamplingProcessor ────────────────────────────────────────────────
 
-    public function testSamplingProcessorAlwaysPassesHighSeverity(): void
+    #[Test]
+    public function samplingProcessorAlwaysPassesHighSeverity(): void
     {
         $processor = new SamplingProcessor(maxPerSecond: 0.001);
         $entry = LogEntry::create(LogLevel::Error, 'critical failure');
@@ -71,7 +76,8 @@ final class LogProcessorTest extends TestCase
         }
     }
 
-    public function testSamplingProcessorPassesFirstLowSeverity(): void
+    #[Test]
+    public function samplingProcessorPassesFirstLowSeverity(): void
     {
         $processor = new SamplingProcessor(maxPerSecond: 1.0);
         $entry = LogEntry::create(LogLevel::Debug, 'debug msg');
@@ -83,7 +89,8 @@ final class LogProcessorTest extends TestCase
 
     // ── RedactionProcessor ───────────────────────────────────────────────
 
-    public function testRedactionMasksEmail(): void
+    #[Test]
+    public function redactionMasksEmail(): void
     {
         $processor = new RedactionProcessor();
         $entry = LogEntry::create(LogLevel::Info, 'User email is alice@example.com');
@@ -93,7 +100,8 @@ final class LogProcessorTest extends TestCase
         $this->assertStringContainsString('[EMAIL_REDACTED]', $result->message);
     }
 
-    public function testRedactionMasksCpf(): void
+    #[Test]
+    public function redactionMasksCpf(): void
     {
         $processor = new RedactionProcessor();
         $entry = LogEntry::create(LogLevel::Info, 'CPF: 123.456.789-00');
@@ -102,7 +110,8 @@ final class LogProcessorTest extends TestCase
         $this->assertStringContainsString('[CPF_REDACTED]', $result->message);
     }
 
-    public function testRedactionMasksBearerToken(): void
+    #[Test]
+    public function redactionMasksBearerToken(): void
     {
         $processor = new RedactionProcessor();
         $entry = LogEntry::create(LogLevel::Info, 'Auth: Bearer eyJhbGciOiJIUzI1NiJ9.test');
@@ -111,7 +120,8 @@ final class LogProcessorTest extends TestCase
         $this->assertStringContainsString('[TOKEN_REDACTED]', $result->message);
     }
 
-    public function testRedactionMasksContextValues(): void
+    #[Test]
+    public function redactionMasksContextValues(): void
     {
         $processor = new RedactionProcessor();
         $entry = LogEntry::create(LogLevel::Info, 'request', ['email' => 'bob@test.org']);
@@ -120,7 +130,8 @@ final class LogProcessorTest extends TestCase
         $this->assertSame('[EMAIL_REDACTED]', $result->context['email']);
     }
 
-    public function testRedactionCustomPatterns(): void
+    #[Test]
+    public function redactionCustomPatterns(): void
     {
         $processor = new RedactionProcessor(['/\bSSN-\d{3}-\d{2}-\d{4}\b/' => '[SSN_REDACTED]']);
         $entry = LogEntry::create(LogLevel::Info, 'SSN-123-45-6789');
@@ -131,7 +142,8 @@ final class LogProcessorTest extends TestCase
 
     // ── FingerprintProcessor ─────────────────────────────────────────────
 
-    public function testFingerprintAddsFingerprint(): void
+    #[Test]
+    public function fingerprintAddsFingerprint(): void
     {
         $processor = new FingerprintProcessor();
         $entry = LogEntry::create(LogLevel::Error, 'Failed to process order 12345');
@@ -143,7 +155,8 @@ final class LogProcessorTest extends TestCase
         $this->assertSame(32, strlen($fingerprint));
     }
 
-    public function testFingerprintIsDeterministic(): void
+    #[Test]
+    public function fingerprintIsDeterministic(): void
     {
         $processor = new FingerprintProcessor();
         $a = $processor->process(LogEntry::create(LogLevel::Error, 'Order 111 failed'));
@@ -153,7 +166,8 @@ final class LogProcessorTest extends TestCase
         $this->assertSame($a->context['log.fingerprint'], $b->context['log.fingerprint']);
     }
 
-    public function testFingerprintDiffersForDifferentMessages(): void
+    #[Test]
+    public function fingerprintDiffersForDifferentMessages(): void
     {
         $processor = new FingerprintProcessor();
         $a = $processor->process(LogEntry::create(LogLevel::Error, 'Order failed'));
