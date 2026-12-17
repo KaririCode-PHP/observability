@@ -204,7 +204,7 @@ final class OtlpJsonExporter implements Exporter
 
         // PHP 8.4: explicit accessor instead of the magic $http_response_header
         // After a redirect the array holds every response: the last status line is the final one
-        /** @var list<string> $headers */
+        /** @var list<string> $headers Psalm's stubs give http_get_last_response_headers() no element type (E-077) */
         $headers = http_get_last_response_headers() ?? [];
         $statusLine = '';
         foreach ($headers as $line) {

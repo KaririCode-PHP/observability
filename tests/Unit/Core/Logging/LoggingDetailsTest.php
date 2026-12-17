@@ -21,6 +21,7 @@ use KaririCode\Observability\Exception\LogHandlerException;
 use KaririCode\Observability\Tests\Fixture\Clock\SteppingClock;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use KaririCode\Observability\ValueObject\LogEntry;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -34,7 +35,8 @@ final class LoggingDetailsTest extends TestCase
 
     private const string SPAN = '00f067aa0ba902b7';
 
-    public function testTheJsonLineHasExactlyTheDocumentedFields(): void
+    #[Test]
+    public function theJsonLineHasExactlyTheDocumentedFields(): void
     {
         $formatter = new JsonFormatter();
         $full = new LogEntry(LogLevel::Warning, 'Préço/total', ['path' => 'a/b'], 1_700_000_000.123456, self::TRACE, self::SPAN, 'billing');
@@ -47,7 +49,8 @@ final class LoggingDetailsTest extends TestCase
         self::assertSame('{"@timestamp":"2023-11-14T22:13:20.500000Z","level":"Info","message":"ok","channel":"app"}', $formatter->format($bare));
     }
 
-    public function testAStreamReceivesOneLinePerEntryAndAnUnopenableOneFails(): void
+    #[Test]
+    public function aStreamReceivesOneLinePerEntryAndAnUnopenableOneFails(): void
     {
         $path = sys_get_temp_dir() . '/kc-observability-stream-' . bin2hex(random_bytes(4)) . '.log';
         $handler = new StreamHandler($path);
@@ -64,7 +67,8 @@ final class LoggingDetailsTest extends TestCase
         new StreamHandler('/nonexistent-directory-for-kc-tests/app.log')->handle(new LogEntry(LogLevel::Info, 'x'));
     }
 
-    public function testFingerprintsIgnoreIdsNumbersAndSpacingButNotTheLevel(): void
+    #[Test]
+    public function fingerprintsIgnoreIdsNumbersAndSpacingButNotTheLevel(): void
     {
         $processor = new FingerprintProcessor();
         $fingerprint = static fn(LogLevel $level, string $message): mixed => $processor->process(new LogEntry($level, $message))->context['log.fingerprint'] ?? null;
@@ -75,7 +79,8 @@ final class LoggingDetailsTest extends TestCase
         self::assertNotSame($expected, $fingerprint(LogLevel::Warning, 'Order 9b2a6f1e-0c4d-4a8b-9e1f-2a3b4c5d6e7f failed after 12 tries'));
     }
 
-    public function testEnrichmentKeepsTheEntryContextAndAddsTheRealHostAndPid(): void
+    #[Test]
+    public function enrichmentKeepsTheEntryContextAndAddsTheRealHostAndPid(): void
     {
         $entry = new ContextEnrichmentProcessor()->process(new LogEntry(LogLevel::Info, 'x', ['order' => 42]));
 
@@ -84,7 +89,8 @@ final class LoggingDetailsTest extends TestCase
         self::assertSame(getmypid(), $entry->context['pid'] ?? null);
     }
 
-    public function testBufferedLoggerFlushesAtOneHundredEntriesAndOnDestruction(): void
+    #[Test]
+    public function bufferedLoggerFlushesAtOneHundredEntriesAndOnDestruction(): void
     {
         $exporter = new SpyExporter();
         $logger = new BufferedLogger(new StructuredLogger(LogLevel::Debug), $exporter);
@@ -101,7 +107,8 @@ final class LoggingDetailsTest extends TestCase
         self::assertSame([0, 100, 101], [$beforeThreshold, $atThreshold, $exporter->exportedCount]);
     }
 
-    public function testHealthDurationsAreRoundedToHundredthsOfAMillisecond(): void
+    #[Test]
+    public function healthDurationsAreRoundedToHundredthsOfAMillisecond(): void
     {
         $checker = new HealthChecker(new SteppingClock(step: 1_234_567));
         $checker->register('fast', static fn(): HealthResult => HealthResult::healthy());
@@ -110,7 +117,8 @@ final class LoggingDetailsTest extends TestCase
         self::assertSame(0.0, HealthResult::healthy()->durationMs);
     }
 
-    public function testFailureMessagesNameWhatWasReturned(): void
+    #[Test]
+    public function failureMessagesNameWhatWasReturned(): void
     {
         $checker = new HealthChecker(new FrozenClock());
         // @phpstan-ignore argument.type (deliberately breaks the callable contract to test the runtime guard)
@@ -134,7 +142,8 @@ final class LoggingDetailsTest extends TestCase
         self::assertSame(['ok', 10], [$written[1] ?? null, $written[2] ?? null]);
     }
 
-    public function testNullHandlerCapturesOnlyWhenAsked(): void
+    #[Test]
+    public function nullHandlerCapturesOnlyWhenAsked(): void
     {
         $quiet = new NullHandler();
         $quiet->handle(new LogEntry(LogLevel::Info, 'x'));
@@ -142,7 +151,8 @@ final class LoggingDetailsTest extends TestCase
         self::assertSame([], $quiet->captured());
     }
 
-    public function testProcessorsRewriteOrDropEntriesAndTheClockStampsThem(): void
+    #[Test]
+    public function processorsRewriteOrDropEntriesAndTheClockStampsThem(): void
     {
         $handler = new NullHandler(capture: true);
         $logger = new StructuredLogger(LogLevel::Debug, clock: new FrozenClock(startNanos: 1_700_000_000_250_000_000));

@@ -9,13 +9,15 @@ use KaririCode\Observability\Core\Metrics\Exemplar;
 use KaririCode\Observability\Core\Metrics\MetricDescriptor;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Enum\MetricType;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class MetricRegistryV4Test extends TestCase
 {
     // ── MetricDescriptor ─────────────────────────────────────────────────
 
-    public function testDescribeRegistersDescriptor(): void
+    #[Test]
+    public function describeRegistersDescriptor(): void
     {
         $registry = new MetricRegistry();
         $desc = new MetricDescriptor('http_requests', MetricType::Counter, 'Total requests', 'req');
@@ -29,7 +31,8 @@ final class MetricRegistryV4Test extends TestCase
 
     // ── MetricView ───────────────────────────────────────────────────────
 
-    public function testViewFiltersLabelsOnIncrement(): void
+    #[Test]
+    public function viewFiltersLabelsOnIncrement(): void
     {
         $registry = new MetricRegistry();
         $registry->addView(new MetricView('http.*', allowedLabels: ['method']));
@@ -42,7 +45,8 @@ final class MetricRegistryV4Test extends TestCase
         $this->assertSame(['method' => 'GET'], $counter->labels);
     }
 
-    public function testViewFiltersLabelsOnHistogram(): void
+    #[Test]
+    public function viewFiltersLabelsOnHistogram(): void
     {
         $registry = new MetricRegistry([0.1, 1.0]);
         $registry->addView(new MetricView('http.*', allowedLabels: ['method']));
@@ -55,7 +59,8 @@ final class MetricRegistryV4Test extends TestCase
         $this->assertSame(['method' => 'POST'], $histogram->labels);
     }
 
-    public function testViewDoesNotAffectUnmatchedMetrics(): void
+    #[Test]
+    public function viewDoesNotAffectUnmatchedMetrics(): void
     {
         $registry = new MetricRegistry();
         $registry->addView(new MetricView('http.*', allowedLabels: ['method']));
@@ -69,7 +74,8 @@ final class MetricRegistryV4Test extends TestCase
         $this->assertSame(['method' => 'List', 'service' => 'users'], $counter->labels);
     }
 
-    public function testMultipleViewsApplyInOrder(): void
+    #[Test]
+    public function multipleViewsApplyInOrder(): void
     {
         $registry = new MetricRegistry();
         $registry->addView(new MetricView('*', allowedLabels: ['method', 'status', 'path']));
@@ -86,7 +92,8 @@ final class MetricRegistryV4Test extends TestCase
 
     // ── Exemplars ────────────────────────────────────────────────────────
 
-    public function testIncrementWithExemplarAttachesExemplar(): void
+    #[Test]
+    public function incrementWithExemplarAttachesExemplar(): void
     {
         $registry = new MetricRegistry();
         $exemplar = new Exemplar('trace-1', 'span-2', 1.0, 1234567890.0);
@@ -99,7 +106,8 @@ final class MetricRegistryV4Test extends TestCase
         $this->assertSame($exemplar, $counter->exemplar());
     }
 
-    public function testHistogramWithExemplarAttachesExemplar(): void
+    #[Test]
+    public function histogramWithExemplarAttachesExemplar(): void
     {
         $registry = new MetricRegistry([0.1, 1.0]);
         $exemplar = new Exemplar('trace-x', 'span-y', 0.5, 9999999.0);
@@ -116,7 +124,8 @@ final class MetricRegistryV4Test extends TestCase
 
     // ── Combined ─────────────────────────────────────────────────────────
 
-    public function testViewAndExemplarTogether(): void
+    #[Test]
+    public function viewAndExemplarTogether(): void
     {
         $registry = new MetricRegistry();
         $registry->addView(new MetricView('http.*', allowedLabels: ['method']));

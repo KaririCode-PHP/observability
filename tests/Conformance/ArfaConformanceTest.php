@@ -17,6 +17,7 @@ use KaririCode\Observability\Exception\ObCode;
 use PhpParser\Node;
 use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -43,12 +44,14 @@ final class ArfaConformanceTest extends TestCase
 
     // ── Spec V4.0 errata ─────────────────────────────────────────────────
 
-    public function testNoJsonSerialize(): void
+    #[Test]
+    public function noJsonSerialize(): void
     {
         self::assertSame([], $this->filesMatching('src', '/function\s+jsonSerialize\s*\(/'), 'E-001');
     }
 
-    public function testNoPropertyHooksOnReadonlyClasses(): void
+    #[Test]
+    public function noPropertyHooksOnReadonlyClasses(): void
     {
         $violations = [];
         foreach ($this->files('src') as $file) {
@@ -61,17 +64,20 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame([], $violations, 'E-002');
     }
 
-    public function testEnumsArePure(): void
+    #[Test]
+    public function enumsArePure(): void
     {
         self::assertSame(self::BACKED_ENUMS, $this->filesMatching('src', '/^\s*enum\s+\w+\s*:\s*\w+/m'), 'E-003');
     }
 
-    public function testNoToArrayOrFromArray(): void
+    #[Test]
+    public function noToArrayOrFromArray(): void
     {
         self::assertSame([], $this->filesMatching('src', '/function\s+(?:toArray|fromArray)\s*\(/'), 'E-004');
     }
 
-    public function testDocblocksHaveNoTautologicalOpeners(): void
+    #[Test]
+    public function docblocksHaveNoTautologicalOpeners(): void
     {
         self::assertSame(
             [],
@@ -80,7 +86,8 @@ final class ArfaConformanceTest extends TestCase
         );
     }
 
-    public function testConcreteClassesAreFinal(): void
+    #[Test]
+    public function concreteClassesAreFinal(): void
     {
         $violations = [];
         foreach ($this->files('src') as $file) {
@@ -95,7 +102,8 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame([], $violations, 'E-006');
     }
 
-    public function testDataCarriersAreFinalReadonly(): void
+    #[Test]
+    public function dataCarriersAreFinalReadonly(): void
     {
         $violations = [];
         foreach (['src/ValueObject', 'src/Event', 'src/Configuration'] as $directory) {
@@ -109,18 +117,20 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame([], $violations, 'E-008');
     }
 
-    public function testComposerDeclaresConformanceLevelOne(): void
+    #[Test]
+    public function composerDeclaresConformanceLevelOne(): void
     {
         $declared = self::path($this->composer(), 'extra', 'kariricode');
 
         self::assertSame(1, self::path($declared, 'arfa', 'level'), 'E-009, §29 G4');
         self::assertContains(self::path($declared, 'asvs', 'level'), [1, 2, 3], '§29 G4');
-        self::assertSame('4.6.0', self::path($declared, 'spec'), 'E-044');
+        self::assertSame('4.8.1', self::path($declared, 'spec'), 'E-044');
     }
 
     // ── Code Quality Directive V4.0 ──────────────────────────────────────
 
-    public function testSectionMarkersAreSeventyTwoCharacters(): void
+    #[Test]
+    public function sectionMarkersAreSeventyTwoCharacters(): void
     {
         $violations = [];
         foreach (array_merge($this->files('src'), $this->files('tests')) as $file) {
@@ -134,7 +144,8 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame([], $violations);
     }
 
-    public function testOneClassLikePerFile(): void
+    #[Test]
+    public function oneClassLikePerFile(): void
     {
         $violations = [];
         foreach (array_merge($this->files('src'), $this->files('tests')) as $file) {
@@ -146,7 +157,8 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame([], $violations);
     }
 
-    public function testStrictTypesEverywhere(): void
+    #[Test]
+    public function strictTypesEverywhere(): void
     {
         $violations = [];
         foreach (array_merge($this->files('src'), $this->files('tests')) as $file) {
@@ -158,7 +170,8 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame([], $violations);
     }
 
-    public function testNoInterfaceSuffixOrVagueNames(): void
+    #[Test]
+    public function noInterfaceSuffixOrVagueNames(): void
     {
         $violations = [];
         foreach ($this->files('src') as $file) {
@@ -173,26 +186,30 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame([], $violations);
     }
 
-    public function testNoMagicPropertyAccessors(): void
+    #[Test]
+    public function noMagicPropertyAccessors(): void
     {
         self::assertSame([], $this->filesMatching('src', '/function\s+__(?:get|set|isset|unset)\s*\(/'));
     }
 
-    public function testSpanStatusIsNeverAString(): void
+    #[Test]
+    public function spanStatusIsNeverAString(): void
     {
         self::assertSame([], $this->filesMatching('src', '/setStatus\(\s*[\'"]/'));
     }
 
     // ── Structure ────────────────────────────────────────────────────────
 
-    public function testContractsAreInterfaces(): void
+    #[Test]
+    public function contractsAreInterfaces(): void
     {
         foreach ($this->files('src/Contract') as $file) {
             self::assertTrue(interface_exists($this->className($file)), $this->relative($file));
         }
     }
 
-    public function testExceptionsExposeStaticFactories(): void
+    #[Test]
+    public function exceptionsExposeStaticFactories(): void
     {
         foreach ($this->exceptionFiles() as $file) {
             self::assertStringContainsString('public static function', $this->read($file), $this->relative($file));
@@ -200,7 +217,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testEachExceptionImplementsExactlyOneContractFamily(): void
+    #[Test]
+    public function eachExceptionImplementsExactlyOneContractFamily(): void
     {
         foreach ($this->exceptionFiles() as $file) {
             $class = new \ReflectionClass($this->className($file));
@@ -212,7 +230,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testEachExceptionExtendsAKaririCodeExceptionBaseAndTakesItsCodeFromObCode(): void
+    #[Test]
+    public function eachExceptionExtendsAKaririCodeExceptionBaseAndTakesItsCodeFromObCode(): void
     {
         foreach ($this->exceptionFiles() as $file) {
             $class = new \ReflectionClass($this->className($file));
@@ -228,14 +247,16 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame(['src/Exception/ObCode.php'], array_values($others), 'src/Exception holds the exceptions and their code table');
     }
 
-    public function testNoMutableStaticState(): void
+    #[Test]
+    public function noMutableStaticState(): void
     {
         foreach ($this->files('src') as $file) {
             self::assertDoesNotMatchRegularExpression('/^\s*(?:(?:public|protected|private)\s+)?static\s+(?!function\b|fn\b)[\w?\\\\|]*\s*\$/m', $this->read($file), '§12: ' . $this->relative($file));
         }
     }
 
-    public function testNoDuckTyping(): void
+    #[Test]
+    public function noDuckTyping(): void
     {
         foreach ($this->files('src') as $file) {
             $source = $this->read($file);
@@ -244,7 +265,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testRootQualityConfigurationIsPresentAndTheLockIsCommitted(): void
+    #[Test]
+    public function rootQualityConfigurationIsPresentAndTheLockIsCommitted(): void
     {
         foreach (['phpstan.neon', 'psalm.xml', 'phpunit.xml.dist', '.php-cs-fixer.dist.php', 'infection.json5', 'devkit.php', 'composer.lock'] as $config) {
             self::assertFileExists(self::ROOT . '/' . $config, '§31');
@@ -252,7 +274,8 @@ final class ArfaConformanceTest extends TestCase
         self::assertStringNotContainsString('composer.lock', (string) @file_get_contents(self::ROOT . '/.gitignore'), '§32');
     }
 
-    public function testKaririCodeDevkitInstallsThePinnedToolchain(): void
+    #[Test]
+    public function kaririCodeDevkitInstallsThePinnedToolchain(): void
     {
         $devkit = require self::ROOT . '/devkit.php';
         self::assertIsArray($devkit);
@@ -272,7 +295,8 @@ final class ArfaConformanceTest extends TestCase
     }
 
     /** Registry block 8200–8249 (CODE-BLOCKS.md of kariricode/exception). */
-    public function testErrorCodesStayInTheComponentRange(): void
+    #[Test]
+    public function errorCodesStayInTheComponentRange(): void
     {
         foreach (ObCode::cases() as $code) {
             self::assertTrue(ObCode::block()->contains($code->value), "ObCode::{$code->name} sits in 8200–8249");
@@ -280,7 +304,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testSamplersAndPropagatorsImplementTheirContracts(): void
+    #[Test]
+    public function samplersAndPropagatorsImplementTheirContracts(): void
     {
         foreach (glob(self::ROOT . '/src/Core/Sampling/*Sampler.php') ?: [] as $file) {
             self::assertContains(Sampler::class, class_implements($this->className($file)) ?: []);
@@ -290,12 +315,14 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testComposerRequiresTheContractPackage(): void
+    #[Test]
+    public function composerRequiresTheContractPackage(): void
     {
         self::assertIsString(self::path($this->composer(), 'require', 'kariricode/contract'));
     }
 
-    public function testRequiredDirectoriesExist(): void
+    #[Test]
+    public function requiredDirectoriesExist(): void
     {
         foreach (['src/Contract', 'src/Core', 'src/Core/Tracing', 'src/Core/Metrics', 'src/Core/Logging', 'src/Core/Exporter', 'src/Integration', 'src/Attribute', 'src/Provider', 'docs/adr', 'docs/spec'] as $directory) {
             self::assertDirectoryExists(self::ROOT . '/' . $directory);
@@ -304,7 +331,8 @@ final class ArfaConformanceTest extends TestCase
 
     // ── Spec V4.3.3 §17 and §30 ──────────────────────────────────────────
 
-    public function testDocblocksMeetTheFiveCommentCriteria(): void
+    #[Test]
+    public function docblocksMeetTheFiveCommentCriteria(): void
     {
         foreach ($this->files('src') as $file) {
             $doc = (string) new \ReflectionClass($this->className($file))->getDocComment();
@@ -319,7 +347,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testCallsWithThreeOrMoreArgumentsNameThem(): void
+    #[Test]
+    public function callsWithThreeOrMoreArgumentsNameThem(): void
     {
         $parser = new ParserFactory()->createForNewestSupportedVersion();
         $finder = new NodeFinder();

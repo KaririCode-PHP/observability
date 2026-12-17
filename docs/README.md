@@ -24,7 +24,8 @@
 | [ADR-018](adr/ADR-018-security-events.md) | Security events in the OWASP Logging Vocabulary | Accepted |
 | [ADR-019](adr/ADR-019-profiles-signal-deferred.md) | Profiles signal waits for OpenTelemetry Profiles to leave alpha | Accepted |
 | [ADR-020](adr/ADR-020-toolchain-through-kcode.md) | Quality gates through KaririCode Devkit, with the root configs | Accepted |
-| [ADR-021](adr/ADR-021-exceptions-and-the-ob-code-block.md) | Exceptions on the kariricode/exception bases, codes in ObCode | Accepted |
+| [ADR-021](adr/ADR-021-exceptions-and-the-ob-code-block.md) | Exceptions on the kariricode/exception bases, codes in ObCode | Accepted, amended by ADR-022 |
+| [ADR-022](adr/ADR-022-specification-4.8.1-failures-names-and-a-lane-that-reads.md) | Specification 4.8.1: one rule per named constructor, typed failure data, imposed names, a lane that reads | Accepted |
 
 ## Specification
 

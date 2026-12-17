@@ -10,20 +10,23 @@ use KaririCode\Observability\Core\SystemClock;
 use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Exception\ContextSlotException;
 use KaririCode\Observability\ValueObject\RequestId;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ContextAndClockTest extends TestCase
 {
     // ── SystemClock ──────────────────────────────────────────────────────
 
-    public function testSystemClockNow(): void
+    #[Test]
+    public function systemClockNow(): void
     {
         $clock = new SystemClock();
         $now = $clock->now();
         $this->assertInstanceOf(\DateTimeImmutable::class, $now);
     }
 
-    public function testSystemClockNanotimeIsMonotonic(): void
+    #[Test]
+    public function systemClockNanotimeIsMonotonic(): void
     {
         $clock = new SystemClock();
         $a = $clock->nanotime();
@@ -33,7 +36,8 @@ final class ContextAndClockTest extends TestCase
 
     // ── FrozenClock ──────────────────────────────────────────────────────
 
-    public function testFrozenClockReturnsFixedTime(): void
+    #[Test]
+    public function frozenClockReturnsFixedTime(): void
     {
         $fixed = new \DateTimeImmutable('2025-06-15T12:00:00Z');
         $clock = new FrozenClock($fixed, 5_000_000);
@@ -42,7 +46,8 @@ final class ContextAndClockTest extends TestCase
         $this->assertSame(5_000_000, $clock->nanotime());
     }
 
-    public function testFrozenClockAdvance(): void
+    #[Test]
+    public function frozenClockAdvance(): void
     {
         $clock = new FrozenClock();
         $clock->advanceNanos(100_000);
@@ -54,7 +59,8 @@ final class ContextAndClockTest extends TestCase
 
     // ── FiberContextStorage (contract ContextStorage) ────────────────────
 
-    public function testStoreFindAndClearInTheMainContext(): void
+    #[Test]
+    public function storeFindAndClearInTheMainContext(): void
     {
         $storage = new FiberContextStorage();
         $context = new SpanContext(str_repeat('ab', 16), str_repeat('cd', 8));
@@ -67,7 +73,8 @@ final class ContextAndClockTest extends TestCase
         $this->assertNull($storage->find(SpanContext::class));
     }
 
-    public function testEachFiberHasItsOwnSlots(): void
+    #[Test]
+    public function eachFiberHasItsOwnSlots(): void
     {
         $storage = new FiberContextStorage();
         $main = RequestId::fromHeader('main') ?? self::fail('valid ID');
@@ -88,7 +95,8 @@ final class ContextAndClockTest extends TestCase
         $this->assertSame($main, $mainWhileSuspended);
     }
 
-    public function testAFinishedFiberReleasesItsContext(): void
+    #[Test]
+    public function aFinishedFiberReleasesItsContext(): void
     {
         $storage = new FiberContextStorage();
         $fiber = new \Fiber(static function () use ($storage): void {
@@ -102,7 +110,8 @@ final class ContextAndClockTest extends TestCase
         $this->assertNull($probe->get(), 'The WeakMap must not keep a finished fiber alive');
     }
 
-    public function testStoringAValueOfAnotherTypeFailsAtOnce(): void
+    #[Test]
+    public function storingAValueOfAnotherTypeFailsAtOnce(): void
     {
         $this->expectException(ContextSlotException::class);
         $this->expectExceptionCode(8209);

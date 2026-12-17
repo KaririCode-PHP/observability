@@ -14,11 +14,13 @@ use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Core\Tracing\TracerImpl;
 use KaririCode\Observability\Enum\SpanKind;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class TracerImplV4Test extends TestCase
 {
-    public function testAlwaysOffSamplerReturnsNoopSpan(): void
+    #[Test]
+    public function alwaysOffSamplerReturnsNoopSpan(): void
     {
         $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOffSampler()));
         $span = $tracer->startSpan('dropped-op', SpanKind::Server);
@@ -28,7 +30,8 @@ final class TracerImplV4Test extends TestCase
         $this->assertSame($span, $tracer->activeSpan());
     }
 
-    public function testNoopSpanIsRemovedFromStackOnEnd(): void
+    #[Test]
+    public function noopSpanIsRemovedFromStackOnEnd(): void
     {
         $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOffSampler()));
         $span = $tracer->startSpan('noop');
@@ -37,7 +40,8 @@ final class TracerImplV4Test extends TestCase
         $this->assertNull($tracer->activeSpan());
     }
 
-    public function testNoopSpanNotExported(): void
+    #[Test]
+    public function noopSpanNotExported(): void
     {
         $exporter = new NullExporter();
         $tracer = new TracerImpl($exporter, options: new TracerOptions(sampler: new AlwaysOffSampler()));
@@ -49,7 +53,8 @@ final class TracerImplV4Test extends TestCase
         $this->assertSame(0, $exporter->exportCount());
     }
 
-    public function testAlwaysOnSamplerReturnsRecordingSpan(): void
+    #[Test]
+    public function alwaysOnSamplerReturnsRecordingSpan(): void
     {
         $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()));
         $span = $tracer->startSpan('recorded', SpanKind::Client);
@@ -58,7 +63,8 @@ final class TracerImplV4Test extends TestCase
         $this->assertTrue($span->isRecording());
     }
 
-    public function testNestedNoopSpansCleanUpCorrectly(): void
+    #[Test]
+    public function nestedNoopSpansCleanUpCorrectly(): void
     {
         $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOffSampler()));
 
@@ -72,7 +78,8 @@ final class TracerImplV4Test extends TestCase
         $this->assertNull($tracer->activeSpan());
     }
 
-    public function testContextStorageRemoteParent(): void
+    #[Test]
+    public function contextStorageRemoteParent(): void
     {
         $storage = new FiberContextStorage();
         $remoteTraceId = str_repeat('4b', 16);
@@ -91,7 +98,8 @@ final class TracerImplV4Test extends TestCase
         $storage->clear();
     }
 
-    public function testContextStorageNotUsedWhenStackHasParent(): void
+    #[Test]
+    public function contextStorageNotUsedWhenStackHasParent(): void
     {
         $storage = new FiberContextStorage();
         $storage->store(SpanContext::class, new SpanContext(str_repeat('a', 32), str_repeat('b', 16)));
@@ -109,7 +117,8 @@ final class TracerImplV4Test extends TestCase
         $storage->clear();
     }
 
-    public function testSamplerAttributesAppliedToSpan(): void
+    #[Test]
+    public function samplerAttributesAppliedToSpan(): void
     {
         // Create a sampler that adds attributes
         $customSampler = new class implements \KaririCode\Observability\Contract\Sampler {

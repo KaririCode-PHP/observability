@@ -8,18 +8,21 @@ use KaririCode\Observability\Attribute\Handler\MethodMetadata;
 use KaririCode\Observability\Attribute\Logged;
 use KaririCode\Observability\Attribute\Metered;
 use KaririCode\Observability\Attribute\Traced;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class MethodMetadataTest extends TestCase
 {
-    public function testQualifiedName(): void
+    #[Test]
+    public function qualifiedName(): void
     {
         $metadata = new MethodMetadata('App\\Service\\OrderService', 'process', null, null, null, 'order_service.process');
 
         self::assertSame('App\\Service\\OrderService::process', $metadata->qualifiedName());
     }
 
-    public function testPillarFlagsFollowThePresentAttributes(): void
+    #[Test]
+    public function pillarFlagsFollowThePresentAttributes(): void
     {
         $traced = new MethodMetadata('X', 'm', new Traced(), null, null, 'x.m');
         $metered = new MethodMetadata('X', 'm', null, new Metered(), null, 'x.m');

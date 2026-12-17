@@ -6,11 +6,13 @@ namespace KaririCode\Observability\Tests\Unit\Core\Tracing;
 
 use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Exception\InvalidTraceContextException;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class SpanContextTest extends TestCase
 {
-    public function testCreateGeneratesValidIds(): void
+    #[Test]
+    public function createGeneratesValidIds(): void
     {
         $context = SpanContext::create();
 
@@ -21,7 +23,8 @@ final class SpanContextTest extends TestCase
         self::assertNull($context->parentSpanId);
     }
 
-    public function testCreateInheritsParentTraceId(): void
+    #[Test]
+    public function createInheritsParentTraceId(): void
     {
         $parentTraceId = bin2hex(random_bytes(16));
         $parentSpanId = bin2hex(random_bytes(8));
@@ -33,7 +36,8 @@ final class SpanContextTest extends TestCase
         self::assertNotSame($parentSpanId, $context->spanId);
     }
 
-    public function testInvalidTraceIdThrows(): void
+    #[Test]
+    public function invalidTraceIdThrows(): void
     {
         $this->expectException(InvalidTraceContextException::class);
         $this->expectExceptionCode(8200);
@@ -41,7 +45,8 @@ final class SpanContextTest extends TestCase
         new SpanContext(traceId: 'invalid', spanId: bin2hex(random_bytes(8)));
     }
 
-    public function testInvalidSpanIdThrows(): void
+    #[Test]
+    public function invalidSpanIdThrows(): void
     {
         $this->expectException(InvalidTraceContextException::class);
         $this->expectExceptionCode(8201);
@@ -49,7 +54,8 @@ final class SpanContextTest extends TestCase
         new SpanContext(traceId: bin2hex(random_bytes(16)), spanId: 'bad');
     }
 
-    public function testTraceparentRoundTrip(): void
+    #[Test]
+    public function traceparentRoundTrip(): void
     {
         $original = SpanContext::create();
         $header = $original->toTraceparent();
@@ -61,13 +67,15 @@ final class SpanContextTest extends TestCase
         self::assertSame($original->spanId, $restored->spanId);
     }
 
-    public function testFromTraceparentReturnsNullOnInvalid(): void
+    #[Test]
+    public function fromTraceparentReturnsNullOnInvalid(): void
     {
         self::assertNull(SpanContext::fromTraceparent('garbage'));
         self::assertNull(SpanContext::fromTraceparent('01-abc-def-00'));
     }
 
-    public function testIsSampledReflectsFlags(): void
+    #[Test]
+    public function isSampledReflectsFlags(): void
     {
         $sampled = new SpanContext(bin2hex(random_bytes(16)), bin2hex(random_bytes(8)), traceFlags: 0x01);
         $notSampled = new SpanContext(bin2hex(random_bytes(16)), bin2hex(random_bytes(8)), traceFlags: 0x00);

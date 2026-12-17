@@ -9,11 +9,13 @@ use KaririCode\Observability\Core\Sampling\AlwaysOffSampler;
 use KaririCode\Observability\Core\Tracing\NoopSpan;
 use KaririCode\Observability\Core\Tracing\TracerImpl;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class TracerExportPipelineTest extends TestCase
 {
-    public function testSequentialRootSpansStartIndependentTraces(): void
+    #[Test]
+    public function sequentialRootSpansStartIndependentTraces(): void
     {
         $tracer = new TracerImpl();
 
@@ -25,7 +27,8 @@ final class TracerExportPipelineTest extends TestCase
         self::assertNotSame($first->traceId, $second->traceId);
     }
 
-    public function testChildSpanJoinsItsParentTrace(): void
+    #[Test]
+    public function childSpanJoinsItsParentTrace(): void
     {
         $tracer = new TracerImpl();
 
@@ -36,7 +39,8 @@ final class TracerExportPipelineTest extends TestCase
         self::assertSame($parent->spanId, $child->parentSpanId);
     }
 
-    public function testFlushExportsFinishedSpansAndFlushesTheExporter(): void
+    #[Test]
+    public function flushExportsFinishedSpansAndFlushesTheExporter(): void
     {
         $spy = new SpyExporter();
         $tracer = new TracerImpl(exporter: $spy, options: new TracerOptions(batchSize: 100));
@@ -50,7 +54,8 @@ final class TracerExportPipelineTest extends TestCase
         self::assertSame(1, $spy->flushCalls);
     }
 
-    public function testReachingTheBatchSizeExportsWithoutAnExplicitFlush(): void
+    #[Test]
+    public function reachingTheBatchSizeExportsWithoutAnExplicitFlush(): void
     {
         $spy = new SpyExporter();
         $tracer = new TracerImpl(exporter: $spy, options: new TracerOptions(batchSize: 2));
@@ -61,7 +66,8 @@ final class TracerExportPipelineTest extends TestCase
         self::assertSame(2, $spy->exportedCount);
     }
 
-    public function testExporterFailuresNeverReachTheCaller(): void
+    #[Test]
+    public function exporterFailuresNeverReachTheCaller(): void
     {
         $this->expectNotToPerformAssertions();
 
@@ -72,7 +78,8 @@ final class TracerExportPipelineTest extends TestCase
         $tracer->shutdown();
     }
 
-    public function testUnsampledSpansAreNeverExported(): void
+    #[Test]
+    public function unsampledSpansAreNeverExported(): void
     {
         $spy = new SpyExporter();
         $tracer = new TracerImpl(exporter: $spy, options: new TracerOptions(sampler: new AlwaysOffSampler()));
@@ -85,7 +92,8 @@ final class TracerExportPipelineTest extends TestCase
         self::assertSame(0, $spy->exportedCount);
     }
 
-    public function testShutdownDrainsAndClosesTheExporter(): void
+    #[Test]
+    public function shutdownDrainsAndClosesTheExporter(): void
     {
         $spy = new SpyExporter();
         $tracer = new TracerImpl(exporter: $spy, options: new TracerOptions(batchSize: 100));

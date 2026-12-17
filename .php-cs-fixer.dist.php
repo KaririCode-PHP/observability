@@ -12,7 +12,7 @@ $finder = Finder::create()
 return (new Config())
     ->setRiskyAllowed(true)
     ->setRules([
-        '@PER-CS3.0' => true,
+        '@PER-CS3x0' => true,
         '@PHP84Migration' => true,
         'declare_strict_types' => true,
         'no_unused_imports' => true,

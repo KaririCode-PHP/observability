@@ -8,6 +8,7 @@ use KaririCode\Observability\Core\Metrics\Exemplar;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Exception\InvalidMetricException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,7 +30,8 @@ final class MetricRegistryDetailsTest extends TestCase
 
     /** @param \Closure(MetricRegistry, Exemplar): void $record */
     #[DataProvider('recordingMethods')]
-    public function testEveryRecordingPathRejectsAnInvalidName(\Closure $record): void
+    #[Test]
+    public function everyRecordingPathRejectsAnInvalidName(\Closure $record): void
     {
         $this->expectException(InvalidMetricException::class);
         $this->expectExceptionCode(8220);
@@ -37,7 +39,8 @@ final class MetricRegistryDetailsTest extends TestCase
         $record(new MetricRegistry(), new Exemplar('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7', 1.0));
     }
 
-    public function testSeriesKeysAreCanonicalWhateverTheLabelOrder(): void
+    #[Test]
+    public function seriesKeysAreCanonicalWhateverTheLabelOrder(): void
     {
         $registry = new MetricRegistry();
         $registry->increment('jobs');
@@ -50,7 +53,8 @@ final class MetricRegistryDetailsTest extends TestCase
         self::assertSame(2.0, $counters['http_requests{method=GET,status=200}']->value());
     }
 
-    public function testSnapshotsHoldCopiesOfGaugesAndHistograms(): void
+    #[Test]
+    public function snapshotsHoldCopiesOfGaugesAndHistograms(): void
     {
         $registry = new MetricRegistry();
         $registry->gauge('depth', 1.0);
@@ -65,7 +69,8 @@ final class MetricRegistryDetailsTest extends TestCase
         self::assertSame(2, $registry->collect()->histograms['latency']->count());
     }
 
-    public function testAValueOnABoundaryCountsInThatBucket(): void
+    #[Test]
+    public function aValueOnABoundaryCountsInThatBucket(): void
     {
         $registry = new MetricRegistry([0.5, 1.0]);
         $registry->histogram('latency', 0.5);
@@ -75,7 +80,8 @@ final class MetricRegistryDetailsTest extends TestCase
         self::assertSame(1, $buckets[array_key_first($buckets)], 'le="0.5" includes 0.5');
     }
 
-    public function testAnExemplarWithoutTimestampCarriesZero(): void
+    #[Test]
+    public function anExemplarWithoutTimestampCarriesZero(): void
     {
         self::assertSame(0.0, new Exemplar('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7', 1.0)->timestamp);
     }

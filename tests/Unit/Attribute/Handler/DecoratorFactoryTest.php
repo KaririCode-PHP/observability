@@ -20,6 +20,7 @@ use KaririCode\Observability\Tests\Fixture\Decorator\InstrumentedMutator;
 use KaririCode\Observability\Tests\Fixture\Decorator\Mutator;
 use KaririCode\Observability\Tests\Fixture\Decorator\StaticBuilder;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class DecoratorFactoryTest extends TestCase
@@ -49,7 +50,8 @@ final class DecoratorFactoryTest extends TestCase
         }
     }
 
-    public function testDecoratorIsASubtypeOfTheInterfaceOnly(): void
+    #[Test]
+    public function decoratorIsASubtypeOfTheInterfaceOnly(): void
     {
         $decorated = $this->factory->decorate(new CheckoutService(), Checkout::class);
 
@@ -57,7 +59,8 @@ final class DecoratorFactoryTest extends TestCase
         self::assertNotInstanceOf(CheckoutService::class, $decorated);
     }
 
-    public function testInstrumentedMethodRecordsSpanAndMetrics(): void
+    #[Test]
+    public function instrumentedMethodRecordsSpanAndMetrics(): void
     {
         $this->factory->decorate(new CheckoutService(), Checkout::class)->pay('A-1', 10.0);
 
@@ -65,12 +68,14 @@ final class DecoratorFactoryTest extends TestCase
         self::assertContains('checkout_payments_total', $this->counterNames());
     }
 
-    public function testImplementationDefaultsKeepApplying(): void
+    #[Test]
+    public function implementationDefaultsKeepApplying(): void
     {
         self::assertSame('A-1:10:Usd', $this->factory->decorate(new CheckoutService(), Checkout::class)->pay('A-1', 10.0));
     }
 
-    public function testArgumentsOfEveryShapeAreForwarded(): void
+    #[Test]
+    public function argumentsOfEveryShapeAreForwarded(): void
     {
         $decorated = $this->factory->decorate(new CheckoutService(), Checkout::class);
 
@@ -81,7 +86,8 @@ final class DecoratorFactoryTest extends TestCase
         self::assertSame(['priority' => 1], $decorated->tags());
     }
 
-    public function testByReferenceParameterOfAPlainMethodKeepsTheReference(): void
+    #[Test]
+    public function byReferenceParameterOfAPlainMethodKeepsTheReference(): void
     {
         $value = 'MIXED';
         $this->factory->decorate(new CheckoutService(), Checkout::class)->normalize($value);
@@ -89,7 +95,8 @@ final class DecoratorFactoryTest extends TestCase
         self::assertSame('mixed', $value);
     }
 
-    public function testNeverReturningMethodRethrowsAndMarksTheSpan(): void
+    #[Test]
+    public function neverReturningMethodRethrowsAndMarksTheSpan(): void
     {
         $decorated = $this->factory->decorate(new CheckoutService(), Checkout::class);
 
@@ -102,7 +109,8 @@ final class DecoratorFactoryTest extends TestCase
         self::assertSame(SpanStatus::Error, $this->spans()[0]->status);
     }
 
-    public function testVoidStaticAndSelfMethodsDelegate(): void
+    #[Test]
+    public function voidStaticAndSelfMethodsDelegate(): void
     {
         $service = new CheckoutService();
         $decorated = $this->factory->decorate($service, Checkout::class);
@@ -113,7 +121,8 @@ final class DecoratorFactoryTest extends TestCase
         self::assertSame($service, $decorated->fluent());
     }
 
-    public function testSameSignatureYieldsTheSameClass(): void
+    #[Test]
+    public function sameSignatureYieldsTheSameClass(): void
     {
         $first = $this->factory->decorate(new CheckoutService(), Checkout::class);
         $second = $this->factory->decorate(new CheckoutService(), Checkout::class);
@@ -121,7 +130,8 @@ final class DecoratorFactoryTest extends TestCase
         self::assertSame($first::class, $second::class);
     }
 
-    public function testCachedFileIsReusedNotRewritten(): void
+    #[Test]
+    public function cachedFileIsReusedNotRewritten(): void
     {
         $first = $this->factory->warmUp([Checkout::class => CheckoutService::class]);
         $second = $this->factory->warmUp([Checkout::class => CheckoutService::class]);
@@ -130,7 +140,8 @@ final class DecoratorFactoryTest extends TestCase
         self::assertCount(1, glob($this->cacheDirectory . '/*.php') ?: []);
     }
 
-    public function testWarmUpWritesFilesAheadOfTime(): void
+    #[Test]
+    public function warmUpWritesFilesAheadOfTime(): void
     {
         $files = $this->factory->warmUp([Checkout::class => CheckoutService::class]);
 
@@ -139,14 +150,16 @@ final class DecoratorFactoryTest extends TestCase
         self::assertStringContainsString('implements \\' . Checkout::class, (string) file_get_contents($files[0]));
     }
 
-    public function testServiceWithoutAnnotationsIsReturnedUnchanged(): void
+    #[Test]
+    public function serviceWithoutAnnotationsIsReturnedUnchanged(): void
     {
         $plain = new \ArrayObject([1, 2]);
 
         self::assertSame($plain, $this->factory->decorate($plain, \Countable::class));
     }
 
-    public function testServiceMustImplementTheInterface(): void
+    #[Test]
+    public function serviceMustImplementTheInterface(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(8205);
@@ -154,21 +167,24 @@ final class DecoratorFactoryTest extends TestCase
         $this->factory->decorate(new StubService(), Checkout::class);
     }
 
-    public function testStaticReturnTypeIsRejected(): void
+    #[Test]
+    public function staticReturnTypeIsRejected(): void
     {
         $this->expectExceptionCode(8205);
 
         $this->factory->decorate(new StaticBuilder(), Builder::class);
     }
 
-    public function testInstrumentedByReferenceParameterIsRejected(): void
+    #[Test]
+    public function instrumentedByReferenceParameterIsRejected(): void
     {
         $this->expectExceptionCode(8205);
 
         $this->factory->decorate(new InstrumentedMutator(), Mutator::class);
     }
 
-    public function testUnwritableCacheDirectoryIsReported(): void
+    #[Test]
+    public function unwritableCacheDirectoryIsReported(): void
     {
         $blocker = $this->cacheDirectory . '-file';
         touch($blocker);

@@ -11,11 +11,13 @@ use KaririCode\Observability\Core\HealthCheck\HealthChecker;
 use KaririCode\Observability\Core\HealthCheck\HealthReport;
 use KaririCode\Observability\Core\HealthCheck\HealthResult;
 use KaririCode\Observability\Enum\HealthStatus;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class HealthCheckerTest extends TestCase
 {
-    public function testReportIsHealthyWhenEveryCheckPasses(): void
+    #[Test]
+    public function reportIsHealthyWhenEveryCheckPasses(): void
     {
         $checker = new HealthChecker();
         $checker->register('db', static fn(): HealthResult => HealthResult::healthy());
@@ -35,7 +37,8 @@ final class HealthCheckerTest extends TestCase
         self::assertSame([], $report->failures());
     }
 
-    public function testOneFailingCheckMakesTheReportUnhealthy(): void
+    #[Test]
+    public function oneFailingCheckMakesTheReportUnhealthy(): void
     {
         $checker = new HealthChecker();
         $checker->register('db', static fn(): HealthResult => HealthResult::healthy());
@@ -47,7 +50,8 @@ final class HealthCheckerTest extends TestCase
         self::assertSame(['queue'], array_keys($report->failures()));
     }
 
-    public function testThrowingCheckIsUnhealthyAndDoesNotEscape(): void
+    #[Test]
+    public function throwingCheckIsUnhealthyAndDoesNotEscape(): void
     {
         $checker = new HealthChecker();
         $checker->register('db', static fn(): never => throw new \RuntimeException('connection refused'));
@@ -58,7 +62,8 @@ final class HealthCheckerTest extends TestCase
         self::assertSame('connection refused', $result->message);
     }
 
-    public function testCallableReturningAnythingElseIsUnhealthy(): void
+    #[Test]
+    public function callableReturningAnythingElseIsUnhealthy(): void
     {
         $checker = new HealthChecker();
         // @phpstan-ignore argument.type (deliberate contract violation: the checker must survive it)
@@ -70,7 +75,8 @@ final class HealthCheckerTest extends TestCase
         self::assertStringContainsString('bool', $result->message);
     }
 
-    public function testEveryResultCarriesItsMeasuredDuration(): void
+    #[Test]
+    public function everyResultCarriesItsMeasuredDuration(): void
     {
         $checker = new HealthChecker();
         $checker->register('slow', static function (): HealthResult {
@@ -82,7 +88,8 @@ final class HealthCheckerTest extends TestCase
         self::assertGreaterThanOrEqual(1.0, $checker->run()->checks['slow']->durationMs);
     }
 
-    public function testStatusIsDerivedFromTheChecks(): void
+    #[Test]
+    public function statusIsDerivedFromTheChecks(): void
     {
         self::assertSame(HealthStatus::Healthy, new HealthReport([])->status);
         self::assertSame(
@@ -91,12 +98,14 @@ final class HealthCheckerTest extends TestCase
         );
     }
 
-    public function testDatabaseCheckRunsSelectOne(): void
+    #[Test]
+    public function databaseCheckRunsSelectOne(): void
     {
         self::assertTrue(new DatabaseCheck(new \PDO('sqlite::memory:'))->check()->isHealthy());
     }
 
-    public function testCacheCheckCompletesTheRoundTripAndCleansUp(): void
+    #[Test]
+    public function cacheCheckCompletesTheRoundTripAndCleansUp(): void
     {
         /** @var array<string, string> $store */
         $store = [];
@@ -120,7 +129,8 @@ final class HealthCheckerTest extends TestCase
         self::assertSame([], $store);
     }
 
-    public function testCacheCheckReportsAFailedWrite(): void
+    #[Test]
+    public function cacheCheckReportsAFailedWrite(): void
     {
         $check = new CacheCheck(
             static fn(string $key, string $value, int $ttl): bool => false,

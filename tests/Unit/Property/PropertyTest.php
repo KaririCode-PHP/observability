@@ -20,6 +20,7 @@ use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Integration\PayloadSigner;
 use KaririCode\Observability\ValueObject\LogEntry;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -37,7 +38,8 @@ final class PropertyTest extends TestCase
 
     private const array TEXT = ['a', 'Z', '9', ' ', '"', '\\', "\n", '=', ',', '{', '}', 'é', '漢', '.', '@', '-', "\t", '\'', '%'];
 
-    public function testW3cTraceContextRoundTripsEveryValidContext(): void
+    #[Test]
+    public function w3cTraceContextRoundTripsEveryValidContext(): void
     {
         $this->forAll(static function (Randomizer $random, int $seed): void {
             $ids = new IdGenerator($random);
@@ -54,7 +56,8 @@ final class PropertyTest extends TestCase
         });
     }
 
-    public function testB3RoundTripsIdsSamplingAndParent(): void
+    #[Test]
+    public function b3RoundTripsIdsSamplingAndParent(): void
     {
         $this->forAll(static function (Randomizer $random, int $seed): void {
             $ids = new IdGenerator($random);
@@ -72,7 +75,8 @@ final class PropertyTest extends TestCase
         });
     }
 
-    public function testExtractionNeverThrowsOnUntrustedHeaders(): void
+    #[Test]
+    public function extractionNeverThrowsOnUntrustedHeaders(): void
     {
         $this->forAll(static function (Randomizer $random, int $seed): void {
             $garbage = self::text($random, 80);
@@ -87,7 +91,8 @@ final class PropertyTest extends TestCase
         });
     }
 
-    public function testRatioSamplingIsDeterministicAndMonotonicInTheRatio(): void
+    #[Test]
+    public function ratioSamplingIsDeterministicAndMonotonicInTheRatio(): void
     {
         $this->forAll(static function (Randomizer $random, int $seed): void {
             $traceId = new IdGenerator($random)->traceId();
@@ -100,7 +105,8 @@ final class PropertyTest extends TestCase
         });
     }
 
-    public function testRedactionIsIdempotent(): void
+    #[Test]
+    public function redactionIsIdempotent(): void
     {
         $tokens = ['user@example.com', '4111 1111 1111 1111', '123.456.789-09', '12.345.678/0001-90', 'Bearer abc.def.ghi', 'password=hunter2', 'hello', 'world', '42'];
         $redaction = new RedactionProcessor();
@@ -114,7 +120,8 @@ final class PropertyTest extends TestCase
         });
     }
 
-    public function testPrometheusLabelValuesSurviveEscaping(): void
+    #[Test]
+    public function prometheusLabelValuesSurviveEscaping(): void
     {
         $this->forAll(static function (Randomizer $random, int $seed): void {
             $value = self::text($random, 24);
@@ -128,7 +135,8 @@ final class PropertyTest extends TestCase
         });
     }
 
-    public function testBackoffDelaysStayWithinTheJitterBand(): void
+    #[Test]
+    public function backoffDelaysStayWithinTheJitterBand(): void
     {
         $this->forAll(static function (Randomizer $random, int $seed): void {
             $base = $random->getInt(1, 1_000);
@@ -144,7 +152,8 @@ final class PropertyTest extends TestCase
         });
     }
 
-    public function testTheActiveSpanIsAlwaysTheLastOneStillOpen(): void
+    #[Test]
+    public function theActiveSpanIsAlwaysTheLastOneStillOpen(): void
     {
         $this->forAll(static function (Randomizer $random, int $seed): void {
             $ids = new IdGenerator($random);
@@ -168,7 +177,8 @@ final class PropertyTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testSignedEnvelopesVerifyAndAnySingleByteChangeIsRejected(): void
+    #[Test]
+    public function signedEnvelopesVerifyAndAnySingleByteChangeIsRejected(): void
     {
         $signer = new PayloadSigner(str_repeat('k', 32));
 

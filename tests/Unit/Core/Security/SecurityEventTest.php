@@ -15,6 +15,7 @@ use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Exception\InvalidSecurityEventException;
 use KaririCode\Observability\Provider\ObservabilityServiceProvider;
 use Nyholm\Psr7\Factory\Psr17Factory;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -25,7 +26,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  */
 final class SecurityEventTest extends TestCase
 {
-    public function testNamedEventsFollowTheVocabularyNamesAndLevels(): void
+    #[Test]
+    public function namedEventsFollowTheVocabularyNamesAndLevels(): void
     {
         $events = [
             SecurityEvent::authnLoginSuccess('joebob1'),
@@ -45,7 +47,8 @@ final class SecurityEventTest extends TestCase
         );
     }
 
-    public function testArgumentsCannotInjectSeparatorsOrLines(): void
+    #[Test]
+    public function argumentsCannotInjectSeparatorsOrLines(): void
     {
         $event = SecurityEvent::authnLoginFail("eve,admin:x\nlevel=critical" . str_repeat('a', 200));
 
@@ -56,7 +59,8 @@ final class SecurityEventTest extends TestCase
         ]);
     }
 
-    public function testAnInvalidTypeIsRejected(): void
+    #[Test]
+    public function anInvalidTypeIsRejected(): void
     {
         $this->expectException(InvalidSecurityEventException::class);
         $this->expectExceptionCode(8216);
@@ -64,7 +68,8 @@ final class SecurityEventTest extends TestCase
         new SecurityEvent('Login Failed', LogLevel::Warning, 'User login failed');
     }
 
-    public function testTheRecorderLogsTheVocabularyStringAndCountsTheEvent(): void
+    #[Test]
+    public function theRecorderLogsTheVocabularyStringAndCountsTheEvent(): void
     {
         $handler = new NullHandler(capture: true);
         $logger = new StructuredLogger(LogLevel::Info, channel: 'security');
@@ -79,7 +84,8 @@ final class SecurityEventTest extends TestCase
         self::assertSame(['security_events_total', ['event' => 'authz_fail'], 1.0], [$counter->name, $counter->labels, $counter->value()]);
     }
 
-    public function testTheProviderRecordsOnAnUnlimitedSecurityChannel(): void
+    #[Test]
+    public function theProviderRecordsOnAnUnlimitedSecurityChannel(): void
     {
         $provider = new ObservabilityServiceProvider(['logging' => ['level' => 'Error', 'rate_limit' => 0.001, 'stream' => 'php://memory']]);
 
@@ -89,7 +95,8 @@ final class SecurityEventTest extends TestCase
         self::assertSame(1.0, $counter->value(), 'Info is recorded even with logging.level = Error');
     }
 
-    public function testThePackageReportsItsOwnRefusalsWhenARecorderIsGiven(): void
+    #[Test]
+    public function thePackageReportsItsOwnRefusalsWhenARecorderIsGiven(): void
     {
         $metrics = new MetricRegistry();
         $recorder = new SecurityEventRecorder(new StructuredLogger(LogLevel::Info, channel: 'security'), $metrics);

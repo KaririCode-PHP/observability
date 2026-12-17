@@ -10,6 +10,7 @@ use KaririCode\Observability\Core\Metrics\Exemplar;
 use KaririCode\Observability\Core\Metrics\MetricDescriptor;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Enum\MetricType;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -18,7 +19,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ExpositionFormatTest extends TestCase
 {
-    public function testOpenMetricsExpositionIsByteExact(): void
+    #[Test]
+    public function openMetricsExpositionIsByteExact(): void
     {
         self::assertSame(<<<'TEXT'
             # TYPE jobs counter
@@ -38,7 +40,8 @@ final class ExpositionFormatTest extends TestCase
             TEXT, new PrometheusExporter($this->registry(), openMetrics: true)->render());
     }
 
-    public function testTextExpositionIsByteExact(): void
+    #[Test]
+    public function textExpositionIsByteExact(): void
     {
         self::assertSame(<<<'TEXT'
             # TYPE jobs counter

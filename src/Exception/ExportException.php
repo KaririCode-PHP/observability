@@ -28,6 +28,9 @@ use KaririCode\Exception\RuntimeException;
  */
 final class ExportException extends RuntimeException
 {
+    /** The exporter that failed. */
+    public private(set) ?string $exporter = null;
+
     private function __construct(ObCode $code, string $message)
     {
         parent::__construct(errorCode: $code, message: $message);
@@ -35,7 +38,10 @@ final class ExportException extends RuntimeException
 
     public static function failed(string $exporter): self
     {
-        return new self(ObCode::ExportFailed, "Export through {$exporter} failed; the retry policy or circuit breaker decides what follows.");
+        $failed = new self(ObCode::ExportFailed, 'Export through ' . self::quote($exporter) . ' failed; the retry policy or circuit breaker decides what follows.');
+        $failed->exporter = $exporter;
+
+        return $failed;
     }
 
     public static function streamUnavailable(): self

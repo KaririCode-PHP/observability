@@ -260,7 +260,8 @@ Every exception extends the kariricode/exception base of its family, keeps a pri
 | 8200 / 8201 | `InvalidTraceContextException` (Validation) | `invalidTraceId` / `invalidSpanId` | malformed or all-zero ID |
 | 8203 | `ConfigurationException` (Configuration) | `invalidSamplingRatio` | ratio outside [0, 1] |
 | 8204 | `ConfigurationException` | `discoveryUnavailable` | directory scan without a class finder |
-| 8205 / 8206 | `ConfigurationException` | `decoratorUnsupported` / `decoratorCacheUnwritable` | generated decorators |
+| 8205 | `ConfigurationException` | `targetNotAnInterface`, `implementationNotOfInterface`, `implementationAnonymous`, `interfaceHasProperties`, `methodReturnsByReference`, `instrumentedParameterByReference`, `reflectionTypeUnknown`, `staticReturnType`, `parentWithoutParentClass`, `objectDefaultValue`, `decoratorNotOfInterface`, `generatedClassMissing` (`decoratorUnsupported`, deprecated until 6.0.0) | a decorator that cannot be generated |
+| 8206 | `ConfigurationException` | `decoratorCacheUnwritable` | the decorator cache cannot be written |
 | 8207 | `ConfigurationException` | `providerNotRegistered` | `boot()` before `register()` |
 | 8208 | `ConfigurationException` | `invalidSetting` | out-of-range `LogRate`, `BreakerThresholds`, `QueueWorkerOptions`, retry policy |
 | 8216 | `InvalidSecurityEventException` (Validation) | `invalidType` | security event type outside `[a-z][a-z0-9_]{0,63}` |

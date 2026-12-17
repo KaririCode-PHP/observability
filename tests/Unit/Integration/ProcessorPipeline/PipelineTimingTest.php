@@ -17,6 +17,7 @@ use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\Integration\ProcessorPipeline\MetricsProcessor;
 use KaririCode\Observability\Integration\ProcessorPipeline\ObservabilityProcessor;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -35,7 +36,8 @@ final class PipelineTimingTest extends TestCase
         $this->metrics = new MetricRegistry();
     }
 
-    public function testMetricsDecoratorRecordsCountAndExactDuration(): void
+    #[Test]
+    public function metricsDecoratorRecordsCountAndExactDuration(): void
     {
         $decorated = MetricsProcessor::decorate($this->metrics, $this->taking(3_000_000), 'stage', $this->clock);
 
@@ -44,7 +46,8 @@ final class PipelineTimingTest extends TestCase
         self::assertSame(['stage_duration_ms' => 3.0], self::sums($this->metrics->collect()));
     }
 
-    public function testMetricsDecoratorCountsErrorsAndNamesAnonymousProcessors(): void
+    #[Test]
+    public function metricsDecoratorCountsErrorsAndNamesAnonymousProcessors(): void
     {
         $decorated = MetricsProcessor::decorate($this->metrics, $this->failing(), clock: $this->clock);
 
@@ -57,14 +60,16 @@ final class PipelineTimingTest extends TestCase
         self::assertSame(['processor.anonymous_errors_total' => 1.0, 'processor.anonymous_total' => 1.0], self::counters($this->metrics->collect()));
     }
 
-    public function testMetricsStageMeasuresItsOwnPosition(): void
+    #[Test]
+    public function metricsStageMeasuresItsOwnPosition(): void
     {
         self::assertSame('x', new MetricsProcessor($this->metrics, 'pipeline.validate', $this->clock)->process('x'));
         self::assertSame(['pipeline.validate_total' => 1.0], self::counters($this->metrics->collect()));
         self::assertSame(['pipeline.validate_duration_ms' => 0.0], self::sums($this->metrics->collect()));
     }
 
-    public function testObservabilityDecoratorRecordsSpanMetricsAndFailure(): void
+    #[Test]
+    public function observabilityDecoratorRecordsSpanMetricsAndFailure(): void
     {
         $exporter = new SpyExporter();
         $tracer = new TracerImpl($exporter, new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()), clock: $this->clock);
@@ -87,7 +92,8 @@ final class PipelineTimingTest extends TestCase
         self::assertSame(['sanitize_duration_ms' => 2.0], self::sums($this->metrics->collect()));
     }
 
-    public function testObservabilityStageRecordsTheInputType(): void
+    #[Test]
+    public function observabilityStageRecordsTheInputType(): void
     {
         $exporter = new SpyExporter();
         $tracer = new TracerImpl($exporter, new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()), clock: $this->clock);

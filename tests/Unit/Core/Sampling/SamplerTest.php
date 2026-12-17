@@ -13,11 +13,13 @@ use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
 use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Exception\ConfigurationException;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class SamplerTest extends TestCase
 {
-    public function testSamplingResultDrop(): void
+    #[Test]
+    public function samplingResultDrop(): void
     {
         $result = SamplingResult::drop();
         $this->assertFalse($result->isRecording());
@@ -25,28 +27,32 @@ final class SamplerTest extends TestCase
         $this->assertSame(SamplingDecision::Drop, $result->decision);
     }
 
-    public function testSamplingResultRecordOnly(): void
+    #[Test]
+    public function samplingResultRecordOnly(): void
     {
         $result = SamplingResult::recordOnly();
         $this->assertTrue($result->isRecording());
         $this->assertFalse($result->isSampled());
     }
 
-    public function testSamplingResultRecordAndSample(): void
+    #[Test]
+    public function samplingResultRecordAndSample(): void
     {
         $result = SamplingResult::recordAndSample();
         $this->assertTrue($result->isRecording());
         $this->assertTrue($result->isSampled());
     }
 
-    public function testSamplingResultCarriesAttributes(): void
+    #[Test]
+    public function samplingResultCarriesAttributes(): void
     {
         $result = new SamplingResult(SamplingDecision::RecordAndSample, ['key' => 'value'], 'vendor=test');
         $this->assertSame(['key' => 'value'], $result->attributes);
         $this->assertSame('vendor=test', $result->traceState);
     }
 
-    public function testAlwaysOnSamplerAcceptsEverything(): void
+    #[Test]
+    public function alwaysOnSamplerAcceptsEverything(): void
     {
         $sampler = new AlwaysOnSampler();
         $result = $sampler->shouldSample('a' . str_repeat('0', 31), 'test', SpanKind::Internal);
@@ -54,7 +60,8 @@ final class SamplerTest extends TestCase
         $this->assertSame('AlwaysOnSampler', $sampler->description());
     }
 
-    public function testAlwaysOffSamplerDropsEverything(): void
+    #[Test]
+    public function alwaysOffSamplerDropsEverything(): void
     {
         $sampler = new AlwaysOffSampler();
         $result = $sampler->shouldSample('a' . str_repeat('0', 31), 'test', SpanKind::Server);
@@ -62,7 +69,8 @@ final class SamplerTest extends TestCase
         $this->assertSame('AlwaysOffSampler', $sampler->description());
     }
 
-    public function testRatioSamplerFullRateAcceptsAll(): void
+    #[Test]
+    public function ratioSamplerFullRateAcceptsAll(): void
     {
         $sampler = new TraceIdRatioSampler(1.0);
         for ($i = 0; $i < 50; $i++) {
@@ -71,7 +79,8 @@ final class SamplerTest extends TestCase
         }
     }
 
-    public function testRatioSamplerZeroRateDropsAll(): void
+    #[Test]
+    public function ratioSamplerZeroRateDropsAll(): void
     {
         $sampler = new TraceIdRatioSampler(0.0);
         for ($i = 0; $i < 50; $i++) {
@@ -80,7 +89,8 @@ final class SamplerTest extends TestCase
         }
     }
 
-    public function testRatioSamplerDeterministicForSameTraceId(): void
+    #[Test]
+    public function ratioSamplerDeterministicForSameTraceId(): void
     {
         $sampler = new TraceIdRatioSampler(0.5);
         $traceId = bin2hex(random_bytes(16));
@@ -91,20 +101,23 @@ final class SamplerTest extends TestCase
         }
     }
 
-    public function testRatioSamplerRejectsInvalidRatio(): void
+    #[Test]
+    public function ratioSamplerRejectsInvalidRatio(): void
     {
         $this->expectException(ConfigurationException::class);
         new TraceIdRatioSampler(1.5);
     }
 
-    public function testParentBasedDelegatesRootToRootSampler(): void
+    #[Test]
+    public function parentBasedDelegatesRootToRootSampler(): void
     {
         $sampler = new ParentBasedSampler(new AlwaysOnSampler());
         $result = $sampler->shouldSample(bin2hex(random_bytes(16)), 'op', SpanKind::Internal);
         $this->assertTrue($result->isSampled());
     }
 
-    public function testParentBasedFollowsSampledParent(): void
+    #[Test]
+    public function parentBasedFollowsSampledParent(): void
     {
         $sampler = new ParentBasedSampler(new AlwaysOffSampler());
         $parent = SpanContext::create();
@@ -112,7 +125,8 @@ final class SamplerTest extends TestCase
         $this->assertTrue($result->isSampled());
     }
 
-    public function testParentBasedRespectsUnsampledParent(): void
+    #[Test]
+    public function parentBasedRespectsUnsampledParent(): void
     {
         $sampler = new ParentBasedSampler(new AlwaysOnSampler());
         $parent = new SpanContext(bin2hex(random_bytes(16)), bin2hex(random_bytes(8)), traceFlags: 0);
@@ -120,7 +134,8 @@ final class SamplerTest extends TestCase
         $this->assertFalse($result->isRecording());
     }
 
-    public function testParentBasedDescription(): void
+    #[Test]
+    public function parentBasedDescription(): void
     {
         $sampler = new ParentBasedSampler(new TraceIdRatioSampler(0.1));
         $this->assertSame('ParentBased(TraceIdRatioSampler(0.1))', $sampler->description());

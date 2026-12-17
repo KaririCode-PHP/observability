@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 Traces, metrics and structured logs behind one facade, with OpenTelemetry-compatible wire formats.
 
@@ -521,7 +522,7 @@ echo json_encode([
 - `DatabaseCheck` — `SELECT 1`; tolerates drivers without `ATTR_TIMEOUT`, e.g. pgsql;
 - `CacheCheck` — write → read → delete.
 
-Every exception extends the kariricode/exception base of one kariricode/contract family, so the edge maps it without knowing this package (ADR-021). `$e->errorCode` is an `ObCode` case, `getCode()` its integer, and the message starts with `[OB_<code>]`. Messages never repeat the rejected value.
+Every exception extends the kariricode/exception base of one kariricode/contract family, so the edge maps it without knowing this package (ADR-021). `$e->errorCode` is an `ObCode` case, `getCode()` its integer, and the message starts with `[OB_<code>]`. Messages never repeat the rejected value. Each named constructor states one rule and sets typed data that a handler reads instead of the message: `$setting`, `$interface`, `$implementation`, `$method`, `$metric`, `$serviceId`… (ADR-022).
 
 ```php
 use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
@@ -668,11 +669,11 @@ $result = $observed->process($input);
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | OB 8200–8249 |
@@ -725,7 +726,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 129 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 2 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 129 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
@@ -734,6 +735,7 @@ kcode init               # once: the toolchain pinned in devkit.php (ADR-020)
 composer check           # cs-check, phpstan, psalm, complexity, the three suites, mutation
 composer security        # validate, audit of both locks, secret scan, fail-closed group
 composer sbom            # CycloneDX 1.5 from composer.lock
+composer perf-cachegrind # the lane's instructions, with OPcache and with JIT, where Valgrind is installed (ADR-022)
 composer bench
 ```
 

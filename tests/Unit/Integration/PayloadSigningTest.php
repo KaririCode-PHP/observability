@@ -15,6 +15,7 @@ use KaririCode\Observability\Integration\QueueWorker;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use KaririCode\Observability\Tests\Fixture\Queue\InMemoryQueue;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -28,7 +29,8 @@ final class PayloadSigningTest extends TestCase
     private const string KEY = 'test-key-0123456789abcdef0123456789abcdef';
 
     #[Group('fail-closed')]
-    public function testASignedPayloadVerifiesAndAnAlteredOneDoesNot(): void
+    #[Test]
+    public function aSignedPayloadVerifiesAndAnAlteredOneDoesNot(): void
     {
         $signer = new PayloadSigner(self::KEY);
         $envelope = $signer->sign('payload');
@@ -41,7 +43,8 @@ final class PayloadSigningTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testAShortKeyIsRejected(): void
+    #[Test]
+    public function aShortKeyIsRejected(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(8208);
@@ -50,7 +53,8 @@ final class PayloadSigningTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testTheWorkerExportsSignedBatchesAndDropsEverythingElse(): void
+    #[Test]
+    public function theWorkerExportsSignedBatchesAndDropsEverythingElse(): void
     {
         $signer = new PayloadSigner(self::KEY);
         $queue = new InMemoryQueue();
@@ -77,7 +81,8 @@ final class PayloadSigningTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testRotationAcceptsThePreviousKeyUntilItIsDropped(): void
+    #[Test]
+    public function rotationAcceptsThePreviousKeyUntilItIsDropped(): void
     {
         $old = new PayloadSigner(self::KEY);
         $next = str_repeat('n', 32);
@@ -89,7 +94,8 @@ final class PayloadSigningTest extends TestCase
     }
 
     #[Group('fail-closed')]
-    public function testEveryAcceptedKeyMustBeLongEnough(): void
+    #[Test]
+    public function everyAcceptedKeyMustBeLongEnough(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(8208);

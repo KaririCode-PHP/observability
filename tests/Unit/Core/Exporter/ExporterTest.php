@@ -12,6 +12,7 @@ use KaririCode\Observability\Core\Metrics\Exemplar;
 use KaririCode\Observability\Core\Metrics\MetricDescriptor;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Enum\MetricType;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -20,7 +21,8 @@ final class ExporterTest extends TestCase
 {
     // ── AsyncBatchExporter ───────────────────────────────────────────────
 
-    public function testAsyncBatchExporterBuffersUntilThreshold(): void
+    #[Test]
+    public function asyncBatchExporterBuffersUntilThreshold(): void
     {
         $inner = new NullExporter();
         $exporter = new AsyncBatchExporter($inner, batchSize: 3);
@@ -34,7 +36,8 @@ final class ExporterTest extends TestCase
         $this->assertSame(0, $exporter->pendingCount());
     }
 
-    public function testAsyncBatchExporterManualFlush(): void
+    #[Test]
+    public function asyncBatchExporterManualFlush(): void
     {
         $inner = new NullExporter();
         $exporter = new AsyncBatchExporter($inner, batchSize: 100);
@@ -47,7 +50,8 @@ final class ExporterTest extends TestCase
         $this->assertSame(0, $exporter->pendingCount());
     }
 
-    public function testAsyncBatchExporterEmptyFlush(): void
+    #[Test]
+    public function asyncBatchExporterEmptyFlush(): void
     {
         $inner = new NullExporter();
         $exporter = new AsyncBatchExporter($inner, batchSize: 100);
@@ -56,7 +60,8 @@ final class ExporterTest extends TestCase
         $this->assertSame(0, $inner->exportCount());
     }
 
-    public function testAsyncBatchExporterShutdownDrainsBuffer(): void
+    #[Test]
+    public function asyncBatchExporterShutdownDrainsBuffer(): void
     {
         $inner = new NullExporter();
         $exporter = new AsyncBatchExporter($inner, batchSize: 100);
@@ -66,7 +71,8 @@ final class ExporterTest extends TestCase
         $this->assertSame(1, $inner->exportCount());
     }
 
-    public function testAsyncBatchExporterRetriesOnFailure(): void
+    #[Test]
+    public function asyncBatchExporterRetriesOnFailure(): void
     {
         $failingExporter = new class implements \KaririCode\Observability\Contract\Exporter {
             public int $attempts = 0;
@@ -111,7 +117,8 @@ final class ExporterTest extends TestCase
 
     // ── PrometheusExporter ───────────────────────────────────────────────
 
-    public function testPrometheusExporterRendersCounters(): void
+    #[Test]
+    public function prometheusExporterRendersCounters(): void
     {
         $registry = new MetricRegistry();
         $registry->increment('http_requests_total', 5.0, ['method' => 'GET']);
@@ -123,7 +130,8 @@ final class ExporterTest extends TestCase
         $this->assertStringContainsString('http_requests_total{method="GET"} 5', $output);
     }
 
-    public function testPrometheusExporterRendersGauges(): void
+    #[Test]
+    public function prometheusExporterRendersGauges(): void
     {
         $registry = new MetricRegistry();
         $registry->gauge('temperature', 23.5, ['room' => 'server']);
@@ -135,7 +143,8 @@ final class ExporterTest extends TestCase
         $this->assertStringContainsString('temperature{room="server"} 23.5', $output);
     }
 
-    public function testPrometheusExporterRendersHistograms(): void
+    #[Test]
+    public function prometheusExporterRendersHistograms(): void
     {
         $registry = new MetricRegistry([0.1, 0.5, 1.0]);
         $registry->histogram('http_duration', 0.3);
@@ -151,7 +160,8 @@ final class ExporterTest extends TestCase
         $this->assertStringContainsString('http_duration_count 1', $output);
     }
 
-    public function testPrometheusExporterRendersHelpFromDescriptor(): void
+    #[Test]
+    public function prometheusExporterRendersHelpFromDescriptor(): void
     {
         $registry = new MetricRegistry();
         $registry->describe(new MetricDescriptor('http_requests_total', MetricType::Counter, 'Total HTTP requests', 'requests'));
@@ -164,7 +174,8 @@ final class ExporterTest extends TestCase
         $this->assertStringNotContainsString('# UNIT', $output); // UNIT exists only in OpenMetrics
     }
 
-    public function testPrometheusExporterRendersExemplar(): void
+    #[Test]
+    public function prometheusExporterRendersExemplar(): void
     {
         $registry = new MetricRegistry();
         $exemplar = new Exemplar('abc123', 'def456', 42.0, 1234567890.0);
@@ -177,7 +188,8 @@ final class ExporterTest extends TestCase
         $this->assertStringContainsString('span_id="def456"', $output);
     }
 
-    public function testPrometheusExporterEscapesLabelValues(): void
+    #[Test]
+    public function prometheusExporterEscapesLabelValues(): void
     {
         $registry = new MetricRegistry();
         $registry->increment('test_metric', 1.0, ['path' => '/api/"v1"']);
@@ -188,7 +200,8 @@ final class ExporterTest extends TestCase
         $this->assertStringContainsString('path="/api/\\"v1\\""', $output);
     }
 
-    public function testPrometheusExporterNoDuplicateTypeLines(): void
+    #[Test]
+    public function prometheusExporterNoDuplicateTypeLines(): void
     {
         $registry = new MetricRegistry();
         $registry->increment('requests', 1.0, ['method' => 'GET']);

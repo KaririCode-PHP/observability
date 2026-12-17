@@ -16,6 +16,7 @@ use KaririCode\Observability\Event\MetricRecordedEvent;
 use KaririCode\Observability\Event\SpanEndedEvent;
 use KaririCode\Observability\Event\SpanStartedEvent;
 use KaririCode\Observability\Integration\ObservabilityEventPublisher;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ObservabilityEventPublisherTest extends TestCase
@@ -34,7 +35,8 @@ final class ObservabilityEventPublisherTest extends TestCase
         );
     }
 
-    public function testOnSpanStartedDispatchesEvent(): void
+    #[Test]
+    public function onSpanStartedDispatchesEvent(): void
     {
         $this->publisher->onSpanStarted(new SpanImpl(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), 'http.request', SpanKind::Server));
 
@@ -47,7 +49,8 @@ final class ObservabilityEventPublisherTest extends TestCase
         $this->assertSame(SpanKind::Server, $event->kind);
     }
 
-    public function testOnSpanStartedWithParent(): void
+    #[Test]
+    public function onSpanStartedWithParent(): void
     {
         $this->publisher->onSpanStarted(new SpanImpl(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7', 'a0b1c2d3e4f50617'), 'child', SpanKind::Internal));
 
@@ -56,7 +59,8 @@ final class ObservabilityEventPublisherTest extends TestCase
         $this->assertSame('a0b1c2d3e4f50617', $event->parentSpanId);
     }
 
-    public function testOnSpanEndedDispatchesEvent(): void
+    #[Test]
+    public function onSpanEndedDispatchesEvent(): void
     {
         $clock = new FrozenClock(startNanos: 0);
         $span = new SpanImpl(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), 'db.query', SpanKind::Client, new SpanOptions(clock: $clock));
@@ -79,7 +83,8 @@ final class ObservabilityEventPublisherTest extends TestCase
         $this->assertSame(1, $event->eventCount);
     }
 
-    public function testOnMetricRecordedDispatchesEvent(): void
+    #[Test]
+    public function onMetricRecordedDispatchesEvent(): void
     {
         $this->publisher->onMetricRecorded('http.requests', MetricType::Counter, 1.0, ['method' => 'GET']);
 
@@ -91,7 +96,8 @@ final class ObservabilityEventPublisherTest extends TestCase
         $this->assertSame(['method' => 'GET'], $event->labels);
     }
 
-    public function testOnExportCompletedDispatchesEvent(): void
+    #[Test]
+    public function onExportCompletedDispatchesEvent(): void
     {
         $this->publisher->onExportCompleted('OtlpJsonExporter', 42, true, 150.3);
 
@@ -103,7 +109,8 @@ final class ObservabilityEventPublisherTest extends TestCase
         $this->assertSame(150.3, $event->durationMs);
     }
 
-    public function testMultipleEventsAccumulate(): void
+    #[Test]
+    public function multipleEventsAccumulate(): void
     {
         $span = new SpanImpl(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), 'a', SpanKind::Internal);
         $this->publisher->onSpanStarted($span);

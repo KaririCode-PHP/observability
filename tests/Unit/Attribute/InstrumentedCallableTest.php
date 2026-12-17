@@ -21,6 +21,7 @@ use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\ValueObject\LogEntry;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,12 +30,14 @@ use PHPUnit\Framework\TestCase;
  */
 final class InstrumentedCallableTest extends TestCase
 {
-    public function testReturnValueIsPreserved(): void
+    #[Test]
+    public function returnValueIsPreserved(): void
     {
         self::assertSame(10, (new InstrumentedCallable(static fn(int $x): int => $x * 2, self::metadata()))(5));
     }
 
-    public function testSuccessEndsTheSpanAndLeavesItsStatusUnset(): void
+    #[Test]
+    public function successEndsTheSpanAndLeavesItsStatusUnset(): void
     {
         $span = $this->createMock(Span::class);
         $span->expects(self::never())->method('setStatus');
@@ -47,7 +50,8 @@ final class InstrumentedCallableTest extends TestCase
         self::assertSame('result', $callable());
     }
 
-    public function testFailureSetsErrorStatusAndRecordsTheException(): void
+    #[Test]
+    public function failureSetsErrorStatusAndRecordsTheException(): void
     {
         $span = $this->createMock(Span::class);
         $span->expects(self::once())->method('setStatus')->with(SpanStatus::Error, 'fail');
@@ -66,7 +70,8 @@ final class InstrumentedCallableTest extends TestCase
         $callable();
     }
 
-    public function testDurationIsMeasuredWithTheTelemetryClock(): void
+    #[Test]
+    public function durationIsMeasuredWithTheTelemetryClock(): void
     {
         $registry = new MetricRegistry();
         $clock = new FrozenClock(startNanos: 0);
@@ -88,7 +93,8 @@ final class InstrumentedCallableTest extends TestCase
         self::assertSame(12.5, $histogram->sum());
     }
 
-    public function testFailureIncrementsTheErrorCounter(): void
+    #[Test]
+    public function failureIncrementsTheErrorCounter(): void
     {
         $registry = new MetricRegistry();
         $callable = new InstrumentedCallable(
@@ -107,7 +113,8 @@ final class InstrumentedCallableTest extends TestCase
         self::assertSame(['ops_errors_total', 'ops_total'], $names);
     }
 
-    public function testAPillarWithoutItsAttributeIsSkipped(): void
+    #[Test]
+    public function aPillarWithoutItsAttributeIsSkipped(): void
     {
         $registry = new MetricRegistry();
 
@@ -116,7 +123,8 @@ final class InstrumentedCallableTest extends TestCase
         self::assertSame([], $registry->collect()->counters, 'No #[Metered], so no metrics even with a registry');
     }
 
-    public function testLoggerReceivesEntryAndExit(): void
+    #[Test]
+    public function loggerReceivesEntryAndExit(): void
     {
         $handler = new NullHandler(capture: true);
         $logger = new StructuredLogger(LogLevel::Debug);

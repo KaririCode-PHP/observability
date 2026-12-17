@@ -2,6 +2,52 @@
 
 All notable changes to `kariricode/observability`. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [5.1.0] — 2026-12-17
+
+Conformance with KaririCode Specification 4.8.1 (ADR-022). Nothing a 5.0
+caller uses is removed; codes and families stay.
+
+### Added
+
+- Twelve named constructors for the decorators code 8205 refuses (§8.4,
+  E-073): `targetNotAnInterface()`, `implementationNotOfInterface()`,
+  `implementationAnonymous()`, `interfaceHasProperties()`,
+  `methodReturnsByReference()`, `instrumentedParameterByReference()`,
+  `reflectionTypeUnknown()`, `staticReturnType()`,
+  `parentWithoutParentClass()`, `objectDefaultValue()`,
+  `decoratorNotOfInterface()` and `generatedClassMissing()`.
+- Typed failure data, `public private(set)`: `$setting`, `$interface`,
+  `$implementation`, `$method`, `$parameter`, `$className`, `$type`,
+  `$exporter`, `$metric`, `$handler`, `$serviceId`, `$expectedType`.
+- The lane runs with JIT too; `ExceptionShapeTest` and `TestNamesTest` in
+  the conformance suite.
+
+### Changed
+
+- `DecoratorSourceGenerator` throws each refusal where it finds it,
+  carrying the interface and the class in an `@internal`
+  `DecorationTarget` instead of a closure that built the exception (E-074).
+- The messages of `ContextSlotException`, `ExportException`,
+  `InvalidMetricException`, `LogHandlerException` and
+  `ServiceResolutionException`, and of the decorator refusals, quote the
+  names they carry.
+- `shouldSample` keeps its name, which the OpenTelemetry trace SDK
+  imposes; the conformance suite records why (E-089).
+- Six inline overrides name the analyser limitation beside them (E-077).
+- The 437 tests with a `test` prefix take the name of the behaviour they
+  check (§19.8, E-091).
+- The lane reads every span and the counter, keeps the cycle collector off
+  and fails when a count differs (§13.4, E-094); its counts replace the
+  5.0.0 baseline, and 5.1.0 counts within 0.01% of 5.0.0 on it.
+- The PER-CS rule set takes its canonical name, `@PER-CS3x0`.
+- CI runs KaririCode Devkit 1.9.0 from its release PHAR, checked by
+  SHA-256; `composer.json` declares Specification 4.8.1.
+
+### Deprecated
+
+- `ConfigurationException::decoratorUnsupported()`, which takes a text:
+  use the named constructor of the rule. It goes in 6.0.0.
+
 ## [5.0.0] — 2026-12-16
 
 The folders of `src/` follow the project structure of the KaririCode

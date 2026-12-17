@@ -8,6 +8,7 @@ use KaririCode\Observability\Core\Logging\Handler\NullHandler;
 use KaririCode\Observability\Core\Logging\PsrLogger;
 use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Enum\LogLevel;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\InvalidArgumentException;
 use Psr\Log\LogLevel as PsrLevel;
@@ -26,7 +27,8 @@ final class PsrLoggerTest extends TestCase
         $this->logger = new PsrLogger($inner);
     }
 
-    public function testEveryPsrLevelMapsToTheSameRfc5424Level(): void
+    #[Test]
+    public function everyPsrLevelMapsToTheSameRfc5424Level(): void
     {
         foreach ([PsrLevel::EMERGENCY, PsrLevel::ALERT, PsrLevel::CRITICAL, PsrLevel::ERROR, PsrLevel::WARNING, PsrLevel::NOTICE, PsrLevel::INFO, PsrLevel::DEBUG] as $level) {
             $this->logger->log($level, $level);
@@ -36,7 +38,8 @@ final class PsrLoggerTest extends TestCase
         self::assertSame(['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug'], $levels);
     }
 
-    public function testStringableMessagesAndIntegerKeysAreAccepted(): void
+    #[Test]
+    public function stringableMessagesAndIntegerKeysAreAccepted(): void
     {
         $message = new class implements \Stringable {
             public function __toString(): string
@@ -52,7 +55,8 @@ final class PsrLoggerTest extends TestCase
         self::assertSame(['id' => 42, '7' => 'positional'], array_intersect_key($entry->context, ['id' => 0, '7' => 0]));
     }
 
-    public function testAnUnknownLevelIsRejectedAsPsr3Requires(): void
+    #[Test]
+    public function anUnknownLevelIsRejectedAsPsr3Requires(): void
     {
         $this->expectException(InvalidArgumentException::class);
 

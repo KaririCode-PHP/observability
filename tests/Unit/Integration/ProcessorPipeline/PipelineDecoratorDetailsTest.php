@@ -15,6 +15,7 @@ use KaririCode\Observability\Integration\ProcessorPipeline\TracingProcessor;
 use KaririCode\Observability\Tests\Fixture\Clock\SteppingClock;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use KaririCode\Observability\Tests\Fixture\Pipeline\TrimWhitespace;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -24,7 +25,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class PipelineDecoratorDetailsTest extends TestCase
 {
-    public function testStagesMeasureExactlyOneClockStep(): void
+    #[Test]
+    public function stagesMeasureExactlyOneClockStep(): void
     {
         $metrics = new MetricRegistry();
         $tracer = new TracerImpl(new SpyExporter());
@@ -38,7 +40,8 @@ final class PipelineDecoratorDetailsTest extends TestCase
         );
     }
 
-    public function testDecoratorsMeasureExactlyOneClockStepAndNameThemselvesAfterTheProcessor(): void
+    #[Test]
+    public function decoratorsMeasureExactlyOneClockStepAndNameThemselvesAfterTheProcessor(): void
     {
         $metrics = new MetricRegistry();
         $exporter = new SpyExporter();
@@ -53,7 +56,8 @@ final class PipelineDecoratorDetailsTest extends TestCase
         self::assertSame(['processor.trim_whitespace', 'processor.trim_whitespace'], array_map(static fn(SpanImpl $span): string => $span->name, $this->spans($exporter)));
     }
 
-    public function testTracingDecoratorRecordsTypesAndTheFailure(): void
+    #[Test]
+    public function tracingDecoratorRecordsTypesAndTheFailure(): void
     {
         $exporter = new SpyExporter();
         $tracer = new TracerImpl($exporter);
@@ -82,7 +86,8 @@ final class PipelineDecoratorDetailsTest extends TestCase
         self::assertSame(['exception'], array_map(static fn(array $event): string => $event['name'], $fail->events));
     }
 
-    public function testObservabilityDecoratorWorksWithoutATracerOrWithoutMetrics(): void
+    #[Test]
+    public function observabilityDecoratorWorksWithoutATracerOrWithoutMetrics(): void
     {
         $metrics = new MetricRegistry();
         $failing = new class implements Processor {

@@ -25,6 +25,9 @@ use KaririCode\Exception\RuntimeException;
  */
 final class ContextSlotException extends RuntimeException
 {
+    /** The class the slot was read as. */
+    public private(set) string $type = '';
+
     private function __construct(ObCode $code, string $message)
     {
         parent::__construct(errorCode: $code, message: $message);
@@ -32,6 +35,9 @@ final class ContextSlotException extends RuntimeException
 
     public static function typeMismatch(string $type): self
     {
-        return new self(ObCode::ContextSlotTypeMismatch, "The value stored under {$type} is not an instance of that type.");
+        $mismatch = new self(ObCode::ContextSlotTypeMismatch, 'The value stored under ' . self::quote($type) . ' is not an instance of that type.');
+        $mismatch->type = $type;
+
+        return $mismatch;
     }
 }

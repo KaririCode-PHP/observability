@@ -10,33 +10,38 @@ use KaririCode\Observability\Exception\InvalidTraceContextException;
 use KaririCode\Observability\ValueObject\LogEntry;
 use KaririCode\Observability\ValueObject\MetricPoint;
 use KaririCode\Observability\ValueObject\TraceId;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ValueObjectTest extends TestCase
 {
     // ── TraceId ──────────────────────────────────────────────────────────
 
-    public function testTraceIdGenerate(): void
+    #[Test]
+    public function traceIdGenerate(): void
     {
         $id = TraceId::generate();
         self::assertSame(32, strlen($id->value));
         self::assertTrue(ctype_xdigit($id->value));
     }
 
-    public function testTraceIdNormalizesToLowercase(): void
+    #[Test]
+    public function traceIdNormalizesToLowercase(): void
     {
         $hex = strtoupper(bin2hex(random_bytes(16)));
         $id = new TraceId($hex);
         self::assertSame(strtolower($hex), $id->value);
     }
 
-    public function testTraceIdRejectsAllZeros(): void
+    #[Test]
+    public function traceIdRejectsAllZeros(): void
     {
         $this->expectException(InvalidTraceContextException::class);
         new TraceId(str_repeat('0', 32));
     }
 
-    public function testTraceIdEquals(): void
+    #[Test]
+    public function traceIdEquals(): void
     {
         $hex = bin2hex(random_bytes(16));
         $a = new TraceId($hex);
@@ -44,7 +49,8 @@ final class ValueObjectTest extends TestCase
         self::assertTrue($a->equals($b));
     }
 
-    public function testTraceIdStringRepresentation(): void
+    #[Test]
+    public function traceIdStringRepresentation(): void
     {
         $hex = bin2hex(random_bytes(16));
         $id = new TraceId($hex);
@@ -53,7 +59,8 @@ final class ValueObjectTest extends TestCase
 
     // ── LogEntry ─────────────────────────────────────────────────────────
 
-    public function testLogEntryCreate(): void
+    #[Test]
+    public function logEntryCreate(): void
     {
         $entry = LogEntry::create(LogLevel::Info, 'hello', ['key' => 'val']);
 
@@ -63,7 +70,8 @@ final class ValueObjectTest extends TestCase
         self::assertGreaterThan(0.0, $entry->timestamp);
     }
 
-    public function testLogEntryWithTraceContext(): void
+    #[Test]
+    public function logEntryWithTraceContext(): void
     {
         $entry = LogEntry::create(LogLevel::Error, 'fail');
         $enriched = $entry->withTraceContext('abc123def456abc123def456abc123de', 'span1234span1234');
@@ -76,7 +84,8 @@ final class ValueObjectTest extends TestCase
 
     // ── MetricPoint ──────────────────────────────────────────────────────
 
-    public function testMetricPointCounter(): void
+    #[Test]
+    public function metricPointCounter(): void
     {
         $point = MetricPoint::counter('requests', 42.0, ['method' => 'GET']);
 
@@ -87,13 +96,15 @@ final class ValueObjectTest extends TestCase
         self::assertGreaterThan(0.0, $point->timestamp);
     }
 
-    public function testMetricPointGauge(): void
+    #[Test]
+    public function metricPointGauge(): void
     {
         $point = MetricPoint::gauge('memory_mb', 256.5);
         self::assertSame(MetricType::Gauge, $point->type);
     }
 
-    public function testMetricPointHistogram(): void
+    #[Test]
+    public function metricPointHistogram(): void
     {
         $point = MetricPoint::histogram('latency_ms', 12.5);
         self::assertSame(MetricType::Histogram, $point->type);

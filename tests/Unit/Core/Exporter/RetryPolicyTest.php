@@ -11,6 +11,7 @@ use KaririCode\Observability\Core\Exporter\ExportRetrier;
 use KaririCode\Observability\Exception\ConfigurationException;
 use KaririCode\Observability\Exception\ExportException;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -21,7 +22,8 @@ use Random\Randomizer;
  */
 final class RetryPolicyTest extends TestCase
 {
-    public function testTheBuiltInPolicyRetriesUpToItsLimitWithBoundedJitter(): void
+    #[Test]
+    public function theBuiltInPolicyRetriesUpToItsLimitWithBoundedJitter(): void
     {
         $policy = new ExponentialBackoffPolicy(maxRetries: 3, baseDelayMs: 100, maxDelayMs: 300, randomizer: new Randomizer(new Mt19937(1)));
         $error = ExportException::failed('X');
@@ -34,7 +36,8 @@ final class RetryPolicyTest extends TestCase
         }
     }
 
-    public function testInvalidSettingsAreRejectedAtConstruction(): void
+    #[Test]
+    public function invalidSettingsAreRejectedAtConstruction(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(8208);
@@ -42,7 +45,8 @@ final class RetryPolicyTest extends TestCase
         new ExponentialBackoffPolicy(maxRetries: 1, baseDelayMs: 500, maxDelayMs: 100);
     }
 
-    public function testTheRetrierHandsFalseReturnsToThePolicyAsExportExceptions(): void
+    #[Test]
+    public function theRetrierHandsFalseReturnsToThePolicyAsExportExceptions(): void
     {
         $policy = new class implements RetryPolicy {
             /** @var list<array{class-string, int}> */
@@ -76,7 +80,8 @@ final class RetryPolicyTest extends TestCase
         self::assertSame([5], $waits);
     }
 
-    public function testBatchExporterUsesAnInjectedEcosystemPolicy(): void
+    #[Test]
+    public function batchExporterUsesAnInjectedEcosystemPolicy(): void
     {
         $never = new class implements RetryPolicy {
             public function shouldRetry(\Throwable $error, int $attempt): bool

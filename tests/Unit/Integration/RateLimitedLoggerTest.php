@@ -11,6 +11,7 @@ use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Integration\RateLimitedLogger;
 use KaririCode\Observability\Tests\Fixture\Resilience\FakeRateLimiter;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class RateLimitedLoggerTest extends TestCase
@@ -25,7 +26,8 @@ final class RateLimitedLoggerTest extends TestCase
         $this->inner->addHandler($this->handler);
     }
 
-    public function testPassesThroughUnderTheLimit(): void
+    #[Test]
+    public function passesThroughUnderTheLimit(): void
     {
         $logger = new RateLimitedLogger($this->inner, rate: new LogRate(100.0, 10.0));
 
@@ -37,7 +39,8 @@ final class RateLimitedLoggerTest extends TestCase
         self::assertSame(0, $logger->droppedCount);
     }
 
-    public function testDropsOnceTheBucketIsEmpty(): void
+    #[Test]
+    public function dropsOnceTheBucketIsEmpty(): void
     {
         $logger = new RateLimitedLogger($this->inner, rate: new LogRate(0.001, 3.0), clock: new FrozenClock());
 
@@ -49,7 +52,8 @@ final class RateLimitedLoggerTest extends TestCase
         self::assertSame(7, $logger->droppedCount);
     }
 
-    public function testErrorAndAboveAreNeverDropped(): void
+    #[Test]
+    public function errorAndAboveAreNeverDropped(): void
     {
         $logger = new RateLimitedLogger($this->inner, rate: new LogRate(0.001, 1.0), clock: new FrozenClock());
 
@@ -66,7 +70,8 @@ final class RateLimitedLoggerTest extends TestCase
         self::assertSame(2, $logger->droppedCount);
     }
 
-    public function testEcosystemLimiterDecides(): void
+    #[Test]
+    public function ecosystemLimiterDecides(): void
     {
         $limiter = new FakeRateLimiter(allowed: false);
         $logger = new RateLimitedLogger($this->inner, rateLimiter: $limiter);
@@ -77,7 +82,8 @@ final class RateLimitedLoggerTest extends TestCase
         self::assertCount(1, $this->handler->captured());
     }
 
-    public function testFailingLimiterFailsOpen(): void
+    #[Test]
+    public function failingLimiterFailsOpen(): void
     {
         $limiter = new FakeRateLimiter(unreachable: true);
         $logger = new RateLimitedLogger($this->inner, rateLimiter: $limiter);

@@ -28,6 +28,9 @@ use KaririCode\Exception\RuntimeException;
  */
 final class LogHandlerException extends RuntimeException
 {
+    /** The handler that cannot open its destination. */
+    public private(set) string $handler = '';
+
     private function __construct(ObCode $code, string $message)
     {
         parent::__construct(errorCode: $code, message: $message);
@@ -35,6 +38,9 @@ final class LogHandlerException extends RuntimeException
 
     public static function failed(string $handler): self
     {
-        return new self(ObCode::LogHandlerFailed, "{$handler} cannot open its destination: check the configured path and permissions.");
+        $failed = new self(ObCode::LogHandlerFailed, self::quote($handler) . ' cannot open its destination: check the configured path and permissions.');
+        $failed->handler = $handler;
+
+        return $failed;
     }
 }

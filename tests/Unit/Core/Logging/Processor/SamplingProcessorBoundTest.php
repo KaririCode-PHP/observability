@@ -7,12 +7,14 @@ namespace KaririCode\Observability\Tests\Unit\Core\Logging\Processor;
 use KaririCode\Observability\Core\Logging\Processor\SamplingProcessor;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\ValueObject\LogEntry;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /** The per-message token buckets must not grow without bound in workers. */
 final class SamplingProcessorBoundTest extends TestCase
 {
-    public function testLeastRecentlyUsedFingerprintIsEvicted(): void
+    #[Test]
+    public function leastRecentlyUsedFingerprintIsEvicted(): void
     {
         $processor = new SamplingProcessor(maxPerSecond: 1.0, maxTrackedMessages: 2);
         $first = LogEntry::create(LogLevel::Info, 'message a');

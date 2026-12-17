@@ -6,11 +6,13 @@ namespace KaririCode\Observability\Tests\Unit\Core\Exporter;
 
 use KaririCode\Observability\Core\Exporter\BatchExporter;
 use KaririCode\Observability\Core\Exporter\NullExporter;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class BatchExporterTest extends TestCase
 {
-    public function testBuffersUntilThreshold(): void
+    #[Test]
+    public function buffersUntilThreshold(): void
     {
         $delegate = new NullExporter();
         $exporter = new BatchExporter($delegate, batchSize: 3);
@@ -23,7 +25,8 @@ final class BatchExporterTest extends TestCase
         self::assertSame(1, $delegate->exportCount());
     }
 
-    public function testFlushDrainsBuffer(): void
+    #[Test]
+    public function flushDrainsBuffer(): void
     {
         $delegate = new NullExporter();
         $exporter = new BatchExporter($delegate, batchSize: 100);
@@ -35,7 +38,8 @@ final class BatchExporterTest extends TestCase
         self::assertSame(1, $delegate->exportCount());
     }
 
-    public function testFlushOnEmptyBufferIsNoop(): void
+    #[Test]
+    public function flushOnEmptyBufferIsNoop(): void
     {
         $delegate = new NullExporter();
         $exporter = new BatchExporter($delegate);
@@ -44,7 +48,8 @@ final class BatchExporterTest extends TestCase
         self::assertSame(0, $delegate->exportCount());
     }
 
-    public function testShutdownFlushesAndDelegates(): void
+    #[Test]
+    public function shutdownFlushesAndDelegates(): void
     {
         $delegate = new NullExporter();
         $exporter = new BatchExporter($delegate, batchSize: 100);

@@ -10,11 +10,13 @@ use KaririCode\Observability\Attribute\Observable;
 use KaririCode\Observability\Attribute\Traced;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ObservableTest extends TestCase
 {
-    public function testExpandsToTraced(): void
+    #[Test]
+    public function expandsToTraced(): void
     {
         $traced = new Observable(spanName: 'test', kind: SpanKind::Client, attributes: ['tier' => 'gold'], recordArgs: true)->toTraced();
 
@@ -24,7 +26,8 @@ final class ObservableTest extends TestCase
         self::assertTrue($traced->recordArgs);
     }
 
-    public function testExpandsToMetered(): void
+    #[Test]
+    public function expandsToMetered(): void
     {
         $metered = new Observable(metricName: 'ops', labels: ['env' => 'prod'])->toMetered();
 
@@ -32,7 +35,8 @@ final class ObservableTest extends TestCase
         self::assertSame(['env' => 'prod'], $metered->labels);
     }
 
-    public function testExpandsToLogged(): void
+    #[Test]
+    public function expandsToLogged(): void
     {
         $logged = new Observable(recordArgs: true, recordResult: true)->toLogged();
 
@@ -40,7 +44,8 @@ final class ObservableTest extends TestCase
         self::assertTrue($logged->logResult);
     }
 
-    public function testAttributeDefaults(): void
+    #[Test]
+    public function attributeDefaults(): void
     {
         $traced = new Traced();
         $metered = new Metered();

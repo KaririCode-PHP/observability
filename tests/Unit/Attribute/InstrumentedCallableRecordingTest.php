@@ -23,6 +23,7 @@ use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use KaririCode\Observability\ValueObject\LogEntry;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -48,7 +49,8 @@ final class InstrumentedCallableRecordingTest extends TestCase
         $this->logger->addHandler($this->logs);
     }
 
-    public function testArgumentsAndResultAreDescribedNeverDumped(): void
+    #[Test]
+    public function argumentsAndResultAreDescribedNeverDumped(): void
     {
         $stream = fopen('php://memory', 'r');
         $callable = $this->instrumented(static fn(mixed ...$args): string => 'done', new Traced(
@@ -71,7 +73,8 @@ final class InstrumentedCallableRecordingTest extends TestCase
         ], $span->attributes);
     }
 
-    public function testAFailureMarksTheSpanAndKeepsTheExceptionEventUnlessDisabled(): void
+    #[Test]
+    public function aFailureMarksTheSpanAndKeepsTheExceptionEventUnlessDisabled(): void
     {
         $recorded = $this->instrumented(static fn(): never => throw new \DomainException('boom'), new Traced(spanName: 'a'));
         $silent = $this->instrumented(static fn(): never => throw new \DomainException('boom'), new Traced(spanName: 'b', recordException: false));
@@ -91,7 +94,8 @@ final class InstrumentedCallableRecordingTest extends TestCase
         self::assertSame([SpanStatus::Error, 0], [$second->status, count($second->events)]);
     }
 
-    public function testLogLevelsAndContextsFollowTheLoggedAttribute(): void
+    #[Test]
+    public function logLevelsAndContextsFollowTheLoggedAttribute(): void
     {
         $logged = new Logged(entryLevel: LogLevel::Info, exitLevel: LogLevel::Notice, errorLevel: LogLevel::Critical, logArgs: true, logResult: true);
         $double = new InstrumentedCallable(static fn(int $x): int => $x * 2, self::metadata(logged: $logged), new Telemetry(logger: $this->logger));
@@ -111,7 +115,8 @@ final class InstrumentedCallableRecordingTest extends TestCase
         ], array_map(static fn(LogEntry $entry): array => [$entry->level, $entry->message, $entry->context], $this->logs->captured()));
     }
 
-    public function testMetricSwitchesAndLabelsAreHonoured(): void
+    #[Test]
+    public function metricSwitchesAndLabelsAreHonoured(): void
     {
         $registry = new MetricRegistry();
         $callable = new InstrumentedCallable(
@@ -133,7 +138,8 @@ final class InstrumentedCallableRecordingTest extends TestCase
         self::assertSame([], $snapshot->histograms);
     }
 
-    public function testBrokenTelemetryNeverBreaksTheCall(): void
+    #[Test]
+    public function brokenTelemetryNeverBreaksTheCall(): void
     {
         $logger = $this->createMock(Logger::class);
         $logger->method('log')->willThrowException(new \RuntimeException('sink down'));

@@ -11,13 +11,15 @@ use KaririCode\Observability\Core\Metrics\Exemplar;
 use KaririCode\Observability\Core\Metrics\MetricDescriptor;
 use KaririCode\Observability\Enum\MetricType;
 use KaririCode\Observability\ValueObject\Resource;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigurationAndVOTest extends TestCase
 {
     // ── SpanLimits ───────────────────────────────────────────────────────
 
-    public function testSpanLimitsDefaults(): void
+    #[Test]
+    public function spanLimitsDefaults(): void
     {
         $limits = new SpanLimits();
         $this->assertSame(128, $limits->maxAttributes);
@@ -26,13 +28,15 @@ final class ConfigurationAndVOTest extends TestCase
         $this->assertSame(128, $limits->maxLinks);
     }
 
-    public function testSpanLimitsUnlimited(): void
+    #[Test]
+    public function spanLimitsUnlimited(): void
     {
         $limits = SpanLimits::unlimited();
         $this->assertSame(PHP_INT_MAX, $limits->maxAttributes);
     }
 
-    public function testSpanLimitsCustom(): void
+    #[Test]
+    public function spanLimitsCustom(): void
     {
         $limits = new SpanLimits(maxAttributes: 10, maxEvents: 5);
         $this->assertSame(10, $limits->maxAttributes);
@@ -41,14 +45,16 @@ final class ConfigurationAndVOTest extends TestCase
 
     // ── MetricView ───────────────────────────────────────────────────────
 
-    public function testMetricViewExactMatch(): void
+    #[Test]
+    public function metricViewExactMatch(): void
     {
         $view = new MetricView('http.requests');
         $this->assertTrue($view->matches('http.requests'));
         $this->assertFalse($view->matches('http.errors'));
     }
 
-    public function testMetricViewWildcardMatch(): void
+    #[Test]
+    public function metricViewWildcardMatch(): void
     {
         $view = new MetricView('http.*');
         $this->assertTrue($view->matches('http.requests'));
@@ -56,13 +62,15 @@ final class ConfigurationAndVOTest extends TestCase
         $this->assertFalse($view->matches('grpc.requests'));
     }
 
-    public function testMetricViewGlobalWildcard(): void
+    #[Test]
+    public function metricViewGlobalWildcard(): void
     {
         $view = new MetricView('*');
         $this->assertTrue($view->matches('anything'));
     }
 
-    public function testMetricViewFilterLabels(): void
+    #[Test]
+    public function metricViewFilterLabels(): void
     {
         $view = new MetricView('http.*', allowedLabels: ['method', 'status']);
         $labels = ['method' => 'GET', 'status' => '200', 'path' => '/api/v1'];
@@ -71,14 +79,16 @@ final class ConfigurationAndVOTest extends TestCase
         $this->assertSame(['method' => 'GET', 'status' => '200'], $filtered);
     }
 
-    public function testMetricViewNullLabelsKeepsAll(): void
+    #[Test]
+    public function metricViewNullLabelsKeepsAll(): void
     {
         $view = new MetricView('test', allowedLabels: null);
         $labels = ['a' => '1', 'b' => '2'];
         $this->assertSame($labels, $view->filterLabels($labels));
     }
 
-    public function testMetricViewEmptyLabelsDropsAll(): void
+    #[Test]
+    public function metricViewEmptyLabelsDropsAll(): void
     {
         $view = new MetricView('test', allowedLabels: []);
         $labels = ['a' => '1', 'b' => '2'];
@@ -87,7 +97,8 @@ final class ConfigurationAndVOTest extends TestCase
 
     // ── Resource ─────────────────────────────────────────────────────────
 
-    public function testResourceConstruction(): void
+    #[Test]
+    public function resourceConstruction(): void
     {
         $resource = new Resource('my-service', '1.0.0', 'staging');
         $this->assertSame('my-service', $resource->serviceName);
@@ -95,7 +106,8 @@ final class ConfigurationAndVOTest extends TestCase
         $this->assertSame('staging', $resource->environment);
     }
 
-    public function testResourceDetect(): void
+    #[Test]
+    public function resourceDetect(): void
     {
         $resource = Resource::detect('api-gateway', '2.1.0', 'production');
         $this->assertSame('api-gateway', $resource->serviceName);
@@ -103,7 +115,8 @@ final class ConfigurationAndVOTest extends TestCase
         $this->assertNotEmpty($resource->osType);
     }
 
-    public function testResourceToAttributes(): void
+    #[Test]
+    public function resourceToAttributes(): void
     {
         $resource = new Resource('svc', '1.0.0', 'prod', 'host1', 'Linux');
         $attrs = $resource->toAttributes();
@@ -115,7 +128,8 @@ final class ConfigurationAndVOTest extends TestCase
         $this->assertSame('kariricode-observability', $attrs['telemetry.sdk.name']);
     }
 
-    public function testResourceMergesExtraAttributes(): void
+    #[Test]
+    public function resourceMergesExtraAttributes(): void
     {
         $resource = new Resource('svc', attributes: ['custom.key' => 'custom.value']);
         $attrs = $resource->toAttributes();
@@ -124,7 +138,8 @@ final class ConfigurationAndVOTest extends TestCase
 
     // ── MetricDescriptor ─────────────────────────────────────────────────
 
-    public function testMetricDescriptor(): void
+    #[Test]
+    public function metricDescriptor(): void
     {
         $desc = new MetricDescriptor('http.duration', MetricType::Histogram, 'Request duration', 'ms');
         $this->assertSame('http.duration', $desc->name);
@@ -135,7 +150,8 @@ final class ConfigurationAndVOTest extends TestCase
 
     // ── Exemplar ─────────────────────────────────────────────────────────
 
-    public function testExemplarConstruction(): void
+    #[Test]
+    public function exemplarConstruction(): void
     {
         $exemplar = new Exemplar('trace-1', 'span-2', 42.5, 1234567.89);
         $this->assertSame('trace-1', $exemplar->traceId);
@@ -143,7 +159,8 @@ final class ConfigurationAndVOTest extends TestCase
         $this->assertSame(42.5, $exemplar->value);
     }
 
-    public function testExemplarFromContextWithValidIds(): void
+    #[Test]
+    public function exemplarFromContextWithValidIds(): void
     {
         $exemplar = Exemplar::fromContext('trace-x', 'span-y', 10.0);
         $this->assertNotNull($exemplar);
@@ -151,7 +168,8 @@ final class ConfigurationAndVOTest extends TestCase
         $this->assertGreaterThan(0, $exemplar->timestamp);
     }
 
-    public function testExemplarFromContextReturnsNullWithoutIds(): void
+    #[Test]
+    public function exemplarFromContextReturnsNullWithoutIds(): void
     {
         $this->assertNull(Exemplar::fromContext(null, 'span', 1.0));
         $this->assertNull(Exemplar::fromContext('trace', null, 1.0));
@@ -159,7 +177,8 @@ final class ConfigurationAndVOTest extends TestCase
 
     // ── AggregationTemporality ───────────────────────────────────────────
 
-    public function testAggregationTemporalityCases(): void
+    #[Test]
+    public function aggregationTemporalityCases(): void
     {
         $this->assertSame('Cumulative', AggregationTemporality::Cumulative->name);
         $this->assertSame('Delta', AggregationTemporality::Delta->name);

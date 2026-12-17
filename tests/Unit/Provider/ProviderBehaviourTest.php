@@ -17,6 +17,7 @@ use KaririCode\Observability\Tests\Fixture\Container\ArrayContainer;
 use KaririCode\Observability\Tests\Fixture\Decorator\Checkout;
 use KaririCode\Observability\Tests\Fixture\Decorator\CheckoutService;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -27,7 +28,8 @@ use Psr\Log\NullLogger;
  */
 final class ProviderBehaviourTest extends TestCase
 {
-    public function testEveryFactoryCachesItsInstance(): void
+    #[Test]
+    public function everyFactoryCachesItsInstance(): void
     {
         $provider = new ObservabilityServiceProvider();
 
@@ -36,7 +38,8 @@ final class ProviderBehaviourTest extends TestCase
         }
     }
 
-    public function testAContainerEntryOfTheWrongTypeIsAContainerFailure(): void
+    #[Test]
+    public function aContainerEntryOfTheWrongTypeIsAContainerFailure(): void
     {
         $container = new ArrayContainer();
         $container->instance(ContextStorage::class, new \stdClass());
@@ -48,7 +51,8 @@ final class ProviderBehaviourTest extends TestCase
         $provider->contextStorageFactory();
     }
 
-    public function testAnApplicationLoggerAloneLeavesTheStorageToTheProvider(): void
+    #[Test]
+    public function anApplicationLoggerAloneLeavesTheStorageToTheProvider(): void
     {
         $container = new ArrayContainer();
         $container->instance(LoggerInterface::class, new NullLogger());
@@ -59,13 +63,15 @@ final class ProviderBehaviourTest extends TestCase
         self::assertSame($provider->contextStorageFactory(), $container->get(ContextStorage::class));
     }
 
-    public function testSampleRateOneSamplesEverythingAndNegativeRatesClampToZero(): void
+    #[Test]
+    public function sampleRateOneSamplesEverythingAndNegativeRatesClampToZero(): void
     {
         self::assertSame('ParentBased(AlwaysOnSampler)', new ObservabilityServiceProvider(['tracing' => ['sample_rate' => 1.0]])->samplerFactory()->description());
         self::assertSame('ParentBased(TraceIdRatioSampler(0))', new ObservabilityServiceProvider(['tracing' => ['sample_rate' => -0.5]])->samplerFactory()->description());
     }
 
-    public function testDefaultBatchesHoldFiveHundredTwelveSpans(): void
+    #[Test]
+    public function defaultBatchesHoldFiveHundredTwelveSpans(): void
     {
         $spy = new SpyExporter();
         $tracer = new ObservabilityServiceProvider(['tracing' => ['exporter' => $spy, 'retry_policy' => self::noRetry()]])->tracerFactory();
@@ -79,7 +85,8 @@ final class ProviderBehaviourTest extends TestCase
         self::assertSame([0, 512], [$before, $spy->exportedCount]);
     }
 
-    public function testDefaultSpanLimitsKeepOneHundredTwentyEightEntries(): void
+    #[Test]
+    public function defaultSpanLimitsKeepOneHundredTwentyEightEntries(): void
     {
         $span = new ObservabilityServiceProvider()->tracerFactory()->startSpan('limited');
         self::assertInstanceOf(SpanImpl::class, $span);
@@ -91,7 +98,8 @@ final class ProviderBehaviourTest extends TestCase
         self::assertSame([128, 128], [count($span->attributes), count($span->events)]);
     }
 
-    public function testTheBuiltInBreakerOpensAfterTheConfiguredFailures(): void
+    #[Test]
+    public function theBuiltInBreakerOpensAfterTheConfiguredFailures(): void
     {
         foreach ([[[], 5], [['cb_threshold' => 2], 2]] as [$settings, $expectedCalls]) {
             $spy = new SpyExporter(succeeds: false);
@@ -107,7 +115,8 @@ final class ProviderBehaviourTest extends TestCase
         }
     }
 
-    public function testRateLimitSetsATwoSecondBurst(): void
+    #[Test]
+    public function rateLimitSetsATwoSecondBurst(): void
     {
         $logger = new ObservabilityServiceProvider(['logging' => ['rate_limit' => 1.0, 'level' => 'Emergency']])->loggerFactory();
         self::assertInstanceOf(RateLimitedLogger::class, $logger);
@@ -119,7 +128,8 @@ final class ProviderBehaviourTest extends TestCase
         self::assertSame(1, $logger->droppedCount);
     }
 
-    public function testTheConfigReaderConvertsStringsAndIgnoresWrongTypes(): void
+    #[Test]
+    public function theConfigReaderConvertsStringsAndIgnoresWrongTypes(): void
     {
         $values = [
             'observability.environment' => 7,
@@ -137,7 +147,8 @@ final class ProviderBehaviourTest extends TestCase
         self::assertSame(['0.5', '2', '+Inf'], array_map(strval(...), array_keys($histogram->buckets())));
     }
 
-    public function testDecoratorBindingsAreSingletons(): void
+    #[Test]
+    public function decoratorBindingsAreSingletons(): void
     {
         $directory = sys_get_temp_dir() . '/kc-observability-singleton-' . bin2hex(random_bytes(6));
         $container = new ArrayContainer();
@@ -152,7 +163,8 @@ final class ProviderBehaviourTest extends TestCase
         @rmdir($directory);
     }
 
-    public function testScanDirectoriesGoThroughTheClassFinder(): void
+    #[Test]
+    public function scanDirectoriesGoThroughTheClassFinder(): void
     {
         $container = new ArrayContainer();
         $container->instance(StubService::class, new StubService());

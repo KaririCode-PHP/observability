@@ -6,11 +6,13 @@ namespace KaririCode\Observability\Tests\Unit\Core\Metrics;
 
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Exception\InvalidMetricException;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class MetricRegistryTest extends TestCase
 {
-    public function testIncrementCreatesCounter(): void
+    #[Test]
+    public function incrementCreatesCounter(): void
     {
         $registry = new MetricRegistry();
         $registry->increment('http_requests');
@@ -20,7 +22,8 @@ final class MetricRegistryTest extends TestCase
         self::assertCount(1, $collected->counters);
     }
 
-    public function testIncrementAccumulates(): void
+    #[Test]
+    public function incrementAccumulates(): void
     {
         $registry = new MetricRegistry();
         $registry->increment('requests', 3.0);
@@ -30,7 +33,8 @@ final class MetricRegistryTest extends TestCase
         self::assertSame(5.0, $counter->value());
     }
 
-    public function testNegativeIncrementThrows(): void
+    #[Test]
+    public function negativeIncrementThrows(): void
     {
         $this->expectException(InvalidMetricException::class);
         $this->expectExceptionCode(8221);
@@ -39,7 +43,8 @@ final class MetricRegistryTest extends TestCase
         $registry->increment('bad', -1.0);
     }
 
-    public function testGaugeRecordsLatestValue(): void
+    #[Test]
+    public function gaugeRecordsLatestValue(): void
     {
         $registry = new MetricRegistry();
         $registry->gauge('memory', 100.0);
@@ -49,7 +54,8 @@ final class MetricRegistryTest extends TestCase
         self::assertSame(200.0, $gauge->value());
     }
 
-    public function testHistogramTracksDistribution(): void
+    #[Test]
+    public function histogramTracksDistribution(): void
     {
         $registry = new MetricRegistry([0.1, 0.5, 1.0]);
         $registry->histogram('latency', 0.05);
@@ -62,7 +68,8 @@ final class MetricRegistryTest extends TestCase
         self::assertEqualsWithDelta(2.65, $histogram->sum(), 0.001);
     }
 
-    public function testLabelsCreateSeparateSeries(): void
+    #[Test]
+    public function labelsCreateSeparateSeries(): void
     {
         $registry = new MetricRegistry();
         $registry->increment('requests', labels: ['method' => 'GET']);
@@ -71,7 +78,8 @@ final class MetricRegistryTest extends TestCase
         self::assertCount(2, $registry->collect()->counters);
     }
 
-    public function testInvalidMetricNameThrows(): void
+    #[Test]
+    public function invalidMetricNameThrows(): void
     {
         $this->expectException(InvalidMetricException::class);
         $this->expectExceptionCode(8220);
@@ -80,7 +88,8 @@ final class MetricRegistryTest extends TestCase
         $registry->increment('123-invalid!');
     }
 
-    public function testResetClearsAll(): void
+    #[Test]
+    public function resetClearsAll(): void
     {
         $registry = new MetricRegistry();
         $registry->increment('a');
@@ -94,7 +103,8 @@ final class MetricRegistryTest extends TestCase
         self::assertEmpty($collected->histograms);
     }
 
-    public function testCollectReturnsASnapshotThatLaterWritesDoNotChange(): void
+    #[Test]
+    public function collectReturnsASnapshotThatLaterWritesDoNotChange(): void
     {
         $registry = new MetricRegistry();
         $registry->increment('jobs_total');
