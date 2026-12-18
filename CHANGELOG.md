@@ -2,6 +2,16 @@
 
 All notable changes to `kariricode/observability`. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.1.0] - 2026-12-18
+
+### Added
+
+- `ObservabilityServiceProvider` is declared under `extra.kariricode.providers` of composer.json,
+  so kariricode/framework 6.1 boots it when the package is installed
+  (framework ADR-021); an application that builds it with its own
+  configuration passes that instance, which takes the place of the
+  declared class.
+
 ## [6.0.0] — 2026-12-17
 
 Bridges to the logging and the HTTP transport of the application, through

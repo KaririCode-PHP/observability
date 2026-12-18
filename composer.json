@@ -109,7 +109,10 @@
                 "level": 2
             },
             "spec": "4.8.1",
-            "error-code-range": "OB 8200–8249"
+            "error-code-range": "OB 8200–8249",
+            "providers": [
+                "KaririCode\\Observability\\Provider\\ObservabilityServiceProvider"
+            ]
         },
         "branch-alias": {
             "dev-main": "6.x-dev"
