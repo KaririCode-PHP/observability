@@ -137,6 +137,13 @@ pcntl_signal(SIGTERM, static function () use ($obs): void {
 
 Without `tracing.exporter` or `tracing.otlp_endpoint`, spans go to `NullExporter`.
 
+kariricode/framework 6.1 boots `ObservabilityServiceProvider` without being told: the
+package declares it under `extra.kariricode.providers` of its
+composer.json, and `PackageManifest` reads it from the installed
+packages. An application that needs another configuration passes its own
+instance to `PackageManifest::providers()`, which takes the place of the
+declared one.
+
 ## Tracing
 
 ### Span status
