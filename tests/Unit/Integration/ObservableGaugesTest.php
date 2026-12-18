@@ -55,12 +55,13 @@ final class ObservableGaugesTest extends TestCase
         $metrics = new ObservableGauges($registry, []);
 
         $metrics->increment(name: 'orders_total', value: 2.0, labels: ['shop' => 'a']);
+        $metrics->increment('orders_total', labels: ['shop' => 'a']);
         $metrics->gauge(name: 'temperature', value: 21.5);
         $metrics->histogram(name: 'latency_ms', value: 12.0);
         $metrics->summary(name: 'size_bytes', value: 300.0);
         $snapshot = $registry->collect();
 
-        self::assertSame([['orders_total', ['shop' => 'a'], 2.0]], array_values(array_map(static fn(Counter $counter): array => [$counter->name, $counter->labels, $counter->value()], $snapshot->counters)));
+        self::assertSame([['orders_total', ['shop' => 'a'], 3.0]], array_values(array_map(static fn(Counter $counter): array => [$counter->name, $counter->labels, $counter->value()], $snapshot->counters)));
         self::assertSame([['temperature', [], 21.5]], self::gauges($snapshot));
         self::assertSame(['latency_ms' => 1, 'size_bytes' => 1], array_column(array_map(static fn(Histogram $histogram): array => [$histogram->name, $histogram->count()], array_values($snapshot->histograms)), 1, 0));
 

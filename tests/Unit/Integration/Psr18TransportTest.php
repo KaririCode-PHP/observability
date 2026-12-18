@@ -43,6 +43,7 @@ final class Psr18TransportTest extends TestCase
         yield '200' => [200, true];
         yield '299' => [299, true];
         yield '199' => [199, false];
+        yield '300' => [300, false];
         yield '300 redirect' => [302, false];
         yield '400' => [400, false];
         yield '503' => [503, false];

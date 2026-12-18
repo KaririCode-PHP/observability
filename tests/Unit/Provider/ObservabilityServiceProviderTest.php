@@ -239,6 +239,26 @@ final class ObservabilityServiceProviderTest extends TestCase
     }
 
     #[Test]
+    public function aBoundContextStorageIsNoPsrLogger(): void
+    {
+        $container = new ArrayContainer();
+        $container->instance(ContextStorage::class, new FiberContextStorage());
+        $provider = new ObservabilityServiceProvider(['logging' => ['psr_logger' => true]]);
+        $provider->register($container);
+
+        $this->expectExceptionCode(8208);
+        $provider->loggerFactory();
+    }
+
+    #[Test]
+    public function aConfigReaderLeavesThePsrLoggerOff(): void
+    {
+        $provider = ObservabilityServiceProvider::fromConfigReader(static fn(string $key, mixed $default): mixed => $default);
+
+        $this->assertInstanceOf(Logger::class, $provider->loggerFactory());
+    }
+
+    #[Test]
     public function theTraceparentOfTheActiveSpanIsBound(): void
     {
         $container = new ArrayContainer();
