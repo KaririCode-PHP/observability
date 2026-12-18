@@ -1,11 +1,11 @@
 # QD-V480-COMPLIANCE: kariricode/observability
 
 Quality record against KaririCode Specification 4.8.1 (§29.4), written from
-measured runs: a local run of the pull request at `0ce46e33f08803da489ab2841c93db32faf7e494`
-(2026-12-17), on PHP 8.4.28 with KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
+measured runs: the CI run of `main` at `d15573262ce633a7ca7da70d19ba5e93d8a7ef20`
+(2026-12-17), [run 50197709565](https://github.com/KaririCode-PHP/observability/actions/runs/50197709565), on PHP 8.4.29 with
+KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
 `a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b`) and the
-tools locked in `devkit.lock`; the CI run of `main` replaces it before
-the release.
+tools locked in `devkit.lock`. The component version is 6.0.0, released from this revision.
 
 **Status: PASS** — every §29.1 check that applies ran and passed.
 
@@ -19,7 +19,7 @@ the release.
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
 | Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | pass |
 | Complexity | `composer complexity` | §13 budgets | 594 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
-| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 146 file(s) in 233 ms, 0 finding(s), 0 accepted by the baseline | pass |
+| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 146 file(s) in 103 ms, 0 finding(s), 0 accepted by the baseline | pass |
 | Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | observability 41,299,513 (opcache) and 30,432,110 (jit) instructions per steady pass, PHP 8.4.28, −0.01% and +0.02% of the 5.1.0 baseline with `opcache.file_update_protection=0`; the bridges, the renames and the classes per failure are off the lane's path (local run; ADR-023, ADR-024) | pass |
 | Unit tests | `composer test` | every suite passes; failOn* set | 564 tests, 10641 assertions | pass |
 | Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 85%, mutation code coverage 100%, 354 escaped | pass |
