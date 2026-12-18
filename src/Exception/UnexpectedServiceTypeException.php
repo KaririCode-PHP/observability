@@ -27,8 +27,9 @@ use KaririCode\Exception\ContainerException;
  */
 final class UnexpectedServiceTypeException extends ContainerException
 {
-    /** The container entry that is missing or of another type. */
+    /** The container entry that is of another type. */
     public private(set) string $serviceId = '';
+
     /** The type the entry must have. */
     public private(set) string $expectedType = '';
 

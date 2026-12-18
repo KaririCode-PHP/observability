@@ -27,7 +27,7 @@ use KaririCode\Exception\ContainerException;
  */
 final class ServiceTargetMissingException extends ContainerException
 {
-    /** The container entry that is missing or of another type. */
+    /** The instrumented service the container returned no object for. */
     public private(set) string $serviceId = '';
 
     private function __construct(string $message)

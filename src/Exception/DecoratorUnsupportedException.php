@@ -30,14 +30,18 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
 final class DecoratorUnsupportedException extends ConfigurationFailure
 {
     /** The interface a decorator was asked to implement. */
-    public private(set) ?string $interface = null;
+    public private(set) string $interface = '';
+
     /** The class a decorator was asked to wrap. */
-    public private(set) ?string $implementation = null;
-    /** The method of that class that cannot be decorated. */
+    public private(set) string $implementation = '';
+
+    /** The method of that class that cannot be decorated; null when the refusal is about the class. */
     public private(set) ?string $method = null;
-    /** The parameter of that method that cannot be decorated. */
+
+    /** The parameter of that method that cannot be decorated; null when the refusal names none. */
     public private(set) ?string $parameter = null;
-    /** The generated class, or the reflection type, the refusal is about. */
+
+    /** The generated class, or the reflection type, the refusal is about; null when it names none. */
     public private(set) ?string $className = null;
 
     private function __construct(string $message)
