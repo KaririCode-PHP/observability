@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Core\Tracing;
 
-use KaririCode\Observability\Contract\Span;
+use KaririCode\Observability\Contract\Span as SpanContract;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
 
@@ -32,7 +32,7 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * @api
  */
-final class NoopSpan implements Span
+final class NoopSpan implements SpanContract
 {
     private bool $ended = false;
 

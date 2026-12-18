@@ -9,7 +9,7 @@ use KaririCode\Observability\Core\Logging\Handler\NullHandler;
 use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Core\ObservabilityFacade;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
@@ -29,7 +29,7 @@ final class FullLifecycleTest extends TestCase
         $logHandler = new NullHandler(capture: true);
         $exporter = new NullExporter();
         $metrics = new MetricRegistry();
-        $tracer = new TracerImpl($exporter);
+        $tracer = new Tracer($exporter);
 
         $logger = new StructuredLogger(LogLevel::Debug, $tracer);
         $logger->addHandler($logHandler);
@@ -70,7 +70,7 @@ final class FullLifecycleTest extends TestCase
     public function gracefulDegradationOnExporterFailure(): void
     {
         $metrics = new MetricRegistry();
-        $tracer = new TracerImpl();
+        $tracer = new Tracer();
         $logger = new StructuredLogger(LogLevel::Debug, $tracer);
 
         $obs = new ObservabilityFacade($logger, $metrics, $tracer);
@@ -88,7 +88,7 @@ final class FullLifecycleTest extends TestCase
     #[Test]
     public function nestedSpansMaintainParentChild(): void
     {
-        $tracer = new TracerImpl();
+        $tracer = new Tracer();
         $metrics = new MetricRegistry();
         $logger = new StructuredLogger(LogLevel::Debug, $tracer);
         $obs = new ObservabilityFacade($logger, $metrics, $tracer);

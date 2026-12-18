@@ -16,8 +16,8 @@ use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Core\Sampling\AlwaysOnSampler;
 use KaririCode\Observability\Core\Telemetry;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Span;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
@@ -34,7 +34,7 @@ final class InstrumentedCallableRecordingTest extends TestCase
 {
     private SpyExporter $exporter;
 
-    private TracerImpl $tracer;
+    private Tracer $tracer;
 
     private NullHandler $logs;
 
@@ -43,7 +43,7 @@ final class InstrumentedCallableRecordingTest extends TestCase
     protected function setUp(): void
     {
         $this->exporter = new SpyExporter();
-        $this->tracer = new TracerImpl($this->exporter, new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()));
+        $this->tracer = new Tracer($this->exporter, new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()));
         $this->logs = new NullHandler(capture: true);
         $this->logger = new StructuredLogger(LogLevel::Debug);
         $this->logger->addHandler($this->logs);
@@ -88,8 +88,8 @@ final class InstrumentedCallableRecordingTest extends TestCase
         }
 
         [$first, $second] = [$this->exporter->batches[0][0] ?? null, $this->exporter->batches[1][0] ?? null];
-        self::assertInstanceOf(SpanImpl::class, $first);
-        self::assertInstanceOf(SpanImpl::class, $second);
+        self::assertInstanceOf(Span::class, $first);
+        self::assertInstanceOf(Span::class, $second);
         self::assertSame([SpanStatus::Error, 'boom', 1], [$first->status, $first->statusDescription, count($first->events)]);
         self::assertSame([SpanStatus::Error, 0], [$second->status, count($second->events)]);
     }
@@ -153,11 +153,11 @@ final class InstrumentedCallableRecordingTest extends TestCase
         return new InstrumentedCallable($callable, self::metadata(traced: $traced), new Telemetry(tracer: $this->tracer));
     }
 
-    private function onlySpan(): SpanImpl
+    private function onlySpan(): Span
     {
         $span = $this->exporter->batches[0][0] ?? null;
 
-        return $span instanceof SpanImpl ? $span : self::fail('One exported span expected');
+        return $span instanceof Span ? $span : self::fail('One exported span expected');
     }
 
     private static function metadata(?Traced $traced = null, ?Metered $metered = null, ?Logged $logged = null): MethodMetadata

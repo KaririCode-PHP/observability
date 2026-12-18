@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Core\Exporter;
 
 use KaririCode\Observability\Contract\Exporter;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
+use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\ValueObject\Resource;
@@ -152,7 +152,7 @@ final class OtlpJsonExporter implements Exporter
     }
 
     /** @return array{code: int, message?: string} */
-    private static function mapStatus(SpanImpl $span): array
+    private static function mapStatus(Span $span): array
     {
         return match ($span->status) {
             SpanStatus::Unset => ['code' => 0],
@@ -243,13 +243,13 @@ final class OtlpJsonExporter implements Exporter
 
     /**
      * @param array<mixed> $items
-     * @return list<SpanImpl>
+     * @return list<Span>
      */
     private function filterSpans(array $items): array
     {
         return array_values(array_filter(
             $items,
-            static fn(mixed $item): bool => $item instanceof SpanImpl,
+            static fn(mixed $item): bool => $item instanceof Span,
         ));
     }
 }

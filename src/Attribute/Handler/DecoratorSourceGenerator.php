@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Attribute\Handler;
 
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\DecoratorUnsupportedException;
 
 /**
  * Generates the PHP source of a type-safe instrumentation decorator.
@@ -20,9 +20,10 @@ use KaririCode\Observability\Exception\ConfigurationException;
  * name hashes the generated body: any signature change yields a new class
  * and a new cache file, never a stale one.
  *
- * Rejected with 8205: anonymous implementations, interface properties,
- * `static` return types, by-reference returns, instrumented methods with
- * by-reference parameters, and object defaults other than enum cases.
+ * Rejected with DecoratorUnsupportedException: anonymous implementations,
+ * interface properties, `static` return types, by-reference returns,
+ * instrumented methods with by-reference parameters, and object defaults
+ * other than enum cases.
  *
  * Preconditions: the implementation and the interface are autoloadable.
  *
@@ -51,7 +52,7 @@ final class DecoratorSourceGenerator
      * @param class-string $implementation
      * @param list<string> $instrumented methods routed through InstrumentedCallable
      *
-     * @throws ConfigurationException 8205 when a signature cannot be decorated safely
+     * @throws DecoratorUnsupportedException when a signature cannot be decorated safely
      */
     public function generate(string $interface, string $implementation, array $instrumented): GeneratedDecorator
     {
@@ -61,16 +62,16 @@ final class DecoratorSourceGenerator
         $target = new DecorationTarget($interface, $implementation);
 
         if (!$contract->isInterface()) {
-            throw ConfigurationException::targetNotAnInterface(interface: $interface, implementation: $implementation);
+            throw DecoratorUnsupportedException::targetNotAnInterface(interface: $interface, implementation: $implementation);
         }
         if (!$concrete->implementsInterface($interface)) {
-            throw ConfigurationException::implementationNotOfInterface(interface: $interface, implementation: $implementation);
+            throw DecoratorUnsupportedException::implementationNotOfInterface(interface: $interface, implementation: $implementation);
         }
         if ($concrete->isAnonymous()) {
-            throw ConfigurationException::implementationAnonymous(interface: $interface, implementation: $implementation);
+            throw DecoratorUnsupportedException::implementationAnonymous(interface: $interface, implementation: $implementation);
         }
         if ($contract->getProperties() !== []) {
-            throw ConfigurationException::interfaceHasProperties(interface: $interface, implementation: $implementation);
+            throw DecoratorUnsupportedException::interfaceHasProperties(interface: $interface, implementation: $implementation);
         }
 
         $methods = '';
@@ -108,7 +109,7 @@ final class DecoratorSourceGenerator
     {
         $name = $method->getName();
         if ($method->returnsReference()) {
-            throw ConfigurationException::methodReturnsByReference(interface: $target->interface, implementation: $target->implementation, method: $name);
+            throw DecoratorUnsupportedException::methodReturnsByReference(interface: $target->interface, implementation: $target->implementation, method: $name);
         }
 
         [$parameters, $arguments] = $this->renderParameters(method: $method, concrete: $concrete, instrumented: $instrumented, target: $target);
@@ -130,7 +131,7 @@ final class DecoratorSourceGenerator
         $arguments = [];
         foreach ($method->getParameters() as $parameter) {
             if ($instrumented && $parameter->isPassedByReference()) {
-                throw ConfigurationException::instrumentedParameterByReference(interface: $target->interface, implementation: $target->implementation, method: $method->getName(), parameter: $parameter->getName());
+                throw DecoratorUnsupportedException::instrumentedParameterByReference(interface: $target->interface, implementation: $target->implementation, method: $method->getName(), parameter: $parameter->getName());
             }
             $parameters[] = $this->renderParameter(parameter: $parameter, concrete: $concrete, target: $target);
             $arguments[] = ($parameter->isVariadic() ? '...' : '') . '$' . $parameter->getName();
@@ -187,7 +188,7 @@ final class DecoratorSourceGenerator
                 $type->getTypes(),
             )),
             $type instanceof \ReflectionNamedType => $this->renderNamedType(type: $type, concrete: $concrete, target: $target),
-            default => throw ConfigurationException::reflectionTypeUnknown(interface: $target->interface, implementation: $target->implementation, type: $type::class),
+            default => throw DecoratorUnsupportedException::reflectionTypeUnknown(interface: $target->interface, implementation: $target->implementation, type: $type::class),
         };
     }
 
@@ -198,9 +199,9 @@ final class DecoratorSourceGenerator
     {
         $name = $type->getName();
         $rendered = match (true) {
-            $name === 'static' => throw ConfigurationException::staticReturnType(interface: $target->interface, implementation: $target->implementation),
+            $name === 'static' => throw DecoratorUnsupportedException::staticReturnType(interface: $target->interface, implementation: $target->implementation),
             $name === 'self' => '\\' . $concrete->getName(),
-            $name === 'parent' => '\\' . ($concrete->getParentClass() ?: throw ConfigurationException::parentWithoutParentClass(interface: $target->interface, implementation: $target->implementation))->getName(),
+            $name === 'parent' => '\\' . ($concrete->getParentClass() ?: throw DecoratorUnsupportedException::parentWithoutParentClass(interface: $target->interface, implementation: $target->implementation))->getName(),
             $type->isBuiltin() => $name,
             default => '\\' . $name,
         };
@@ -227,6 +228,6 @@ final class DecoratorSourceGenerator
             return var_export($value, true);
         }
 
-        throw ConfigurationException::objectDefaultValue(interface: $target->interface, implementation: $target->implementation);
+        throw DecoratorUnsupportedException::objectDefaultValue(interface: $target->interface, implementation: $target->implementation);
     }
 }

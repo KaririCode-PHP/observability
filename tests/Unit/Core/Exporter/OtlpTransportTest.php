@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Tests\Unit\Core\Exporter;
 
 use KaririCode\Observability\Core\Exporter\OtlpJsonExporter;
+use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\SpanContext;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\ValueObject\Resource;
@@ -28,7 +28,7 @@ final class OtlpTransportTest extends TestCase
     #[Test]
     public function theTransportCarriesTheEncodedSpansAndTheHeaders(): void
     {
-        $span = new SpanImpl(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), 'checkout', SpanKind::Server);
+        $span = new Span(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), 'checkout', SpanKind::Server);
         $span->end();
 
         $exported = $this->exporter(answer: true)->export([$span, 'not a span']);
@@ -55,7 +55,7 @@ final class OtlpTransportTest extends TestCase
         $spans = [];
 
         foreach ($kinds as $index => $kind) {
-            $span = new SpanImpl(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', sprintf('00f067aa0ba902b%d', $index), $index === 0 ? null : '00f067aa0ba902b0'), "op{$index}", $kind);
+            $span = new Span(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', sprintf('00f067aa0ba902b%d', $index), $index === 0 ? null : '00f067aa0ba902b0'), "op{$index}", $kind);
             $span->setAttribute('http.status_code', 200)->setAttribute('ratio', 0.5)->setAttribute('cached', true)->setAttribute('route', '/orders');
             $span->addEvent('retry', ['attempt' => 2]);
             match ($index) {
@@ -98,7 +98,7 @@ final class OtlpTransportTest extends TestCase
     #[Test]
     public function theAnswerOfTheTransportIsTheAnswerOfTheExport(): void
     {
-        $span = new SpanImpl(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), 'checkout', SpanKind::Internal);
+        $span = new Span(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), 'checkout', SpanKind::Internal);
         $span->end();
 
         self::assertFalse($this->exporter(answer: false)->export([$span]));

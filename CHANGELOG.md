@@ -6,14 +6,37 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 Bridges to the logging and the HTTP transport of the application, through
 PSR-3, PSR-18, the W3C `traceparent` string and callbacks, never through
-another component's classes (§31; ADR-023); class names without the `Psr`
-prefix, and the removal of what 5.1.0 deprecated (ADR-024).
+another component's classes (§31; ADR-023); names of the domain, one class
+per failure, and the removal of what 5.1.0 deprecated (ADR-024). Codes,
+families and messages stay.
 
 ### Changed
 
 - **Breaking:** `Core\Logging\PsrLogger` is `Core\Logging\LoggerAdapter`,
   and the provider's `psrLoggerFactory()` is `loggerAdapterFactory()`. The
   container still binds `Psr\Log\LoggerInterface` to it.
+- **Breaking:** `Core\Tracing\TracerImpl` is `Core\Tracing\Tracer`, and
+  `Core\Tracing\SpanImpl` is `Core\Tracing\Span`; they implement the
+  `Contract\Tracer` and `Contract\Span` interfaces, which keep their names.
+- **Breaking:** one final class per code. `ConfigurationException`,
+  `ExportException`, `InvalidMetricException`,
+  `InvalidTraceContextException` and `ServiceResolutionException` give way
+  to `InvalidTraceIdException` (8200), `InvalidSpanIdException` (8201),
+  `InvalidSamplingRatioException` (8203), `DiscoveryUnavailableException`
+  (8204), `DecoratorUnsupportedException` (8205),
+  `DecoratorCacheUnwritableException` (8206),
+  `ProviderNotRegisteredException` (8207), `InvalidSettingException`
+  (8208), `ExportFailedException` (8210),
+  `ExportStreamUnavailableException` (8214), `RedactionRequiredException`
+  (8215), `InvalidMetricNameException` (8220), `NegativeIncrementException`
+  (8221), `ServiceTargetMissingException` (8241) and
+  `UnexpectedServiceTypeException` (8242). Their named constructors are
+  `malformed()`, `outsideUnitInterval()`, `classFinderMissing()`, the
+  twelve decorator rules of 5.1.0, `notAWritableDirectory()`,
+  `bootBeforeRegister()`, `outOfRange()`, `applicationLoggerMissing()`,
+  `reportedBy()`, `cannotOpen()`, `disabledInProduction()`, `onCounter()`,
+  `noObjectFor()` and `entryOfAnotherType()`. Every exception's private
+  constructor fixes its code (§8.4).
 
 ### Removed
 
@@ -28,7 +51,7 @@ prefix, and the removal of what 5.1.0 deprecated (ADR-024).
   context (`includeTraceFields: false` leaves them out).
 - `logging.application_logger` (default `false`): the provider writes through the
   `LoggerInterface` the application bound before `register()`; with none,
-  `ConfigurationException::applicationLoggerMissing()` (8208).
+  `InvalidSettingException::applicationLoggerMissing()` (8208).
 - `Integration\CurrentTraceparent`, bound by the provider: the W3C
   `traceparent` of the active span, for kariricode/logging's
   `TraceContextProcessor` or any component that stamps its records with

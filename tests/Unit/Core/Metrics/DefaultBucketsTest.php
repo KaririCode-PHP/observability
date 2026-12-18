@@ -6,7 +6,7 @@ namespace KaririCode\Observability\Tests\Unit\Core\Metrics;
 
 use KaririCode\Observability\Configuration\ObservabilityConfigProvider;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
-use KaririCode\Observability\Exception\InvalidMetricException;
+use KaririCode\Observability\Exception\NegativeIncrementException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -32,7 +32,7 @@ final class DefaultBucketsTest extends TestCase
         $registry->increment('jobs_total', 0.0);
         self::assertSame(0.0, array_values($registry->collect()->counters)[0]->value());
 
-        $this->expectException(InvalidMetricException::class);
+        $this->expectException(NegativeIncrementException::class);
         $this->expectExceptionCode(8221);
         $registry->increment('jobs_total', -0.001);
     }

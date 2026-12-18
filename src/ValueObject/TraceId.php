@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Observability\ValueObject;
 
 use KaririCode\Observability\Core\Tracing\IdGenerator;
-use KaririCode\Observability\Exception\InvalidTraceContextException;
+use KaririCode\Observability\Exception\InvalidTraceIdException;
 
 /**
  * 128-bit trace identifier, stored as 32 lowercase hex characters.
@@ -14,7 +14,7 @@ use KaririCode\Observability\Exception\InvalidTraceContextException;
  * the all-zero id that W3C Trace Context reserves as invalid.
  *
  * Preconditions: 32 hex characters, not all zero, else
- * InvalidTraceContextException 8200.
+ * InvalidTraceIdException.
  *
  * Thread-safety: immutable.
  *
@@ -38,11 +38,11 @@ final readonly class TraceId
         $normalized = strtolower($hex);
 
         if (strlen($normalized) !== self::HEX_LENGTH || !ctype_xdigit($normalized)) {
-            throw InvalidTraceContextException::invalidTraceId();
+            throw InvalidTraceIdException::malformed();
         }
 
         if ($normalized === self::INVALID) {
-            throw InvalidTraceContextException::invalidTraceId();
+            throw InvalidTraceIdException::malformed();
         }
 
         $this->value = $normalized;

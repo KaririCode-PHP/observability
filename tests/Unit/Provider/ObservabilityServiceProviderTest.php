@@ -16,7 +16,9 @@ use KaririCode\Observability\Contract\Tracer;
 use KaririCode\Observability\Core\FiberContextStorage;
 use KaririCode\Observability\Core\Logging\LoggerAdapter;
 use KaririCode\Observability\Core\Security\SecurityEventRecorder;
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSettingException;
+use KaririCode\Observability\Exception\ProviderNotRegisteredException;
+use KaririCode\Observability\Exception\RedactionRequiredException;
 use KaririCode\Observability\Integration\CurrentTraceparent;
 use KaririCode\Observability\Provider\ObservabilityServiceProvider;
 use KaririCode\Observability\Tests\Fixture\Container\ArrayContainer;
@@ -147,7 +149,7 @@ final class ObservabilityServiceProviderTest extends TestCase
         $tracer = $provider->tracerFactory();
         $this->assertInstanceOf(Tracer::class, $tracer);
 
-        // With tracing disabled, span should still be created (NoopSpan or SpanImpl)
+        // With tracing disabled, span should still be created (NoopSpan or Span)
         $span = $tracer->startSpan('test');
         $span->end();
     }
@@ -228,8 +230,8 @@ final class ObservabilityServiceProviderTest extends TestCase
 
         try {
             $provider->loggerFactory();
-            $this->fail('A ConfigurationException was expected.');
-        } catch (ConfigurationException $missing) {
+            $this->fail('An InvalidSettingException was expected.');
+        } catch (InvalidSettingException $missing) {
             $this->assertSame(8208, $missing->getCode());
             $this->assertSame('logging.application_logger', $missing->setting);
         }
@@ -272,7 +274,7 @@ final class ObservabilityServiceProviderTest extends TestCase
     #[Test]
     public function bootBeforeRegisterIsAConfigurationError(): void
     {
-        $this->expectException(ConfigurationException::class);
+        $this->expectException(ProviderNotRegisteredException::class);
         $this->expectExceptionCode(8207);
 
         new ObservabilityServiceProvider()->boot();
@@ -300,7 +302,7 @@ final class ObservabilityServiceProviderTest extends TestCase
     #[Test]
     public function redactionCannotBeDisabledInProduction(): void
     {
-        $this->expectException(ConfigurationException::class);
+        $this->expectException(RedactionRequiredException::class);
         $this->expectExceptionCode(8215);
 
         new ObservabilityServiceProvider(['environment' => 'production', 'logging' => ['redaction' => false]])->loggerFactory();

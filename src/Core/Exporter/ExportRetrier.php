@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Core\Exporter;
 
 use KaririCode\Contract\Resilience\RetryPolicy;
-use KaririCode\Observability\Exception\ExportException;
+use KaririCode\Observability\Exception\ExportFailedException;
 
 /**
  * Runs one export under a RetryPolicy, shared by the batch exporters.
@@ -55,7 +55,7 @@ final readonly class ExportRetrier
                 if ($send()) {
                     return true;
                 }
-                $error = ExportException::failed($exporter);
+                $error = ExportFailedException::reportedBy($exporter);
             } catch (\Throwable $thrown) {
                 $error = $thrown;
             }

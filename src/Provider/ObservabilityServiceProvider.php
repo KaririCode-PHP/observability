@@ -23,7 +23,7 @@ use KaririCode\Observability\Contract\MetricCollector;
 use KaririCode\Observability\Contract\Observability;
 use KaririCode\Observability\Contract\Propagator;
 use KaririCode\Observability\Contract\Sampler;
-use KaririCode\Observability\Contract\Tracer;
+use KaririCode\Observability\Contract\Tracer as TracerContract;
 use KaririCode\Observability\Core\Exporter\BatchExporter;
 use KaririCode\Observability\Core\Exporter\NullExporter;
 use KaririCode\Observability\Core\Exporter\OtlpJsonExporter;
@@ -42,10 +42,14 @@ use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
 use KaririCode\Observability\Core\Security\SecurityEventRecorder;
 use KaririCode\Observability\Core\SystemClock;
 use KaririCode\Observability\Core\Tracing\Propagator\W3CTraceContext;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\LogLevel;
-use KaririCode\Observability\Exception\ConfigurationException;
-use KaririCode\Observability\Exception\ServiceResolutionException;
+use KaririCode\Observability\Exception\DecoratorCacheUnwritableException;
+use KaririCode\Observability\Exception\InvalidSettingException;
+use KaririCode\Observability\Exception\ProviderNotRegisteredException;
+use KaririCode\Observability\Exception\RedactionRequiredException;
+use KaririCode\Observability\Exception\ServiceTargetMissingException;
+use KaririCode\Observability\Exception\UnexpectedServiceTypeException;
 use KaririCode\Observability\Integration\ApplicationLogHandler;
 use KaririCode\Observability\Integration\CircuitBreakingExporter;
 use KaririCode\Observability\Integration\ClassDiscoveryScanner;
@@ -62,7 +66,7 @@ use Psr\Log\LoggerInterface;
  * their own share state. Spans leave the process through one chain, built
  * once by exporterFactory() and used by the tracer:
  *
- *     TracerImpl → BatchExporter → [CircuitBreakingExporter] → exporter
+ *     Tracer → BatchExporter → [CircuitBreakingExporter] → exporter
  *
  * where the exporter is `tracing.exporter`, an OtlpJsonExporter for
  * `tracing.otlp_endpoint`, or NullExporter. A shutdown function flushes and
@@ -74,9 +78,9 @@ use Psr\Log\LoggerInterface;
  * registers optional instrumentation and logs, instead of throwing, when
  * that fails.
  *
- * Preconditions: register() runs before boot() (ConfigurationException
- * 8207 otherwise); config values have the types below, and production
- * keeps log redaction on (8215).
+ * Preconditions: register() runs before boot() (ProviderNotRegisteredException
+ * otherwise); config values have the types below, and production keeps log
+ * redaction on (RedactionRequiredException otherwise).
  *
  * Thread-safety: one provider per process; the cached services are shared
  * by its fibers.
@@ -155,7 +159,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
 
     private ?Exporter $exporter = null;
 
-    private ?Tracer $tracer = null;
+    private ?TracerContract $tracer = null;
 
     private ?Logger $logger = null;
 
@@ -182,7 +186,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
             Sampler::class         => $this->samplerFactory(...),
             MetricCollector::class => $this->metricCollectorFactory(...),
             Exporter::class        => $this->exporterFactory(...),
-            Tracer::class          => $this->tracerFactory(...),
+            TracerContract::class          => $this->tracerFactory(...),
             Logger::class          => $this->loggerFactory(...),
             LoggerInterface::class => $this->loggerAdapterFactory(...),
             Propagator::class      => $this->propagatorFactory(...),
@@ -210,7 +214,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
 
             return $this->contextStorage = $storage instanceof ContextStorage
                 ? $storage
-                : throw ServiceResolutionException::unexpectedType(ContextStorage::class, ContextStorage::class);
+                : throw UnexpectedServiceTypeException::entryOfAnotherType(ContextStorage::class, ContextStorage::class);
         }
 
         return $this->contextStorage = new FiberContextStorage();
@@ -254,7 +258,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
         return $this->exporter = new BatchExporter(delegate: $exporter, batchSize: $tracing['batch_size'] ?? 512, retryPolicy: $tracing['retry_policy'] ?? null);
     }
 
-    public function tracerFactory(): Tracer
+    public function tracerFactory(): TracerContract
     {
         if ($this->tracer !== null) {
             return $this->tracer;
@@ -263,7 +267,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
         $tracing = $this->config['tracing'] ?? [];
         $enabled = $tracing['enabled'] ?? true;
 
-        return $this->tracer = new TracerImpl(
+        return $this->tracer = new Tracer(
             exporter: $enabled ? $this->exporterFactory() : null,
             options: new TracerOptions(
                 batchSize: $tracing['batch_size'] ?? 512,
@@ -353,13 +357,13 @@ final class ObservabilityServiceProvider implements ServiceProvider
      * Decorator factory writing generated classes to
      * `instrumentation.cache_dir` (ADR-008).
      *
-     * @throws ConfigurationException 8206 when no cache directory is configured
+     * @throws DecoratorCacheUnwritableException when no cache directory is configured
      */
     public function decoratorFactory(): DecoratorFactory
     {
         $directory = $this->config['instrumentation']['cache_dir'] ?? '';
         if ($directory === '') {
-            throw ConfigurationException::decoratorCacheUnwritable();
+            throw DecoratorCacheUnwritableException::notAWritableDirectory();
         }
 
         return new DecoratorFactory($this->instrumentorFactory(), $directory);
@@ -387,7 +391,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
     #[\Override]
     public function boot(): void
     {
-        $container = $this->container ?? throw ConfigurationException::providerNotRegistered();
+        $container = $this->container ?? throw ProviderNotRegisteredException::bootBeforeRegister();
         $observability = $this->observabilityFactory();
 
         try {
@@ -493,18 +497,18 @@ final class ObservabilityServiceProvider implements ServiceProvider
      * The PSR-3 logger the application bound before register(), which
      * logging.application_logger writes through (ADR-023).
      *
-     * @throws ConfigurationException 8208 when the application bound none
-     * @throws ServiceResolutionException 8242 when the entry is not a LoggerInterface
+     * @throws InvalidSettingException when the application bound none
+     * @throws UnexpectedServiceTypeException when the entry is not a LoggerInterface
      */
     private function applicationLogger(): LoggerInterface
     {
         if (!$this->externalLogger || $this->container === null) {
-            throw ConfigurationException::applicationLoggerMissing();
+            throw InvalidSettingException::applicationLoggerMissing();
         }
 
         $logger = $this->container->get(LoggerInterface::class);
 
-        return $logger instanceof LoggerInterface ? $logger : throw ServiceResolutionException::unexpectedType(LoggerInterface::class, LoggerInterface::class);
+        return $logger instanceof LoggerInterface ? $logger : throw UnexpectedServiceTypeException::entryOfAnotherType(LoggerInterface::class, LoggerInterface::class);
     }
 
     /**
@@ -512,13 +516,13 @@ final class ObservabilityServiceProvider implements ServiceProvider
      * where logs leave the host (ASVS 5.0 V16, ADR-017).
      *
      * @param LoggingConfig $logging
-     * @throws ConfigurationException 8215
+     * @throws RedactionRequiredException
      */
     private function redactionEnabled(array $logging): bool
     {
         $enabled = $logging['redaction'] ?? true;
         if (!$enabled && ($this->config['environment'] ?? 'production') === 'production') {
-            throw ConfigurationException::redactionRequired();
+            throw RedactionRequiredException::disabledInProduction();
         }
 
         return $enabled;
@@ -586,7 +590,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
             $container->bind(abstract: $interface, concrete: function () use ($container, $interface, $implementation): object {
                 $service = $container->get($implementation);
                 if (!is_object($service)) {
-                    throw ServiceResolutionException::targetMissing($implementation);
+                    throw ServiceTargetMissingException::noObjectFor($implementation);
                 }
 
                 return $this->decoratorFactory()->decorate($service, $interface);

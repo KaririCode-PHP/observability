@@ -8,8 +8,8 @@ use KaririCode\Observability\Configuration\SpanLimits;
 use KaririCode\Observability\Contract\Exporter;
 use KaririCode\Observability\Contract\TelemetryQueue;
 use KaririCode\Observability\Core\SystemClock;
+use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\SpanContext;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
 
@@ -49,7 +49,7 @@ final class QueueExporter implements Exporter
 {
     /** @var list<class-string> */
     public const array SPAN_CLASSES = [
-        SpanImpl::class,
+        Span::class,
         SpanContext::class,
         SpanLimits::class,
         SystemClock::class,

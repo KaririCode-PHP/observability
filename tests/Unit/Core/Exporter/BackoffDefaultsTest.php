@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Tests\Unit\Core\Exporter;
 
 use KaririCode\Observability\Core\Exporter\ExponentialBackoffPolicy;
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSettingException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Random\Engine;
@@ -50,7 +50,7 @@ final class BackoffDefaultsTest extends TestCase
     #[Test]
     public function negativeRetriesAreRejected(): void
     {
-        $this->expectException(ConfigurationException::class);
+        $this->expectException(InvalidSettingException::class);
         $this->expectExceptionCode(8208);
 
         new ExponentialBackoffPolicy(maxRetries: -1);
@@ -59,7 +59,7 @@ final class BackoffDefaultsTest extends TestCase
     #[Test]
     public function negativeBaseDelayIsRejected(): void
     {
-        $this->expectException(ConfigurationException::class);
+        $this->expectException(InvalidSettingException::class);
 
         new ExponentialBackoffPolicy(baseDelayMs: -1, maxDelayMs: 10);
     }

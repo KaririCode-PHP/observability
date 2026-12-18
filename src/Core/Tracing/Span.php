@@ -30,7 +30,7 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * Example:
  *
- *     $span = new SpanImpl($context, 'db.query', SpanKind::Client, new SpanOptions(clock: $clock));
+ *     $span = new Span($context, 'db.query', SpanKind::Client, new SpanOptions(clock: $clock));
  *     $span->setAttribute('db.system', 'postgresql')->end();
  *
  * References: ADR-009, ADR-011, ADR-016; OpenTelemetry trace SDK (span
@@ -38,7 +38,7 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * @api
  */
-final class SpanImpl implements SpanContract
+final class Span implements SpanContract
 {
     private bool $recording = true;
     public private(set) SpanStatus $status = SpanStatus::Unset;
@@ -52,7 +52,7 @@ final class SpanImpl implements SpanContract
     /** @var list<array{name: string, timestamp: int, attributes: array<string, string|int|float|bool>}> */
     public private(set) array $events = [];
 
-    /** @var ?\Closure(SpanImpl): void */
+    /** @var ?\Closure(Span): void */
     private ?\Closure $onEnd;
 
     private readonly SpanLimits $limits;

@@ -11,8 +11,8 @@ use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Core\Metrics\MetricSnapshot;
 use KaririCode\Observability\Core\Sampling\AlwaysOnSampler;
 use KaririCode\Observability\Core\Telemetry;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Span;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\Integration\ProcessorPipeline\MetricsProcessor;
 use KaririCode\Observability\Integration\ProcessorPipeline\ObservabilityProcessor;
@@ -72,7 +72,7 @@ final class PipelineTimingTest extends TestCase
     public function observabilityDecoratorRecordsSpanMetricsAndFailure(): void
     {
         $exporter = new SpyExporter();
-        $tracer = new TracerImpl($exporter, new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()), clock: $this->clock);
+        $tracer = new Tracer($exporter, new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()), clock: $this->clock);
         $telemetry = new Telemetry($tracer, $this->metrics, clock: $this->clock);
 
         self::assertSame('IN', ObservabilityProcessor::decorate($telemetry, $this->taking(2_000_000), 'sanitize')->process('in'));
@@ -83,8 +83,8 @@ final class PipelineTimingTest extends TestCase
 
         $ok = $exporter->batches[0][0] ?? null;
         $failed = $exporter->batches[1][0] ?? null;
-        self::assertInstanceOf(SpanImpl::class, $ok);
-        self::assertInstanceOf(SpanImpl::class, $failed);
+        self::assertInstanceOf(Span::class, $ok);
+        self::assertInstanceOf(Span::class, $failed);
         self::assertSame(['sanitize', SpanStatus::Unset], [$ok->name, $ok->status]);
         self::assertArrayHasKey('processor.class', $ok->attributes);
         self::assertSame([SpanStatus::Error, 'bad input', 1], [$failed->status, $failed->statusDescription, count($failed->events)]);
@@ -96,12 +96,12 @@ final class PipelineTimingTest extends TestCase
     public function observabilityStageRecordsTheInputType(): void
     {
         $exporter = new SpyExporter();
-        $tracer = new TracerImpl($exporter, new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()), clock: $this->clock);
+        $tracer = new Tracer($exporter, new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()), clock: $this->clock);
 
         self::assertSame(42, new ObservabilityProcessor($tracer, $this->metrics, 'pipeline.parse', $this->clock)->process(42));
 
         $span = $exporter->batches[0][0] ?? null;
-        self::assertInstanceOf(SpanImpl::class, $span);
+        self::assertInstanceOf(Span::class, $span);
         self::assertSame(['pipeline.parse', 'int'], [$span->name, $span->attributes['processor.input_type'] ?? null]);
         self::assertSame(['pipeline.parse_duration_ms' => 0.0], self::sums($this->metrics->collect()));
     }

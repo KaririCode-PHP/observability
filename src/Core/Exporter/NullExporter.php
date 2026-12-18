@@ -22,7 +22,7 @@ use KaririCode\Observability\Contract\Exporter;
  * Example:
  *
  *     $exporter = new NullExporter();
- *     $tracer = new TracerImpl(exporter: $exporter);
+ *     $tracer = new Tracer(exporter: $exporter);
  *
  * References: ADR-003.
  *

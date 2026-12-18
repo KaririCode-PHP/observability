@@ -8,10 +8,10 @@ use KaririCode\Observability\Attribute\Handler\DecoratorFactory;
 use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
 use KaririCode\Observability\Core\Metrics\Metric\Counter;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Span;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\SpanStatus;
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\DecoratorUnsupportedException;
 use KaririCode\Observability\Tests\Fixture\Attribute\StubService;
 use KaririCode\Observability\Tests\Fixture\Decorator\Builder;
 use KaririCode\Observability\Tests\Fixture\Decorator\Checkout;
@@ -27,7 +27,7 @@ final class DecoratorFactoryTest extends TestCase
 {
     private string $cacheDirectory;
     private SpyExporter $exporter;
-    private TracerImpl $tracer;
+    private Tracer $tracer;
     private MetricRegistry $metrics;
     private DecoratorFactory $factory;
 
@@ -35,7 +35,7 @@ final class DecoratorFactoryTest extends TestCase
     {
         $this->cacheDirectory = sys_get_temp_dir() . '/kc-observability-test-' . bin2hex(random_bytes(6));
         $this->exporter = new SpyExporter();
-        $this->tracer = new TracerImpl(exporter: $this->exporter);
+        $this->tracer = new Tracer(exporter: $this->exporter);
         $this->metrics = new MetricRegistry();
         $this->factory = new DecoratorFactory(new ServiceInstrumentor($this->tracer, $this->metrics), $this->cacheDirectory);
     }
@@ -64,7 +64,7 @@ final class DecoratorFactoryTest extends TestCase
     {
         $this->factory->decorate(new CheckoutService(), Checkout::class)->pay('A-1', 10.0);
 
-        self::assertSame(['checkout.pay'], array_map(static fn(SpanImpl $span): string => $span->name, $this->spans()));
+        self::assertSame(['checkout.pay'], array_map(static fn(Span $span): string => $span->name, $this->spans()));
         self::assertContains('checkout_payments_total', $this->counterNames());
     }
 
@@ -161,7 +161,7 @@ final class DecoratorFactoryTest extends TestCase
     #[Test]
     public function serviceMustImplementTheInterface(): void
     {
-        $this->expectException(ConfigurationException::class);
+        $this->expectException(DecoratorUnsupportedException::class);
         $this->expectExceptionCode(8205);
 
         $this->factory->decorate(new StubService(), Checkout::class);
@@ -197,14 +197,14 @@ final class DecoratorFactoryTest extends TestCase
         }
     }
 
-    /** @return list<SpanImpl> */
+    /** @return list<Span> */
     private function spans(): array
     {
         $this->tracer->flush();
         $spans = [];
         foreach ($this->exporter->batches as $batch) {
             foreach ($batch as $item) {
-                if ($item instanceof SpanImpl) {
+                if ($item instanceof Span) {
                     $spans[] = $item;
                 }
             }

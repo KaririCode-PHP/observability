@@ -22,7 +22,7 @@ Three-pillar observability — traces, metrics, structured logs — for KaririCo
 Application ──► ObservabilityFacade (Contract\Observability) — fail-open
                   ├── Logger ─► processors ─► handlers          (LoggerAdapter: PSR-3 view)
                   ├── MetricCollector (MetricRegistry) ─► PrometheusExporter (pull)
-                  └── Tracer (TracerImpl)
+                  └── Tracer (Core\Tracing\Tracer)
                         │   ActiveSpans / SpanContext / RequestId ─► ContextStorage (contract 2.11)
                         └── BatchExporter ─[RetryPolicy]─► [CircuitBreakingExporter ─[CircuitBreaker]─►] exporter
                                 exporter = tracing.exporter | OtlpJsonExporter(tracing.otlp_endpoint) | NullExporter
@@ -80,7 +80,7 @@ From kariricode/exception 2.0: the family bases `ValidationException`, `Configur
 | Value Object | `final readonly`, validated in the constructor | `SpanContext`, `ActiveSpans`, `TraceId`, `RequestId`, `Resource`, `LogEntry`, `MetricPoint`, `SamplingResult`, `MetricDescriptor`, `Exemplar`, `HealthResult`, `HealthReport`, `MethodMetadata`, `GeneratedDecorator`, `SpanLimits`, `MetricView`, `LogRate`, `BreakerThresholds`, `QueueWorkerOptions`, `TracerOptions`, `SpanOptions`, `Telemetry`, `MetricSnapshot` |
 | Attribute | `final readonly`, declarative only | `Traced`, `Metered`, `Logged`, `Observable` |
 | Event (message DPO) | `final readonly`, public promoted properties | `SpanStartedEvent`, `SpanEndedEvent`, `MetricRecordedEvent`, `ExportCompletedEvent` |
-| Entity | `final`, identity + lifecycle | `SpanImpl` (ends once, then frozen) |
+| Entity | `final`, identity + lifecycle | `Span` (ends once, then frozen) |
 | Accumulator | `final`, mutable aggregate | `Counter`, `Gauge`, `Histogram`, `MetricRegistry`, `ExpositionWriter` (one per render) |
 | Service | `final`, collaborators injected | tracer, loggers, exporters, samplers, propagators, middleware, integrations, `QueueWorker`, `ContextCarrier`, `IdGenerator`, `ExportRetrier`, `ExponentialBackoffPolicy`, `PayloadSigner`, `FiberContextStorage`, provider |
 | Enum | pure | `SpanKind`, `SpanStatus`, `LogLevel`, `MetricType`, `CircuitState`, `HealthStatus`, `SamplingDecision` |
@@ -103,8 +103,8 @@ Property hooks appear only on mutable classes, and only as side-effect-free `get
 | `CircuitBreakingExporter` | `int $consecutiveFailures` | `public private(set)` |
 | `QueueExporter` | `int $pendingCount` | virtual `get` |
 | `RateLimitedLogger` | `int $droppedCount` | `public private(set)` |
-| `SpanImpl`, `NoopSpan` | `$traceId`, `$spanId`, `$parentSpanId` | virtual `get` (from `$spanContext`) |
-| `SpanImpl` | `$status`, `$statusDescription`, `$attributes`, `$events`, `$endNano` | `public private(set)` |
+| `Span`, `NoopSpan` | `$traceId`, `$spanId`, `$parentSpanId` | virtual `get` (from `$spanContext`) |
+| `Span` | `$status`, `$statusDescription`, `$attributes`, `$events`, `$endNano` | `public private(set)` |
 
 No readonly class declares hooks.
 
@@ -117,7 +117,7 @@ No readonly class declares hooks.
   3. a `SpanContext` a propagator stored there.
 
   None of these → a new trace.
-- **Construction:** `TracerImpl($exporter, ?TracerOptions, ?ContextStorage, ?Clock)`. The tracer builds one `SpanOptions` (limits, clock, end callback) and hands it to every span (ADR-016).
+- **Construction:** `Tracer($exporter, ?TracerOptions, ?ContextStorage, ?Clock)` (`Core\Tracing\Tracer`, which implements the `Contract\Tracer` interface). The tracer builds one `SpanOptions` (limits, clock, end callback) and hands it to every span (ADR-016).
 - **Execution context (§12):**
   - the tracer keeps no request state; each start and end stores a new immutable `ActiveSpans` in the current context;
   - `FiberContextStorage` is the default (one slot map per fiber, `WeakMap`); a runtime's storage bound in the container wins;
@@ -174,7 +174,7 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 | `QueueExporter` + `QueueWorker` | decorator + worker | `TelemetryQueue` transport; optional HMAC-SHA-256 signing with `PayloadSigner`, verified before `unserialize()` (ADR-006, ADR-013, ADR-017) |
 | `NullExporter` | — | default when nothing is configured |
 
-`ExportRetrier` turns a `false` return into `ExportException` 8210 for the policy. `$attempt` counts the failed calls so far (contract 2.10).
+`ExportRetrier` turns a `false` return into `ExportFailedException` (8210) for the policy. `$attempt` counts the failed calls so far (contract 2.10).
 
 `Tracer::flush()` force-flushes the chain. The provider's shutdown function calls `Observability::shutdown()` and then `Exporter::shutdown()` (ADR-003). No signal handlers are installed.
 
@@ -187,7 +187,7 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
   - `Logger`, `LoggerInterface`, `Propagator`, `Observability`, `SecurityEventRecorder` (twelve in total).
 
   A `ContextStorage` or `LoggerInterface` already bound is kept.
-- **`boot()`** builds the facade and binds instrumentation proxies and decorators. Before `register()` it throws `ConfigurationException` 8207. A failing instrumentation step is logged as a warning, and boot continues.
+- **`boot()`** builds the facade and binds instrumentation proxies and decorators. Before `register()` it throws `ProviderNotRegisteredException` (8207). A failing instrumentation step is logged as a warning, and boot continues.
 
 | Key | Type | Default |
 |---|---|---|
@@ -258,25 +258,28 @@ A throwing check, or a callable that returns anything other than a `HealthResult
 
 ## 13. Error codes (registry block 8200–8249)
 
-Every exception extends the kariricode/exception base of its family, keeps a private constructor behind named factories, and passes an `ObCode` case: `$e->errorCode` is the case, `getCode()` its integer, and the message starts with `[OB_<code>]`, with control characters escaped (ADR-021). The block and the prefix OB come from CODE-BLOCKS.md of kariricode/exception.
+Every exception extends the kariricode/exception base of its family and keeps a private constructor that fixes its one `ObCode` case (ADR-024): `$e->errorCode` is the case, `getCode()` its integer, and the message starts with `[OB_<code>]`, with control characters escaped (ADR-021). The block and the prefix OB come from CODE-BLOCKS.md of kariricode/exception.
 
-| Code | Class (family) | Factory | Meaning |
+| Code | Class (family) | Named constructors | Meaning |
 |---|---|---|---|
-| 8200 / 8201 | `InvalidTraceContextException` (Validation) | `invalidTraceId` / `invalidSpanId` | malformed or all-zero ID |
-| 8203 | `ConfigurationException` (Configuration) | `invalidSamplingRatio` | ratio outside [0, 1] |
-| 8204 | `ConfigurationException` | `discoveryUnavailable` | directory scan without a class finder |
-| 8205 | `ConfigurationException` | `targetNotAnInterface`, `implementationNotOfInterface`, `implementationAnonymous`, `interfaceHasProperties`, `methodReturnsByReference`, `instrumentedParameterByReference`, `reflectionTypeUnknown`, `staticReturnType`, `parentWithoutParentClass`, `objectDefaultValue`, `decoratorNotOfInterface`, `generatedClassMissing` | a decorator that cannot be generated |
-| 8206 | `ConfigurationException` | `decoratorCacheUnwritable` | the decorator cache cannot be written |
-| 8207 | `ConfigurationException` | `providerNotRegistered` | `boot()` before `register()` |
-| 8208 | `ConfigurationException` | `invalidSetting` | out-of-range `LogRate`, `BreakerThresholds`, `QueueWorkerOptions`, retry policy |
-| 8216 | `InvalidSecurityEventException` (Validation) | `invalidType` | security event type outside `[a-z][a-z0-9_]{0,63}` |
-| 8215 | `ConfigurationException` | `redactionRequired` | `logging.redaction = false` with `environment = production` |
+| 8200 | `InvalidTraceIdException` (Validation) | `malformed` | trace ID not 32 lowercase hex characters, or all zero |
+| 8201 | `InvalidSpanIdException` (Validation) | `malformed` | span ID not 16 lowercase hex characters, or all zero |
+| 8203 | `InvalidSamplingRatioException` (Configuration) | `outsideUnitInterval` | ratio outside [0, 1] |
+| 8204 | `DiscoveryUnavailableException` (Configuration) | `classFinderMissing` | directory scan without a class finder |
+| 8205 | `DecoratorUnsupportedException` (Configuration) | `targetNotAnInterface`, `implementationNotOfInterface`, `implementationAnonymous`, `interfaceHasProperties`, `methodReturnsByReference`, `instrumentedParameterByReference`, `reflectionTypeUnknown`, `staticReturnType`, `parentWithoutParentClass`, `objectDefaultValue`, `decoratorNotOfInterface`, `generatedClassMissing` | a decorator that cannot be generated |
+| 8206 | `DecoratorCacheUnwritableException` (Configuration) | `notAWritableDirectory` | the decorator cache cannot be written |
+| 8207 | `ProviderNotRegisteredException` (Configuration) | `bootBeforeRegister` | `boot()` before `register()` |
+| 8208 | `InvalidSettingException` (Configuration) | `outOfRange`, `applicationLoggerMissing` | out-of-range `LogRate`, `BreakerThresholds`, `QueueWorkerOptions`, retry policy; `logging.application_logger` without a bound logger |
 | 8209 | `ContextSlotException` (Runtime) | `typeMismatch` | value of another type stored in a slot |
-| 8210 | `ExportException` (Runtime) | `failed` | export returned false (fed to retry policies and breakers) |
-| 8214 | `ExportException` | `streamUnavailable` | export stream cannot be opened |
-| 8220 / 8221 | `InvalidMetricException` (Validation) | `invalidName` / `negativeIncrement` | metric data model |
+| 8210 | `ExportFailedException` (Runtime) | `reportedBy` | export returned false (fed to retry policies and breakers) |
+| 8214 | `ExportStreamUnavailableException` (Runtime) | `cannotOpen` | export stream cannot be opened |
+| 8215 | `RedactionRequiredException` (Configuration) | `disabledInProduction` | `logging.redaction = false` with `environment = production` |
+| 8216 | `InvalidSecurityEventException` (Validation) | `invalidType` | security event type outside `[a-z][a-z0-9_]{0,63}` |
+| 8220 | `InvalidMetricNameException` (Validation) | `malformed` | metric name outside `[a-zA-Z_:][a-zA-Z0-9_:.]*` |
+| 8221 | `NegativeIncrementException` (Validation) | `onCounter` | negative increment on a counter |
 | 8230 | `LogHandlerException` (Runtime) | `failed` | log destination cannot be opened |
-| 8241 / 8242 | `ServiceResolutionException` (ContainerFailure) | `targetMissing` / `unexpectedType` | container did not provide the service |
+| 8241 | `ServiceTargetMissingException` (ContainerFailure) | `noObjectFor` | the container returned no object for an instrumented service |
+| 8242 | `UnexpectedServiceTypeException` (ContainerFailure) | `entryOfAnotherType` | a container entry of another type |
 
 **Moved:** 8250→8204, 8251→8241, 8252→8205, 8253→8206.
 

@@ -7,8 +7,8 @@ namespace KaririCode\Observability\Tests\Unit\Core\Tracing;
 use KaririCode\Observability\Configuration\SpanLimits;
 use KaririCode\Observability\Core\FrozenClock;
 use KaririCode\Observability\Core\Tracing\NoopSpan;
+use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\SpanContext;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Core\Tracing\SpanOptions;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
@@ -62,14 +62,14 @@ final class NoopSpanAndLimitsTest extends TestCase
         $span->end(); // No-op, no exception
     }
 
-    // ── SpanLimits on SpanImpl ───────────────────────────────────────────
+    // ── SpanLimits on Span ───────────────────────────────────────────────
 
     #[Test]
-    public function spanImplRespectsMaxAttributes(): void
+    public function spanRespectsMaxAttributes(): void
     {
         $limits = new SpanLimits(maxAttributes: 3);
         $ctx = SpanContext::create();
-        $span = new SpanImpl($ctx, 'test', SpanKind::Internal, new SpanOptions(limits: $limits));
+        $span = new Span($ctx, 'test', SpanKind::Internal, new SpanOptions(limits: $limits));
 
         $span->setAttribute('a', '1');
         $span->setAttribute('b', '2');
@@ -81,11 +81,11 @@ final class NoopSpanAndLimitsTest extends TestCase
     }
 
     #[Test]
-    public function spanImplAllowsUpdatingExistingAttribute(): void
+    public function spanAllowsUpdatingExistingAttribute(): void
     {
         $limits = new SpanLimits(maxAttributes: 2);
         $ctx = SpanContext::create();
-        $span = new SpanImpl($ctx, 'test', SpanKind::Internal, new SpanOptions(limits: $limits));
+        $span = new Span($ctx, 'test', SpanKind::Internal, new SpanOptions(limits: $limits));
 
         $span->setAttribute('a', '1');
         $span->setAttribute('b', '2');
@@ -95,11 +95,11 @@ final class NoopSpanAndLimitsTest extends TestCase
     }
 
     #[Test]
-    public function spanImplRespectsMaxEvents(): void
+    public function spanRespectsMaxEvents(): void
     {
         $limits = new SpanLimits(maxEvents: 2);
         $ctx = SpanContext::create();
-        $span = new SpanImpl($ctx, 'test', SpanKind::Internal, new SpanOptions(limits: $limits));
+        $span = new Span($ctx, 'test', SpanKind::Internal, new SpanOptions(limits: $limits));
 
         $span->addEvent('e1');
         $span->addEvent('e2');
@@ -109,22 +109,22 @@ final class NoopSpanAndLimitsTest extends TestCase
     }
 
     #[Test]
-    public function spanImplTruncatesLongAttributeValues(): void
+    public function spanTruncatesLongAttributeValues(): void
     {
         $limits = new SpanLimits(maxAttributeValueLength: 10);
         $ctx = SpanContext::create();
-        $span = new SpanImpl($ctx, 'test', SpanKind::Internal, new SpanOptions(limits: $limits));
+        $span = new Span($ctx, 'test', SpanKind::Internal, new SpanOptions(limits: $limits));
 
         $span->setAttribute('long', 'this is a very long string');
         $this->assertSame('this is a ', $span->attributes['long']);
     }
 
     #[Test]
-    public function spanImplNumericAttributesNotTruncated(): void
+    public function spanNumericAttributesNotTruncated(): void
     {
         $limits = new SpanLimits(maxAttributeValueLength: 5);
         $ctx = SpanContext::create();
-        $span = new SpanImpl($ctx, 'test', SpanKind::Internal, new SpanOptions(limits: $limits));
+        $span = new Span($ctx, 'test', SpanKind::Internal, new SpanOptions(limits: $limits));
 
         $span->setAttribute('num', 123456);
         $this->assertSame(123456, $span->attributes['num']);
@@ -133,11 +133,11 @@ final class NoopSpanAndLimitsTest extends TestCase
     // ── Clock injection ──────────────────────────────────────────────────
 
     #[Test]
-    public function spanImplUsesInjectedClock(): void
+    public function spanUsesInjectedClock(): void
     {
         $clock = new FrozenClock(startNanos: 1_000_000);
         $ctx = SpanContext::create();
-        $span = new SpanImpl($ctx, 'test', SpanKind::Internal, new SpanOptions(clock: $clock));
+        $span = new Span($ctx, 'test', SpanKind::Internal, new SpanOptions(clock: $clock));
 
         $this->assertSame(1_000_000, $span->startNano);
 

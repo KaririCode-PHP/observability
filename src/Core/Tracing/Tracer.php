@@ -47,7 +47,7 @@ use KaririCode\Observability\ValueObject\Resource;
  *
  * Example:
  *
- *     $tracer = new TracerImpl($exporter, new TracerOptions(batchSize: 512), $contextStorage);
+ *     $tracer = new Tracer($exporter, new TracerOptions(batchSize: 512), $contextStorage);
  *     $span = $tracer->startSpan('orders.checkout');
  *     try { ... } finally { $span->end(); }
  *
@@ -55,9 +55,9 @@ use KaririCode\Observability\ValueObject\Resource;
  *
  * @api
  */
-final class TracerImpl implements TracerContract
+final class Tracer implements TracerContract
 {
-    /** @var list<SpanImpl> Ended spans awaiting export — a process-level buffer, not request state */
+    /** @var list<Span> Ended spans awaiting export — a process-level buffer, not request state */
     private array $finishedSpans = [];
 
     public readonly Sampler $sampler;
@@ -110,7 +110,7 @@ final class TracerImpl implements TracerContract
         );
 
         if ($samplingResult->isRecording()) {
-            $span = new SpanImpl(spanContext: $context, name: $name, kind: $kind, options: $this->spanOptions);
+            $span = new Span(spanContext: $context, name: $name, kind: $kind, options: $this->spanOptions);
             foreach ($samplingResult->attributes as $key => $value) {
                 $span->setAttribute($key, $value);
             }
@@ -159,7 +159,7 @@ final class TracerImpl implements TracerContract
         return $this->context->find(ActiveSpans::class) ?? new ActiveSpans();
     }
 
-    private function onSpanEnd(SpanImpl $span): void
+    private function onSpanEnd(Span $span): void
     {
         $this->release($span);
 

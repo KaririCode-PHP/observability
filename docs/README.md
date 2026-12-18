@@ -24,10 +24,10 @@
 | [ADR-018](adr/ADR-018-security-events.md) | Security events in the OWASP Logging Vocabulary | Accepted |
 | [ADR-019](adr/ADR-019-profiles-signal-deferred.md) | Profiles signal waits for OpenTelemetry Profiles to leave alpha | Accepted |
 | [ADR-020](adr/ADR-020-toolchain-through-kcode.md) | Quality gates through KaririCode Devkit, with the root configs | Accepted |
-| [ADR-021](adr/ADR-021-exceptions-and-the-ob-code-block.md) | Exceptions on the kariricode/exception bases, codes in ObCode | Accepted, amended by ADR-022 |
+| [ADR-021](adr/ADR-021-exceptions-and-the-ob-code-block.md) | Exceptions on the kariricode/exception bases, codes in ObCode | Accepted, amended by ADR-022 and ADR-024 |
 | [ADR-022](adr/ADR-022-specification-4.8.1-failures-names-and-a-lane-that-reads.md) | Specification 4.8.1: one rule per named constructor, typed failure data, imposed names, a lane that reads | Accepted, amended by ADR-024 |
 | [ADR-023](adr/ADR-023-bridges-to-the-logging-and-transport-of-the-application.md) | Bridges to the logging and the transport of the application: PSR-3, W3C traceparent, gauge callbacks, PSR-18 | Accepted |
-| [ADR-024](adr/ADR-024-class-names-without-the-psr-prefix.md) | Class names without the Psr prefix; what 5.1.0 deprecated goes | Accepted |
+| [ADR-024](adr/ADR-024-names-of-the-domain-and-one-class-per-failure.md) | Names of the domain (no Psr prefix, no Impl suffix), one class per failure, what 5.1.0 deprecated goes | Accepted |
 
 ## Specification
 

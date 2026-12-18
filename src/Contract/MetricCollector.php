@@ -16,7 +16,7 @@ use KaririCode\Observability\Core\Metrics\MetricSnapshot;
  * an array (Spec V4.3.3 §18).
  *
  * Preconditions: names match [a-zA-Z_:][a-zA-Z0-9_:.]*; increment() takes
- * a non-negative value (a negative one throws InvalidMetricException).
+ * a non-negative value (a negative one throws NegativeIncrementException).
  *
  * Thread-safety: one collector per process, shared by its fibers; a
  * recording call completes before the next starts (no preemption inside

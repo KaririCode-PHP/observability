@@ -8,7 +8,7 @@ use KaririCode\Observability\Configuration\BreakerThresholds;
 use KaririCode\Observability\Configuration\LogRate;
 use KaririCode\Observability\Configuration\ObservabilityConfigProvider;
 use KaririCode\Observability\Configuration\QueueWorkerOptions;
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSettingException;
 use KaririCode\Observability\ValueObject\RequestId;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -43,7 +43,7 @@ final class SettingsTest extends TestCase
     #[Test]
     public function outOfRangeSettingsFailAtConstruction(\Closure $build): void
     {
-        $this->expectException(ConfigurationException::class);
+        $this->expectException(InvalidSettingException::class);
         $this->expectExceptionCode(8208);
 
         $build();

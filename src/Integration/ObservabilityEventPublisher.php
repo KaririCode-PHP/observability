@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Integration;
 
-use KaririCode\Observability\Contract\Span;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
+use KaririCode\Observability\Contract\Span as SpanContract;
+use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Enum\MetricType;
 use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\Event\ExportCompletedEvent;
@@ -52,12 +52,12 @@ final class ObservabilityEventPublisher
         $this->dispatch = $dispatch(...);
     }
 
-    public function onSpanStarted(Span $span): void
+    public function onSpanStarted(SpanContract $span): void
     {
         ($this->dispatch)(new SpanStartedEvent(traceId: $span->traceId, spanId: $span->spanId, name: $span->name, kind: $span->kind, parentSpanId: $span->parentSpanId));
     }
 
-    public function onSpanEnded(SpanImpl $span): void
+    public function onSpanEnded(Span $span): void
     {
         ($this->dispatch)(new SpanEndedEvent(
             traceId: $span->traceId,

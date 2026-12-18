@@ -11,8 +11,8 @@ use KaririCode\Observability\Core\Logging\Handler\NullHandler;
 use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Core\Metrics\Metric\Counter;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Span;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 final class ServiceInstrumentorTest extends TestCase
 {
     private SpyExporter $exporter;
-    private TracerImpl $tracer;
+    private Tracer $tracer;
     private MetricRegistry $metrics;
     private NullHandler $logs;
     private ServiceInstrumentor $instrumentor;
@@ -34,7 +34,7 @@ final class ServiceInstrumentorTest extends TestCase
     protected function setUp(): void
     {
         $this->exporter = new SpyExporter();
-        $this->tracer = new TracerImpl(exporter: $this->exporter);
+        $this->tracer = new Tracer(exporter: $this->exporter);
         $this->metrics = new MetricRegistry();
         $this->logs = new NullHandler(capture: true);
         $logger = new StructuredLogger(LogLevel::Debug);
@@ -190,13 +190,13 @@ final class ServiceInstrumentorTest extends TestCase
         return $this->instrumentor->wrapMethod($service, $method) ?? self::fail("{$method} is not instrumented");
     }
 
-    /** @return list<SpanImpl> */
+    /** @return list<Span> */
     private function exportedSpans(): array
     {
         $spans = [];
         foreach ($this->exporter->batches as $batch) {
             foreach ($batch as $item) {
-                if ($item instanceof SpanImpl) {
+                if ($item instanceof Span) {
                     $spans[] = $item;
                 }
             }

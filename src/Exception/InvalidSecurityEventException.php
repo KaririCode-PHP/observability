@@ -24,15 +24,14 @@ use KaririCode\Exception\ValidationException;
  */
 final class InvalidSecurityEventException extends ValidationException
 {
-    private function __construct(ObCode $code, string $message)
+    private function __construct(string $message)
     {
-        parent::__construct(errorCode: $code, message: $message);
+        parent::__construct(errorCode: ObCode::InvalidSecurityEventType, message: $message);
     }
 
     public static function invalidType(): self
     {
         return new self(
-            ObCode::InvalidSecurityEventType,
             'Security event type is invalid: use a vocabulary name such as authn_login_fail ([a-z][a-z0-9_]{0,63}).',
         );
     }

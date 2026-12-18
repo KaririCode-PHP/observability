@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Configuration;
 
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSettingException;
 
 /**
  * Built-in log rate for RateLimitedLogger: lines per second sustained, and
  * the burst a quiet period may accumulate.
  *
- * Preconditions: perSecond > 0 and burst ≥ 1, else ConfigurationException
- * 8208 at construction.
+ * Preconditions: perSecond > 0 and burst ≥ 1, else InvalidSettingException
+ * at construction.
  *
  * Thread-safety: immutable.
  *
@@ -30,7 +30,7 @@ final readonly class LogRate
         public float $burst = 2000.0,
     ) {
         if ($perSecond <= 0.0 || $burst < 1.0) {
-            throw ConfigurationException::invalidSetting('log rate');
+            throw InvalidSettingException::outOfRange('log rate');
         }
     }
 }

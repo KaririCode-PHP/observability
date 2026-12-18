@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Configuration;
 
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSettingException;
 
 /**
  * Settings of CircuitBreakingExporter's built-in breaker: consecutive
@@ -14,7 +14,7 @@ use KaririCode\Observability\Exception\ConfigurationException;
  * that breaker has its own settings.
  *
  * Preconditions: failureThreshold ≥ 1 and cooldownSeconds ≥ 0 (0 probes on
- * the next call), else ConfigurationException 8208.
+ * the next call), else InvalidSettingException.
  *
  * Thread-safety: immutable.
  *
@@ -33,7 +33,7 @@ final readonly class BreakerThresholds
         public int $cooldownSeconds = 30,
     ) {
         if ($failureThreshold < 1 || $cooldownSeconds < 0) {
-            throw ConfigurationException::invalidSetting('circuit breaker thresholds');
+            throw InvalidSettingException::outOfRange('circuit breaker thresholds');
         }
     }
 }

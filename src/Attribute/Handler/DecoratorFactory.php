@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Attribute\Handler;
 
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\DecoratorCacheUnwritableException;
+use KaririCode\Observability\Exception\DecoratorUnsupportedException;
 
 /**
  * Builds type-safe instrumentation decorators for interface-typed services.
@@ -17,8 +18,9 @@ use KaririCode\Observability\Exception\ConfigurationException;
  * root and writable only by the deploy/runtime user — never a shared temp
  * directory.
  *
- * Preconditions: the service implements the interface (8205 otherwise); a
- * service without annotated methods is returned as it is.
+ * Preconditions: the service implements the interface
+ * (DecoratorUnsupportedException otherwise); a service without annotated
+ * methods is returned as it is.
  *
  * Thread-safety: concurrent processes may write the same file; the rename
  * is atomic, and identical content makes the last writer harmless.
@@ -51,12 +53,13 @@ final class DecoratorFactory
      * @param class-string<T> $interface
      * @return T
      *
-     * @throws ConfigurationException 8205 (unsupported signature) or 8206 (cache not writable)
+     * @throws DecoratorUnsupportedException when a signature cannot be decorated
+     * @throws DecoratorCacheUnwritableException when the cache directory is not writable
      */
     public function decorate(object $service, string $interface): object
     {
         if (!$service instanceof $interface) {
-            throw ConfigurationException::implementationNotOfInterface(interface: $interface, implementation: $service::class);
+            throw DecoratorUnsupportedException::implementationNotOfInterface(interface: $interface, implementation: $service::class);
         }
 
         $instrumented = $this->instrumentor->wrapAll($service);
@@ -69,7 +72,7 @@ final class DecoratorFactory
         $decorator = new $class($service, $instrumented);
 
         if (!$decorator instanceof $interface) {
-            throw ConfigurationException::decoratorNotOfInterface(interface: $interface, implementation: $service::class, decorator: $class);
+            throw DecoratorUnsupportedException::decoratorNotOfInterface(interface: $interface, implementation: $service::class, decorator: $class);
         }
 
         return $decorator;
@@ -92,7 +95,7 @@ final class DecoratorFactory
         }
 
         if (!class_exists($generated->className, false)) {
-            throw ConfigurationException::generatedClassMissing(interface: $interface, implementation: $implementation, className: $generated->className);
+            throw DecoratorUnsupportedException::generatedClassMissing(interface: $interface, implementation: $implementation, className: $generated->className);
         }
 
         return $generated->className;
@@ -139,14 +142,14 @@ final class DecoratorFactory
         }
 
         if (!is_dir($directory) && !@mkdir(directory: $directory, permissions: 0o755, recursive: true) && !is_dir($directory)) {
-            throw ConfigurationException::decoratorCacheUnwritable();
+            throw DecoratorCacheUnwritableException::notAWritableDirectory();
         }
 
         $temporary = $file . '.' . bin2hex(random_bytes(4)) . '.tmp';
         if (@file_put_contents($temporary, $generated->source) === false || !@rename($temporary, $file)) {
             @unlink($temporary);
 
-            throw ConfigurationException::decoratorCacheUnwritable();
+            throw DecoratorCacheUnwritableException::notAWritableDirectory();
         }
 
         return $file;

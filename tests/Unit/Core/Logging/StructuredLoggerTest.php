@@ -6,7 +6,7 @@ namespace KaririCode\Observability\Tests\Unit\Core\Logging;
 
 use KaririCode\Observability\Core\Logging\Handler\NullHandler;
 use KaririCode\Observability\Core\Logging\StructuredLogger;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\LogLevel;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -51,7 +51,7 @@ final class StructuredLoggerTest extends TestCase
     #[Test]
     public function traceCorrelation(): void
     {
-        $tracer = new TracerImpl();
+        $tracer = new Tracer();
         $handler = new NullHandler(capture: true);
         $logger = new StructuredLogger(LogLevel::Debug, $tracer);
         $logger->addHandler($handler);

@@ -13,8 +13,8 @@ use KaririCode\Observability\Core\Middleware\MetricsMiddleware;
 use KaririCode\Observability\Core\Middleware\RequestIdMiddleware;
 use KaririCode\Observability\Core\Middleware\TracingMiddleware;
 use KaririCode\Observability\Core\Sampling\AlwaysOnSampler;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Span;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
@@ -49,7 +49,7 @@ final class MiddlewareTest extends TestCase
     public function tracingMiddlewareContinuesTheIncomingTraceAndNamesTheSpanByRoute(): void
     {
         $exporter = new SpyExporter();
-        $tracer = new TracerImpl(exporter: $exporter, options: new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()));
+        $tracer = new Tracer(exporter: $exporter, options: new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()));
         $request = $this->http->createServerRequest('GET', 'https://shop.test/orders/42')
             ->withHeader('traceparent', '00-' . self::TRACE_ID . '-' . self::PARENT_SPAN_ID . '-01')
             ->withAttribute('_route', '/orders/{id}');
@@ -72,14 +72,14 @@ final class MiddlewareTest extends TestCase
     public function tracingMiddlewareMarksServerErrorsButNotClientErrors(): void
     {
         $exporter = new SpyExporter();
-        $tracer = new TracerImpl(exporter: $exporter, options: new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()));
+        $tracer = new Tracer(exporter: $exporter, options: new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()));
         $middleware = new TracingMiddleware($tracer);
         $request = $this->http->createServerRequest('GET', '/orders');
 
         $middleware->process($request, $this->respondWith(404));
         $middleware->process($request, $this->respondWith(503));
 
-        $statuses = array_map(static fn(array $batch): mixed => $batch[0] instanceof SpanImpl ? $batch[0]->status : null, $exporter->batches);
+        $statuses = array_map(static fn(array $batch): mixed => $batch[0] instanceof Span ? $batch[0]->status : null, $exporter->batches);
         self::assertSame([SpanStatus::Unset, SpanStatus::Error], $statuses);
     }
 
@@ -87,7 +87,7 @@ final class MiddlewareTest extends TestCase
     public function tracingMiddlewareRecordsTheExceptionClassWithoutItsMessage(): void
     {
         $exporter = new SpyExporter();
-        $tracer = new TracerImpl(exporter: $exporter, options: new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()));
+        $tracer = new Tracer(exporter: $exporter, options: new TracerOptions(batchSize: 1, sampler: new AlwaysOnSampler()));
 
         try {
             new TracingMiddleware($tracer)->process(
@@ -226,11 +226,11 @@ final class MiddlewareTest extends TestCase
         };
     }
 
-    private function onlySpan(SpyExporter $exporter): SpanImpl
+    private function onlySpan(SpyExporter $exporter): Span
     {
         $span = $exporter->batches[0][0] ?? null;
-        if (!$span instanceof SpanImpl) {
-            self::fail('Exactly one exported SpanImpl was expected');
+        if (!$span instanceof Span) {
+            self::fail('Exactly one exported Span was expected');
         }
 
         return $span;

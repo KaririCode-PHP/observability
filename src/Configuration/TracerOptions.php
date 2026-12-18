@@ -7,18 +7,18 @@ namespace KaririCode\Observability\Configuration;
 use KaririCode\Observability\Contract\Sampler;
 use KaririCode\Observability\Core\Sampling\AlwaysOnSampler;
 use KaririCode\Observability\Core\Tracing\IdGenerator;
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSettingException;
 use KaririCode\Observability\ValueObject\Resource;
 
 /**
- * Settings of a TracerImpl: export batch size, sampler, span limits,
+ * Settings of a Tracer: export batch size, sampler, span limits,
  * resource and ID source.
  *
  * A Parameter Object (Spec V4.3.3 §13). The tracer's collaborators — exporter,
  * context storage, clock — stay constructor arguments; what only shapes its
  * behaviour lives here.
  *
- * Preconditions: batchSize ≥ 1, else ConfigurationException 8208.
+ * Preconditions: batchSize ≥ 1, else InvalidSettingException.
  *
  * Thread-safety: immutable.
  *
@@ -27,7 +27,7 @@ use KaririCode\Observability\ValueObject\Resource;
  * Example:
  *
  *     $options = new TracerOptions(sampler: new ParentBasedSampler(new TraceIdRatioSampler(0.1)));
- *     $tracer  = new TracerImpl($exporter, $options);
+ *     $tracer  = new Tracer($exporter, $options);
  *
  * References: ADR-016.
  *
@@ -43,7 +43,7 @@ final readonly class TracerOptions
         public IdGenerator $ids = new IdGenerator(),
     ) {
         if ($batchSize < 1) {
-            throw ConfigurationException::invalidSetting('tracer batch size');
+            throw InvalidSettingException::outOfRange('tracer batch size');
         }
     }
 }

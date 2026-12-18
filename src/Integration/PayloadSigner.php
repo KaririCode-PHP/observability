@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Integration;
 
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSettingException;
 
 /**
  * Signs telemetry queue payloads with HMAC-SHA-256, so a worker exports
@@ -21,7 +21,7 @@ use KaririCode\Observability\Exception\ConfigurationException;
  *
  * Preconditions: shared secrets of at least 32 bytes each, from the
  * environment or a secret store — never from code. Otherwise
- * ConfigurationException 8208.
+ * InvalidSettingException.
  *
  * Thread-safety: immutable.
  *
@@ -54,7 +54,7 @@ final readonly class PayloadSigner
         $this->acceptedKeys = [$key, ...array_values($previousKeys)];
         foreach ($this->acceptedKeys as $candidate) {
             if (strlen($candidate) < 32) {
-                throw ConfigurationException::invalidSetting('payload signing key');
+                throw InvalidSettingException::outOfRange('payload signing key');
             }
         }
     }

@@ -7,8 +7,8 @@ namespace KaririCode\Observability\Tests\Unit\Integration\ProcessorPipeline;
 use KaririCode\Contract\Processor\Processor;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Core\Telemetry;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Span;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Integration\ProcessorPipeline\MetricsProcessor;
 use KaririCode\Observability\Integration\ProcessorPipeline\ObservabilityProcessor;
 use KaririCode\Observability\Integration\ProcessorPipeline\TracingProcessor;
@@ -29,7 +29,7 @@ final class PipelineDecoratorDetailsTest extends TestCase
     public function stagesMeasureExactlyOneClockStep(): void
     {
         $metrics = new MetricRegistry();
-        $tracer = new TracerImpl(new SpyExporter());
+        $tracer = new Tracer(new SpyExporter());
 
         new MetricsProcessor($metrics, 'stage.metrics', new SteppingClock())->process('x');
         new ObservabilityProcessor($tracer, $metrics, 'stage.observed', new SteppingClock())->process('x');
@@ -45,7 +45,7 @@ final class PipelineDecoratorDetailsTest extends TestCase
     {
         $metrics = new MetricRegistry();
         $exporter = new SpyExporter();
-        $tracer = new TracerImpl($exporter);
+        $tracer = new Tracer($exporter);
 
         MetricsProcessor::decorate($metrics, new TrimWhitespace(), clock: new SteppingClock())->process(' a ');
         ObservabilityProcessor::decorate(new Telemetry($tracer, $metrics, clock: new SteppingClock()), new TrimWhitespace())->process(' b ');
@@ -53,14 +53,14 @@ final class PipelineDecoratorDetailsTest extends TestCase
         $tracer->flush();
 
         self::assertSame(['processor.trim_whitespace_duration_ms' => 4.0, 'processor.trim_whitespace_total' => 2.0], $this->values($metrics));
-        self::assertSame(['processor.trim_whitespace', 'processor.trim_whitespace'], array_map(static fn(SpanImpl $span): string => $span->name, $this->spans($exporter)));
+        self::assertSame(['processor.trim_whitespace', 'processor.trim_whitespace'], array_map(static fn(Span $span): string => $span->name, $this->spans($exporter)));
     }
 
     #[Test]
     public function tracingDecoratorRecordsTypesAndTheFailure(): void
     {
         $exporter = new SpyExporter();
-        $tracer = new TracerImpl($exporter);
+        $tracer = new Tracer($exporter);
         $failing = new class implements Processor {
             public function process(mixed $input): mixed
             {
@@ -98,8 +98,8 @@ final class PipelineDecoratorDetailsTest extends TestCase
         };
 
         self::assertSame('a', ObservabilityProcessor::decorate(new Telemetry(metrics: $metrics), new TrimWhitespace(), 'no_tracer')->process(' a '));
-        self::assertSame('b', ObservabilityProcessor::decorate(new Telemetry(tracer: new TracerImpl()), new TrimWhitespace(), 'no_metrics')->process(' b '));
-        foreach ([new Telemetry(metrics: $metrics), new Telemetry(tracer: new TracerImpl())] as $telemetry) {
+        self::assertSame('b', ObservabilityProcessor::decorate(new Telemetry(tracer: new Tracer()), new TrimWhitespace(), 'no_metrics')->process(' b '));
+        foreach ([new Telemetry(metrics: $metrics), new Telemetry(tracer: new Tracer())] as $telemetry) {
             try {
                 ObservabilityProcessor::decorate($telemetry, $failing, 'no_pillar_failure')->process('x');
                 self::fail('The processor exception must propagate');
@@ -127,9 +127,9 @@ final class PipelineDecoratorDetailsTest extends TestCase
         return $values;
     }
 
-    /** @return list<SpanImpl> */
+    /** @return list<Span> */
     private function spans(SpyExporter $exporter): array
     {
-        return array_values(array_filter(array_merge(...$exporter->batches), static fn(mixed $item): bool => $item instanceof SpanImpl));
+        return array_values(array_filter(array_merge(...$exporter->batches), static fn(mixed $item): bool => $item instanceof Span));
     }
 }

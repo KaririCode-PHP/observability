@@ -9,7 +9,8 @@ use KaririCode\Observability\Contract\MetricCollector;
 use KaririCode\Observability\Core\Metrics\Metric\Counter;
 use KaririCode\Observability\Core\Metrics\Metric\Gauge;
 use KaririCode\Observability\Core\Metrics\Metric\Histogram;
-use KaririCode\Observability\Exception\InvalidMetricException;
+use KaririCode\Observability\Exception\InvalidMetricNameException;
+use KaririCode\Observability\Exception\NegativeIncrementException;
 
 /**
  * In-memory MetricCollector: counters, gauges and histograms per name and
@@ -83,7 +84,7 @@ final class MetricRegistry implements MetricCollector
         $this->validateName($name);
 
         if ($value < 0) {
-            throw InvalidMetricException::negativeIncrement($name);
+            throw NegativeIncrementException::onCounter($name);
         }
 
         $labels = $this->applyViews($name, $labels);
@@ -197,7 +198,7 @@ final class MetricRegistry implements MetricCollector
     private function validateName(string $name): void
     {
         if (preg_match(self::NAME_PATTERN, $name) !== 1) {
-            throw InvalidMetricException::invalidName();
+            throw InvalidMetricNameException::malformed();
         }
     }
 
