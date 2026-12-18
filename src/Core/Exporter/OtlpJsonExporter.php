@@ -20,7 +20,7 @@ use KaririCode\Observability\ValueObject\Resource;
  * `*_time_unix_nano` fields require.
  *
  * Transport uses PHP streams (no ext-curl), or the closure withTransport()
- * gives it, such as Psr18Transport over the application's PSR-18 client
+ * gives it, such as HttpClientTransport over the application's PSR-18 client
  * (ADR-023). Only HTTP 2xx counts as success,
  * and redirects are not followed: replaying a POST as GET would silently
  * discard the payload.

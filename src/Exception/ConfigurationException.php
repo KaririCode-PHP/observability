@@ -195,10 +195,10 @@ final class ConfigurationException extends ConfigurationFailure
         return $invalid;
     }
 
-    public static function psrLoggerMissing(): self
+    public static function applicationLoggerMissing(): self
     {
-        $missing = new self(ObCode::InvalidSetting, 'logging.psr_logger is on, but the container held no PSR-3 logger when ObservabilityServiceProvider::register() ran: bind the application\'s LoggerInterface first.');
-        $missing->setting = 'logging.psr_logger';
+        $missing = new self(ObCode::InvalidSetting, 'logging.application_logger is on, but the container held no PSR-3 logger when ObservabilityServiceProvider::register() ran: bind the application\'s LoggerInterface first.');
+        $missing->setting = 'logging.application_logger';
 
         return $missing;
     }

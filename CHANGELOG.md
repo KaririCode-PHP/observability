@@ -11,12 +11,12 @@ changes.
 
 ### Added
 
-- `Integration\PsrLogHandler`: hands each log entry to a PSR-3 logger, such
+- `Integration\ApplicationLogHandler`: hands each log entry to a PSR-3 logger, such
   as a kariricode/logging channel, with `trace_id` and `span_id` in the
   context (`includeTraceFields: false` leaves them out).
-- `logging.psr_logger` (default `false`): the provider writes through the
+- `logging.application_logger` (default `false`): the provider writes through the
   `LoggerInterface` the application bound before `register()`; with none,
-  `ConfigurationException::psrLoggerMissing()` (8208).
+  `ConfigurationException::applicationLoggerMissing()` (8208).
 - `Integration\CurrentTraceparent`, bound by the provider: the W3C
   `traceparent` of the active span, for kariricode/logging's
   `TraceContextProcessor` or any component that stamps its records with
@@ -26,7 +26,7 @@ changes.
   of kariricode/logging's `ObservabilityBridge`; a callback that throws is
   skipped and counted in `$skippedReads`.
 - `OtlpJsonExporter::withTransport()`: a closure that sends the payload in
-  place of the PHP-stream request; `Integration\Psr18Transport` adapts a
+  place of the PHP-stream request; `Integration\HttpClientTransport` adapts a
   PSR-18 client and PSR-17 factories to it.
 - `composer.json` suggests kariricode/logging and psr/http-client;
   psr/http-client joins `require-dev`.

@@ -27,7 +27,7 @@ use Psr\Http\Message\StreamFactoryInterface;
  *
  * Example:
  *
- *     $transport = new Psr18Transport($client, $psr17Factory, $psr17Factory);
+ *     $transport = new HttpClientTransport($client, $psr17Factory, $psr17Factory);
  *     $otlp = new OtlpJsonExporter('https://otel.internal:4318/v1/traces')->withTransport($transport(...));
  *
  * References: ADR-023; PSR-17; PSR-18; OTLP/HTTP
@@ -35,7 +35,7 @@ use Psr\Http\Message\StreamFactoryInterface;
  *
  * @api
  */
-final readonly class Psr18Transport
+final readonly class HttpClientTransport
 {
     public function __construct(
         private ClientInterface $client,

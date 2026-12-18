@@ -77,7 +77,7 @@ final class ExceptionFactoryTest extends TestCase
         yield 'handler' => [static fn(): \Throwable => LogHandlerException::failed('FileHandler'), '[OB_8230] "FileHandler" cannot open its destination: check the configured path and permissions.'];
         yield 'target' => [static fn(): \Throwable => ServiceResolutionException::targetMissing('App\\Orders'), '[OB_8241] The container returned no object for instrumented service "App\\\\Orders".'];
         yield 'entry type' => [static fn(): \Throwable => ServiceResolutionException::unexpectedType('storage', 'App\\Storage'), '[OB_8242] The container entry "storage" is not a "App\\\\Storage".'];
-        yield 'psr logger' => [static fn(): \Throwable => ConfigurationException::psrLoggerMissing(), '[OB_8208] logging.psr_logger is on, but the container held no PSR-3 logger when ObservabilityServiceProvider::register() ran: bind the application\'s LoggerInterface first.'];
+        yield 'application logger' => [static fn(): \Throwable => ConfigurationException::applicationLoggerMissing(), '[OB_8208] logging.application_logger is on, but the container held no PSR-3 logger when ObservabilityServiceProvider::register() ran: bind the application\'s LoggerInterface first.'];
     }
 
     /**
@@ -144,7 +144,7 @@ final class ExceptionFactoryTest extends TestCase
         yield 'decoratorNotOfInterface' => [static fn(): \Throwable => ConfigurationException::decoratorNotOfInterface(interface: 'App\\Orders', implementation: 'App\\DbOrders', decorator: 'Gen\\OrdersDecorator'), ['interface' => 'App\\Orders', 'implementation' => 'App\\DbOrders', 'className' => 'Gen\\OrdersDecorator']];
         yield 'generatedClassMissing' => [static fn(): \Throwable => ConfigurationException::generatedClassMissing(interface: 'App\\Orders', implementation: 'App\\DbOrders', className: 'Gen\\OrdersDecorator'), ['interface' => 'App\\Orders', 'implementation' => 'App\\DbOrders', 'className' => 'Gen\\OrdersDecorator']];
         yield 'invalidSetting' => [static fn(): \Throwable => ConfigurationException::invalidSetting('log rate'), ['setting' => 'log rate']];
-        yield 'psrLoggerMissing' => [static fn(): \Throwable => ConfigurationException::psrLoggerMissing(), ['setting' => 'logging.psr_logger']];
+        yield 'applicationLoggerMissing' => [static fn(): \Throwable => ConfigurationException::applicationLoggerMissing(), ['setting' => 'logging.application_logger']];
         yield 'typeMismatch' => [static fn(): \Throwable => ContextSlotException::typeMismatch('App\\Span'), ['type' => 'App\\Span']];
         yield 'failed export' => [static fn(): \Throwable => ExportException::failed('App\\Exporter'), ['exporter' => 'App\\Exporter']];
         yield 'negativeIncrement' => [static fn(): \Throwable => InvalidMetricException::negativeIncrement('orders_total'), ['metric' => 'orders_total']];

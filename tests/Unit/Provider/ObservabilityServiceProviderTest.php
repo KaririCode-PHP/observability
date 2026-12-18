@@ -206,12 +206,12 @@ final class ObservabilityServiceProviderTest extends TestCase
     }
 
     #[Test]
-    public function withPsrLoggerOnTheLogsGoThroughTheApplicationsLogger(): void
+    public function withTheApplicationLoggerOnTheLogsGoThroughIt(): void
     {
         $applicationLogger = new RecordingLogger();
         $container = new ArrayContainer();
         $container->instance(LoggerInterface::class, $applicationLogger);
-        $provider = new ObservabilityServiceProvider(['logging' => ['psr_logger' => true]]);
+        $provider = new ObservabilityServiceProvider(['logging' => ['application_logger' => true]]);
         $provider->register($container);
 
         $provider->loggerFactory()->info('Order placed', ['order_id' => 42]);
@@ -221,9 +221,9 @@ final class ObservabilityServiceProviderTest extends TestCase
     }
 
     #[Test]
-    public function withPsrLoggerOnAndNoApplicationLoggerTheSetupFails(): void
+    public function withTheApplicationLoggerOnAndNoneBoundTheSetupFails(): void
     {
-        $provider = new ObservabilityServiceProvider(['logging' => ['psr_logger' => true]]);
+        $provider = new ObservabilityServiceProvider(['logging' => ['application_logger' => true]]);
         $provider->register(new ArrayContainer());
 
         try {
@@ -231,19 +231,19 @@ final class ObservabilityServiceProviderTest extends TestCase
             $this->fail('A ConfigurationException was expected.');
         } catch (ConfigurationException $missing) {
             $this->assertSame(8208, $missing->getCode());
-            $this->assertSame('logging.psr_logger', $missing->setting);
+            $this->assertSame('logging.application_logger', $missing->setting);
         }
 
         $this->expectExceptionCode(8208);
-        new ObservabilityServiceProvider(['logging' => ['psr_logger' => true]])->loggerFactory();
+        new ObservabilityServiceProvider(['logging' => ['application_logger' => true]])->loggerFactory();
     }
 
     #[Test]
-    public function aBoundContextStorageIsNoPsrLogger(): void
+    public function aBoundContextStorageIsNoApplicationLogger(): void
     {
         $container = new ArrayContainer();
         $container->instance(ContextStorage::class, new FiberContextStorage());
-        $provider = new ObservabilityServiceProvider(['logging' => ['psr_logger' => true]]);
+        $provider = new ObservabilityServiceProvider(['logging' => ['application_logger' => true]]);
         $provider->register($container);
 
         $this->expectExceptionCode(8208);
@@ -251,7 +251,7 @@ final class ObservabilityServiceProviderTest extends TestCase
     }
 
     #[Test]
-    public function aConfigReaderLeavesThePsrLoggerOff(): void
+    public function aConfigReaderLeavesTheApplicationLoggerOff(): void
     {
         $provider = ObservabilityServiceProvider::fromConfigReader(static fn(string $key, mixed $default): mixed => $default);
 

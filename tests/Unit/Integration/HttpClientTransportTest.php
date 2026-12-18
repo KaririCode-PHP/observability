@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Tests\Unit\Integration;
 
-use KaririCode\Observability\Integration\Psr18Transport;
+use KaririCode\Observability\Integration\HttpClientTransport;
 use KaririCode\Observability\Tests\Fixture\Http\RecordingClient;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -16,8 +16,8 @@ use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
-#[CoversClass(Psr18Transport::class)]
-final class Psr18TransportTest extends TestCase
+#[CoversClass(HttpClientTransport::class)]
+final class HttpClientTransportTest extends TestCase
 {
     #[Test]
     public function itPostsThePayloadWithTheHeaders(): void
@@ -25,7 +25,7 @@ final class Psr18TransportTest extends TestCase
         $client = self::client(204);
         $factory = new Psr17Factory();
 
-        $delivered = new Psr18Transport($client, $factory, $factory)('https://otel.internal:4318/v1/traces', '{"resourceSpans":[]}', ['Content-Type' => 'application/json', 'x-api-key' => 'k1'], 2_000);
+        $delivered = new HttpClientTransport($client, $factory, $factory)('https://otel.internal:4318/v1/traces', '{"resourceSpans":[]}', ['Content-Type' => 'application/json', 'x-api-key' => 'k1'], 2_000);
 
         $sent = $client->sent;
         self::assertTrue($delivered);
@@ -55,7 +55,7 @@ final class Psr18TransportTest extends TestCase
     {
         $factory = new Psr17Factory();
 
-        self::assertSame($delivered, new Psr18Transport(self::client($status), $factory, $factory)('https://otel.internal/v1/traces', '{}', [], 1_000));
+        self::assertSame($delivered, new HttpClientTransport(self::client($status), $factory, $factory)('https://otel.internal/v1/traces', '{}', [], 1_000));
     }
 
     #[Test]
@@ -70,7 +70,7 @@ final class Psr18TransportTest extends TestCase
             }
         };
 
-        self::assertFalse(new Psr18Transport($client, $factory, $factory)('https://otel.internal/v1/traces', '{}', [], 1_000));
+        self::assertFalse(new HttpClientTransport($client, $factory, $factory)('https://otel.internal/v1/traces', '{}', [], 1_000));
     }
 
     private static function client(int $status): RecordingClient

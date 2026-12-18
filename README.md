@@ -122,7 +122,7 @@ pcntl_signal(SIGTERM, static function () use ($obs): void {
 | `service_name`, `service_version`, `environment` | `unknown`, `0.0.0`, `production` | `Resource` attributes on every export |
 | `logging.level`, `logging.channel`, `logging.redaction` | `Debug`, `app`, `true` | structured logger (redaction cannot be disabled in production) |
 | `logging.stream` | `php://stderr` | where the provider's `StreamHandler` writes |
-| `logging.psr_logger` | `false` | `true` → writes through the `LoggerInterface` the application bound before `register()`, such as a kariricode/logging channel ([Logging of the application](#logging-of-the-application)) |
+| `logging.application_logger` | `false` | `true` → writes through the `LoggerInterface` the application bound before `register()`, such as a kariricode/logging channel ([Logging of the application](#logging-of-the-application)) |
 | `logging.rate_limit` (float) / `logging.rate_limiter` (`RateLimiter`) | off | wraps the logger in `RateLimitedLogger` |
 | `tracing.enabled` | `true` | `false` → no-op spans, nothing exported |
 | `tracing.sample_rate`, `tracing.batch_size` | `1.0`, `512` | root sampling ratio, batch threshold |
@@ -604,9 +604,9 @@ Every integration point is a contract port, a local port or a typed closure. Eac
 | queue | `TelemetryQueue` (local port), `ContextCarrier` | in-memory buffer |
 | class-discovery | finder closure | `instrumentation.classes` |
 | configurator | `ConfigProvider`, reader closure | array config |
-| logging (or any PSR-3 logger) | `PsrLogHandler`, `CurrentTraceparent` | `StreamHandler` |
+| logging (or any PSR-3 logger) | `ApplicationLogHandler`, `CurrentTraceparent` | `StreamHandler` |
 | any figure another component keeps | `ObservableGauges` callbacks | — |
-| any PSR-18 client | `Psr18Transport` | PHP-stream transport |
+| any PSR-18 client | `HttpClientTransport` | PHP-stream transport |
 
 ```php
 // illustrative — $otlp comes from your application or an earlier example
@@ -656,7 +656,7 @@ use KaririCode\Logging\ValueObject\TraceContext;             // kariricode/loggi
 use KaririCode\Observability\Core\Exporter\OtlpJsonExporter;
 use KaririCode\Observability\Integration\CurrentTraceparent;
 use KaririCode\Observability\Integration\ObservableGauges;
-use KaririCode\Observability\Integration\Psr18Transport;
+use KaririCode\Observability\Integration\HttpClientTransport;
 use KaririCode\Observability\Provider\ObservabilityServiceProvider;
 use Psr\Log\LoggerInterface;
 
@@ -670,7 +670,7 @@ $container->instance(LoggerInterface::class, new ChannelLogger(
 ));
 
 // This package logs through the same channel instead of its own stream
-new ObservabilityServiceProvider(['logging' => ['psr_logger' => true]])->register($container);
+new ObservabilityServiceProvider(['logging' => ['application_logger' => true]])->register($container);
 
 // The logging pipeline's own figures become gauges at every scrape or export
 $metrics = new ObservableGauges($registry, [
@@ -679,10 +679,10 @@ $metrics = new ObservableGauges($registry, [
 ]);
 
 // OTLP leaves through the HTTP client the application configures
-$otlp = new OtlpJsonExporter('https://otel.internal:4318/v1/traces')->withTransport(new Psr18Transport($client, $psr17, $psr17)(...));
+$otlp = new OtlpJsonExporter('https://otel.internal:4318/v1/traces')->withTransport(new HttpClientTransport($client, $psr17, $psr17)(...));
 ```
 
-`PsrLogHandler` puts `trace_id` and `span_id` in the context of each entry, for PSR-3 loggers that do not know the trace; a handler you add yourself to a logger that stamps the trace, as the channel above does, can leave them out with `includeTraceFields: false`. With `logging.psr_logger` on and no logger bound before `register()`, the logger fails with 8208. A gauge callback that throws is skipped and counted in `$skippedReads`. `Psr18Transport` counts only a 2xx answer, and the client's own timeout applies.
+`ApplicationLogHandler` puts `trace_id` and `span_id` in the context of each entry, for PSR-3 loggers that do not know the trace; a handler you add yourself to a logger that stamps the trace, as the channel above does, can leave them out with `includeTraceFields: false`. With `logging.application_logger` on and no logger bound before `register()`, the logger fails with 8208. A gauge callback that throws is skipped and counted in `$skippedReads`. `HttpClientTransport` counts only a 2xx answer, and the client's own timeout applies.
 
 ### Processor pipeline
 

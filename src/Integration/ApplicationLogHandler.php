@@ -32,14 +32,14 @@ use Psr\Log\LogLevel as PsrLogLevel;
  *
  * Example:
  *
- *     $logger->addHandler(new PsrLogHandler($channelLogger));
+ *     $logger->addHandler(new ApplicationLogHandler($channelLogger));
  *
  * References: ADR-023; PSR-3; OpenTelemetry, Trace Context in non-OTLP
  * Log Formats (https://opentelemetry.io/docs/specs/otel/compatibility/logging_trace_context/).
  *
  * @api
  */
-final readonly class PsrLogHandler implements LogHandler
+final readonly class ApplicationLogHandler implements LogHandler
 {
     public function __construct(
         private LoggerInterface $logger,

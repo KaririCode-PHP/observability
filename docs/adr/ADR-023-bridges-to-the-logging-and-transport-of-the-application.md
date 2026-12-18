@@ -38,12 +38,12 @@ popular logging library.
 Four bridges, each typed against a PSR interface, a W3C string or a
 closure, never against another component (§31):
 
-1. **`Integration\PsrLogHandler`.** A `LogHandler` that hands each entry
+1. **`Integration\ApplicationLogHandler`.** A `LogHandler` that hands each entry
    to a PSR-3 logger, with `trace_id` and `span_id` in the context (the
    names OpenTelemetry gives the trace context in log formats other than
-   OTLP) unless `includeTraceFields` is false. `logging.psr_logger = true` makes the provider write through
+   OTLP) unless `includeTraceFields` is false. `logging.application_logger = true` makes the provider write through
    the `LoggerInterface` the application bound before `register()`; with
-   none, the setup fails with 8208 (`psrLoggerMissing()`), since a silent
+   none, the setup fails with 8208 (`applicationLoggerMissing()`), since a silent
    fallback to stderr would hide where the logs went. The stock handlers
    stay as the standalone mode.
 2. **`Integration\CurrentTraceparent`.** Answers the W3C `traceparent` of
@@ -61,7 +61,7 @@ closure, never against another component (§31):
    the payload), as ADR-013 does where one call is the whole protocol. A
    wither keeps the constructor within its budget of four parameters and
    the 5.1 signature as it was.
-   `Integration\Psr18Transport` adapts a PSR-18 client and PSR-17
+   `Integration\HttpClientTransport` adapts a PSR-18 client and PSR-17
    factories to it; only a 2xx answer counts, and a client exception is a
    failed delivery. Without the closure, the PHP-stream transport stays.
 
@@ -93,7 +93,7 @@ closure, never against another component (§31):
    mapping has rules of its own (hex ids, 64-bit integers as strings, enum
    codes), and a generic serializer would add a coupling without removing
    any of them.
-3. **Fall back to stderr when `logging.psr_logger` finds no logger** —
+3. **Fall back to stderr when `logging.application_logger` finds no logger** —
    rejected: the logs would leave by a path nobody configured.
 4. **Require `psr/http-client`** — rejected: most applications keep the
    stream transport; the adapter loads only when an application uses it.

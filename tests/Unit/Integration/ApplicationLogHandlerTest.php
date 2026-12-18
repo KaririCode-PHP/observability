@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Tests\Unit\Integration;
 
 use KaririCode\Observability\Enum\LogLevel;
-use KaririCode\Observability\Integration\PsrLogHandler;
+use KaririCode\Observability\Integration\ApplicationLogHandler;
 use KaririCode\Observability\Tests\Fixture\Logging\RecordingLogger;
 use KaririCode\Observability\ValueObject\LogEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -14,8 +14,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel as PsrLogLevel;
 
-#[CoversClass(PsrLogHandler::class)]
-final class PsrLogHandlerTest extends TestCase
+#[CoversClass(ApplicationLogHandler::class)]
+final class ApplicationLogHandlerTest extends TestCase
 {
     private RecordingLogger $psr;
 
@@ -41,7 +41,7 @@ final class PsrLogHandlerTest extends TestCase
     #[DataProvider('levels')]
     public function eachLevelReachesThePsrLoggerAsItsPsrName(LogLevel $level, string $psr): void
     {
-        new PsrLogHandler($this->psr)->handle(new LogEntry(level: $level, message: 'Order placed', context: ['order_id' => 42]));
+        new ApplicationLogHandler($this->psr)->handle(new LogEntry(level: $level, message: 'Order placed', context: ['order_id' => 42]));
 
         self::assertSame([['level' => $psr, 'message' => 'Order placed', 'context' => ['order_id' => 42]]], $this->psr->records);
     }
@@ -51,7 +51,7 @@ final class PsrLogHandlerTest extends TestCase
     {
         $entry = new LogEntry(level: LogLevel::Info, message: 'paid', context: ['amount' => 1999], traceId: '4bf92f3577b34da6a3ce929d0e0e4736', spanId: '00f067aa0ba902b7');
 
-        new PsrLogHandler($this->psr)($entry);
+        new ApplicationLogHandler($this->psr)($entry);
 
         self::assertSame(['amount' => 1999, 'trace_id' => '4bf92f3577b34da6a3ce929d0e0e4736', 'span_id' => '00f067aa0ba902b7'], $this->psr->records[0]['context']);
     }
@@ -61,7 +61,7 @@ final class PsrLogHandlerTest extends TestCase
     {
         $entry = new LogEntry(level: LogLevel::Info, message: 'paid', traceId: '4bf92f3577b34da6a3ce929d0e0e4736', spanId: '00f067aa0ba902b7');
 
-        new PsrLogHandler(logger: $this->psr, includeTraceFields: false)->handle($entry);
+        new ApplicationLogHandler(logger: $this->psr, includeTraceFields: false)->handle($entry);
 
         self::assertSame([], $this->psr->records[0]['context']);
     }
@@ -69,7 +69,7 @@ final class PsrLogHandlerTest extends TestCase
     #[Test]
     public function anEntryOutsideASpanCarriesNoTraceFields(): void
     {
-        new PsrLogHandler($this->psr)->handle(new LogEntry(level: LogLevel::Info, message: 'boot', traceId: '4bf92f3577b34da6a3ce929d0e0e4736'));
+        new ApplicationLogHandler($this->psr)->handle(new LogEntry(level: LogLevel::Info, message: 'boot', traceId: '4bf92f3577b34da6a3ce929d0e0e4736'));
 
         self::assertSame([], $this->psr->records[0]['context']);
     }

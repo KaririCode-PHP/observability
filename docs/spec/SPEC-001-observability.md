@@ -50,8 +50,8 @@ From kariricode/exception 2.0: the family bases `ValidationException`, `Configur
 
 | Type | Used by |
 |---|---|
-| `Psr\Log\LoggerInterface` | `PsrLogger`; `PsrLogHandler` writes to one (ADR-023) |
-| `Psr\Http\Client\ClientInterface`, `Psr\Http\Message\RequestFactoryInterface`, `StreamFactoryInterface` | `Psr18Transport`, when the application installs `psr/http-client` (ADR-023) |
+| `Psr\Log\LoggerInterface` | `PsrLogger`; `ApplicationLogHandler` writes to one (ADR-023) |
+| `Psr\Http\Client\ClientInterface`, `Psr\Http\Message\RequestFactoryInterface`, `StreamFactoryInterface` | `HttpClientTransport`, when the application installs `psr/http-client` (ADR-023) |
 | `Psr\Http\Message\*`, `Psr\Http\Server\MiddlewareInterface` | `TracingMiddleware`, `MetricsMiddleware`, `RequestIdMiddleware` |
 | `Psr\Clock\ClockInterface` | extended by `Contract\Clock` |
 
@@ -142,7 +142,7 @@ No readonly class declares hooks.
 
 **`Logger`** has processors and handlers:
 - processors: `ContextEnrichmentProcessor`, `RedactionProcessor`, `FingerprintProcessor`, `SamplingProcessor`;
-- handlers: `StreamHandler`, `FileHandler`, `NullHandler`, and `PsrLogHandler`, which hands each entry to a PSR-3 logger with `trace_id` and `span_id` in the context (ADR-023).
+- handlers: `StreamHandler`, `FileHandler`, `NullHandler`, and `ApplicationLogHandler`, which hands each entry to a PSR-3 logger with `trace_id` and `span_id` in the context (ADR-023).
 
 Entries are stamped by the injected `Clock`. Redaction is on by default, and the provider refuses to switch it off when `environment` is `production` (8215, ADR-017).
 
@@ -165,7 +165,7 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 
 | Exporter | Transport | Notes |
 |---|---|---|
-| `OtlpJsonExporter` | OTLP/HTTP JSON | success = final status line 2xx, redirects included; epoch timestamps; `withTransport()` takes a closure, such as `Psr18Transport`, in place of the PHP-stream request (ADR-023) |
+| `OtlpJsonExporter` | OTLP/HTTP JSON | success = final status line 2xx, redirects included; epoch timestamps; `withTransport()` takes a closure, such as `HttpClientTransport`, in place of the PHP-stream request (ADR-023) |
 | `JsonExporter` | NDJSON stream | stdout, file or any stream URI |
 | `PrometheusExporter` | pull | text 0.0.4 by default; `openMetrics: true` for exemplars, `# UNIT`, `# EOF` |
 | `BatchExporter` | decorator | batching; `RetryPolicy`, default `ExponentialBackoffPolicy` (2 retries, 10 ms base, ±25 %) |
@@ -194,7 +194,7 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 | `service_name` / `service_version` / `environment` | string | `unknown` / `0.0.0` / `production` |
 | `logging.level` · `logging.channel` · `logging.redaction` | string · string · bool | `Debug` · `app` · `true` (cannot be `false` in production: 8215) |
 | `logging.stream` | string | `php://stderr` (any PHP stream URI or file path) |
-| `logging.psr_logger` | bool | `false`; `true` writes through the `LoggerInterface` the application bound before `register()` (`PsrLogHandler`), and with none bound the logger fails with 8208 (ADR-023) |
+| `logging.application_logger` | bool | `false`; `true` writes through the `LoggerInterface` the application bound before `register()` (`ApplicationLogHandler`), and with none bound the logger fails with 8208 (ADR-023) |
 | `logging.rate_limit` · `logging.rate_limiter` | float · `RateLimiter` | off |
 | `tracing.enabled` | bool | `true` (false → `AlwaysOffSampler`, no exporter) |
 | `tracing.sample_rate` · `tracing.batch_size` | float · int | `1.0` · `512` |
@@ -244,9 +244,9 @@ Unsupported signatures raise 8205; a missing or unwritable cache raises 8206.
 | http / router | PSR-15 middleware (route from `_route`); `ObservabilityBridge` hooks | — |
 | processor-pipeline | `Processor` decorators | — |
 | event-dispatcher | `ObservabilityEventPublisher` (callable), `EventDispatcherBridge` | callable dispatch |
-| logging (or any PSR-3 logger) | `PsrLogHandler` and `logging.psr_logger`; `CurrentTraceparent` (W3C `traceparent`) for its `TraceContextProcessor` (ADR-023) | `StreamHandler` |
+| logging (or any PSR-3 logger) | `ApplicationLogHandler` and `logging.application_logger`; `CurrentTraceparent` (W3C `traceparent`) for its `TraceContextProcessor` (ADR-023) | `StreamHandler` |
 | any figure another component keeps | `ObservableGauges`: callbacks read on every `collect()` (ADR-023) | — |
-| any PSR-18 client | `Psr18Transport` for `OtlpJsonExporter::withTransport()` (ADR-023) | PHP-stream transport |
+| any PSR-18 client | `HttpClientTransport` for `OtlpJsonExporter::withTransport()` (ADR-023) | PHP-stream transport |
 
 ## 12. Health checks
 
