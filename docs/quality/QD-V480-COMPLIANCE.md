@@ -15,13 +15,13 @@ the release.
 
 | Check | Command | Budget | Measured | Result |
 |---|---|---|---|---|
-| Code style | `composer cs-check` | 0 files to fix, @PER-CS3x0 | Found 0 of 227 files to fix | pass |
+| Code style | `composer cs-check` | 0 files to fix, @PER-CS3x0 | Found 0 of 237 files to fix | pass |
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
 | Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | pass |
-| Complexity | `composer complexity` | §13 budgets | 585 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
-| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 136 file(s) in 170 ms, 0 finding(s), 0 accepted by the baseline | pass |
-| Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | observability 41,295,841 (opcache) and 30,421,779 (jit) instructions per steady pass, PHP 8.4.28, −0.02% of the 5.1.0 baseline with `opcache.file_update_protection=0`; the bridges are off the lane's path (local run; ADR-023) | pass |
-| Unit tests | `composer test` | every suite passes; failOn* set | 566 tests, 10428 assertions | pass |
+| Complexity | `composer complexity` | §13 budgets | 594 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
+| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 146 file(s) in 233 ms, 0 finding(s), 0 accepted by the baseline | pass |
+| Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | observability 41,299,513 (opcache) and 30,432,110 (jit) instructions per steady pass, PHP 8.4.28, −0.01% and +0.02% of the 5.1.0 baseline with `opcache.file_update_protection=0`; the bridges, the renames and the classes per failure are off the lane's path (local run; ADR-023, ADR-024) | pass |
+| Unit tests | `composer test` | every suite passes; failOn* set | 564 tests, 10641 assertions | pass |
 | Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 85%, mutation code coverage 100%, 354 escaped | pass |
 | Security | `composer security` | no advisory; secret scan clean | no advisory, secret-scan: 0 finding(s) | pass |
 | Specification | `kcode spec:check` | 0 failed | passed (7 passed, 1 warning(s), 0 failed, 0 incomplete) | pass |
