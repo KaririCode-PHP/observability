@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Tests\Unit\Core\Tracing;
 
+use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\SpanContext;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Core\Tracing\SpanOptions;
 use KaririCode\Observability\Enum\SpanKind;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-final class SpanImplTest extends TestCase
+final class SpanTest extends TestCase
 {
-    /** @param (\Closure(SpanImpl): void)|null $onEnd */
-    private function createSpan(?\Closure $onEnd = null): SpanImpl
+    /** @param (\Closure(Span): void)|null $onEnd */
+    private function createSpan(?\Closure $onEnd = null): Span
     {
-        return new SpanImpl(SpanContext::create(), 'test.span', SpanKind::Internal, new SpanOptions(onEnd: $onEnd));
+        return new Span(SpanContext::create(), 'test.span', SpanKind::Internal, new SpanOptions(onEnd: $onEnd));
     }
 
     #[Test]
@@ -104,7 +104,7 @@ final class SpanImplTest extends TestCase
     public function onEndCallbackInvoked(): void
     {
         $captured = null;
-        $span = $this->createSpan(function (SpanImpl $s) use (&$captured) {
+        $span = $this->createSpan(function (Span $s) use (&$captured) {
             $captured = $s;
         });
         $span->end();

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Core\Exporter;
 
 use KaririCode\Contract\Resilience\RetryPolicy;
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSettingException;
 use Random\Randomizer;
 
 /**
@@ -19,7 +19,7 @@ use Random\Randomizer;
  * made, all failed (contract semantics).
  *
  * Preconditions: maxRetries ≥ 0, baseDelayMs ≥ 0, maxDelayMs ≥ baseDelayMs,
- * else ConfigurationException 8208.
+ * else InvalidSettingException.
  *
  * Thread-safety: immutable; the jitter comes from the injected Randomizer.
  *
@@ -43,7 +43,7 @@ final readonly class ExponentialBackoffPolicy implements RetryPolicy
         private Randomizer $randomizer = new Randomizer(),
     ) {
         if ($maxRetries < 0 || $baseDelayMs < 0 || $maxDelayMs < $baseDelayMs) {
-            throw ConfigurationException::invalidSetting('retry policy');
+            throw InvalidSettingException::outOfRange('retry policy');
         }
     }
 

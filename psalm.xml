@@ -30,9 +30,9 @@
         <!-- Psalm 6 treats virtual (get-hook-only) properties as uninitialized; they have no backing value. -->
         <PropertyNotSetInConstructor>
             <errorLevel type="suppress">
-                <referencedProperty name="KaririCode\Observability\Core\Tracing\SpanImpl::$traceId"/>
-                <referencedProperty name="KaririCode\Observability\Core\Tracing\SpanImpl::$spanId"/>
-                <referencedProperty name="KaririCode\Observability\Core\Tracing\SpanImpl::$parentSpanId"/>
+                <referencedProperty name="KaririCode\Observability\Core\Tracing\Span::$traceId"/>
+                <referencedProperty name="KaririCode\Observability\Core\Tracing\Span::$spanId"/>
+                <referencedProperty name="KaririCode\Observability\Core\Tracing\Span::$parentSpanId"/>
                 <referencedProperty name="KaririCode\Observability\Core\Tracing\NoopSpan::$traceId"/>
                 <referencedProperty name="KaririCode\Observability\Core\Tracing\NoopSpan::$spanId"/>
                 <referencedProperty name="KaririCode\Observability\Core\Tracing\NoopSpan::$parentSpanId"/>

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Core\Tracing;
 
-use KaririCode\Observability\Exception\InvalidTraceContextException;
+use KaririCode\Observability\Exception\InvalidSpanIdException;
+use KaririCode\Observability\Exception\InvalidTraceIdException;
 
 /**
  * Propagated identity of a span: trace-id, span-id, trace-flags and
@@ -16,7 +17,8 @@ use KaririCode\Observability\Exception\InvalidTraceContextException;
  *
  * Preconditions: the trace id is 32 and the span id 16 lowercase hex
  * characters, not all zero; otherwise the constructor throws
- * InvalidTraceContextException. fromTraceparent() returns null instead.
+ * InvalidTraceIdException or InvalidSpanIdException. fromTraceparent()
+ * returns null instead.
  *
  * Thread-safety: immutable.
  *
@@ -45,11 +47,11 @@ final readonly class SpanContext
         public string $traceState = '',
     ) {
         if (preg_match(self::TRACE_ID_PATTERN, $traceId) !== 1 || trim($traceId, '0') === '') {
-            throw InvalidTraceContextException::invalidTraceId();
+            throw InvalidTraceIdException::malformed();
         }
 
         if (preg_match(self::SPAN_ID_PATTERN, $spanId) !== 1 || trim($spanId, '0') === '') {
-            throw InvalidTraceContextException::invalidSpanId();
+            throw InvalidSpanIdException::malformed();
         }
     }
 
@@ -106,7 +108,7 @@ final readonly class SpanContext
 
         try {
             return new self(traceId: $traceId, spanId: $spanId, traceFlags: (int) hexdec($flags));
-        } catch (InvalidTraceContextException) {
+        } catch (InvalidTraceIdException|InvalidSpanIdException) {
             return null;
         }
     }

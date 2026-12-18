@@ -6,7 +6,7 @@ namespace KaririCode\Observability\Tests\Unit\ValueObject;
 
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\MetricType;
-use KaririCode\Observability\Exception\InvalidTraceContextException;
+use KaririCode\Observability\Exception\InvalidTraceIdException;
 use KaririCode\Observability\ValueObject\LogEntry;
 use KaririCode\Observability\ValueObject\MetricPoint;
 use KaririCode\Observability\ValueObject\TraceId;
@@ -36,7 +36,7 @@ final class ValueObjectTest extends TestCase
     #[Test]
     public function traceIdRejectsAllZeros(): void
     {
-        $this->expectException(InvalidTraceContextException::class);
+        $this->expectException(InvalidTraceIdException::class);
         new TraceId(str_repeat('0', 32));
     }
 

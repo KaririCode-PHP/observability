@@ -12,7 +12,7 @@ use KaririCode\Observability\Core\Tracing\ContextCarrier;
 use KaririCode\Observability\Core\Tracing\CurrentContext;
 use KaririCode\Observability\Core\Tracing\IdGenerator;
 use KaririCode\Observability\Core\Tracing\SpanContext;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\SpanKind;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +33,7 @@ final class ContextPropagationTest extends TestCase
     public function concurrentFibersSharingOneTracerKeepTheirOwnParents(): void
     {
         $storage = new FiberContextStorage();
-        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $storage);
+        $tracer = new Tracer(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $storage);
         $observed = [];
 
         $request = static function (string $name) use ($tracer, &$observed): void {
@@ -60,7 +60,7 @@ final class ContextPropagationTest extends TestCase
     #[Test]
     public function anExplicitSpanContextParentContinuesARemoteTrace(): void
     {
-        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()));
+        $tracer = new Tracer(options: new TracerOptions(sampler: new AlwaysOnSampler()));
 
         $span = $tracer->startSpan('consume', SpanKind::Consumer, new SpanContext(self::REMOTE_TRACE, self::REMOTE_SPAN));
 
@@ -72,14 +72,14 @@ final class ContextPropagationTest extends TestCase
     public function carrierCapturesTheActiveSpanAndRestoresItAsTheNextParent(): void
     {
         $producer = new FiberContextStorage();
-        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $producer);
+        $tracer = new Tracer(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $producer);
         $dispatch = $tracer->startSpan('orders.dispatch', SpanKind::Producer);
         $headers = new ContextCarrier($producer)->capture();
         $dispatch->end();
 
         $worker = new FiberContextStorage();
         new ContextCarrier($worker)->restore($headers);
-        $job = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $worker)->startSpan('orders.handle', SpanKind::Consumer);
+        $job = new Tracer(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $worker)->startSpan('orders.handle', SpanKind::Consumer);
 
         self::assertSame($dispatch->traceId, $job->traceId);
         self::assertSame($dispatch->spanId, $job->parentSpanId);
@@ -102,7 +102,7 @@ final class ContextPropagationTest extends TestCase
     {
         $storage = new FiberContextStorage();
         $storage->store(SpanContext::class, new SpanContext(self::REMOTE_TRACE, self::REMOTE_SPAN));
-        $span = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $storage)->startSpan('local');
+        $span = new Tracer(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $storage)->startSpan('local');
 
         self::assertSame($span->spanId, CurrentContext::of($storage)?->spanId);
         $span->end();
@@ -112,7 +112,7 @@ final class ContextPropagationTest extends TestCase
     #[Test]
     public function activeSpansRemovesSpansThatEndOutOfOrder(): void
     {
-        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()));
+        $tracer = new Tracer(options: new TracerOptions(sampler: new AlwaysOnSampler()));
         $outer = $tracer->startSpan('outer');
         $inner = $tracer->startSpan('inner');
 

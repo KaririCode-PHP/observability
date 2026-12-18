@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Tests\Unit\Integration;
 
 use KaririCode\Observability\Core\FrozenClock;
+use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\SpanContext;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Core\Tracing\SpanOptions;
 use KaririCode\Observability\Enum\MetricType;
 use KaririCode\Observability\Enum\SpanKind;
@@ -38,7 +38,7 @@ final class ObservabilityEventPublisherTest extends TestCase
     #[Test]
     public function onSpanStartedDispatchesEvent(): void
     {
-        $this->publisher->onSpanStarted(new SpanImpl(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), 'http.request', SpanKind::Server));
+        $this->publisher->onSpanStarted(new Span(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), 'http.request', SpanKind::Server));
 
         $this->assertCount(1, $this->dispatched);
         $event = $this->dispatched[0];
@@ -52,7 +52,7 @@ final class ObservabilityEventPublisherTest extends TestCase
     #[Test]
     public function onSpanStartedWithParent(): void
     {
-        $this->publisher->onSpanStarted(new SpanImpl(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7', 'a0b1c2d3e4f50617'), 'child', SpanKind::Internal));
+        $this->publisher->onSpanStarted(new Span(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7', 'a0b1c2d3e4f50617'), 'child', SpanKind::Internal));
 
         $event = $this->dispatched[0];
         $this->assertInstanceOf(SpanStartedEvent::class, $event);
@@ -63,7 +63,7 @@ final class ObservabilityEventPublisherTest extends TestCase
     public function onSpanEndedDispatchesEvent(): void
     {
         $clock = new FrozenClock(startNanos: 0);
-        $span = new SpanImpl(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), 'db.query', SpanKind::Client, new SpanOptions(clock: $clock));
+        $span = new Span(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), 'db.query', SpanKind::Client, new SpanOptions(clock: $clock));
         $span->setAttribute('db.system', 'mysql');
         $span->setAttribute('db.operation', 'SELECT');
         $span->setAttribute('db.rows', 3);
@@ -112,7 +112,7 @@ final class ObservabilityEventPublisherTest extends TestCase
     #[Test]
     public function multipleEventsAccumulate(): void
     {
-        $span = new SpanImpl(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), 'a', SpanKind::Internal);
+        $span = new Span(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), 'a', SpanKind::Internal);
         $this->publisher->onSpanStarted($span);
         $this->publisher->onMetricRecorded('m', MetricType::Gauge, 5.0);
         $span->end();

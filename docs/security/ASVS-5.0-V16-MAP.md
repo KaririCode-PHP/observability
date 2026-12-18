@@ -64,7 +64,7 @@ What this package can emit, for the application's 16.1.1 inventory:
 |---|---|---|---|---|
 | Logs | `StructuredLogger` handlers | NDJSON (`JsonFormatter`) | `php://stderr` | level, message, context (redacted), timestamp (UTC), channel, hostname, PID, `trace_id`, `span_id`, `request_id` |
 | Security events | `SecurityEventRecorder` | NDJSON, channel `security` | same as logs | vocabulary event, level, description, `request_id`, trace IDs; never rate limited |
-| Traces | `TracerImpl` → exporters | OTLP/HTTP JSON | none (`NullExporter`) until configured | span names, attributes, events, status (exception class only) |
+| Traces | `Tracer` → exporters | OTLP/HTTP JSON | none (`NullExporter`) until configured | span names, attributes, events, status (exception class only) |
 | Core\Metrics | `MetricRegistry` → `PrometheusExporter` | Prometheus text 0.0.4 / OpenMetrics 1.0 | pull endpoint provided by the application | names, label sets (route, method, status; never raw paths), values |
 | Queue payloads | `QueueExporter` | PHP `serialize()`, optionally HMAC-signed | the configured `TelemetryQueue` | ended spans |
 

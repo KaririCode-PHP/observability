@@ -6,17 +6,17 @@ namespace KaririCode\Observability\Tests\Unit\Core\Tracing;
 
 use KaririCode\Observability\Configuration\TracerOptions;
 use KaririCode\Observability\Core\Exporter\NullExporter;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\SpanKind;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-final class TracerImplTest extends TestCase
+final class TracerTest extends TestCase
 {
     #[Test]
     public function startSpanReturnsActiveSpan(): void
     {
-        $tracer = new TracerImpl();
+        $tracer = new Tracer();
         $span = $tracer->startSpan('root');
 
         self::assertSame($span, $tracer->activeSpan());
@@ -25,7 +25,7 @@ final class TracerImplTest extends TestCase
     #[Test]
     public function nestedSpansFormParentChild(): void
     {
-        $tracer = new TracerImpl();
+        $tracer = new Tracer();
         $parent = $tracer->startSpan('parent');
         $child = $tracer->startSpan('child');
 
@@ -36,7 +36,7 @@ final class TracerImplTest extends TestCase
     #[Test]
     public function endingSpanPopsStack(): void
     {
-        $tracer = new TracerImpl();
+        $tracer = new Tracer();
         $parent = $tracer->startSpan('parent');
         $child = $tracer->startSpan('child');
 
@@ -47,7 +47,7 @@ final class TracerImplTest extends TestCase
     #[Test]
     public function noActiveSpanWhenEmpty(): void
     {
-        $tracer = new TracerImpl();
+        $tracer = new Tracer();
         self::assertNull($tracer->activeSpan());
     }
 
@@ -55,7 +55,7 @@ final class TracerImplTest extends TestCase
     public function flushExportsFinishedSpans(): void
     {
         $exporter = new NullExporter();
-        $tracer = new TracerImpl($exporter);
+        $tracer = new Tracer($exporter);
 
         $span = $tracer->startSpan('test');
         $span->end();
@@ -68,7 +68,7 @@ final class TracerImplTest extends TestCase
     public function autoFlushOnBatchThreshold(): void
     {
         $exporter = new NullExporter();
-        $tracer = new TracerImpl($exporter, options: new TracerOptions(batchSize: 2));
+        $tracer = new Tracer($exporter, options: new TracerOptions(batchSize: 2));
 
         $tracer->startSpan('a')->end();
         self::assertSame(0, $exporter->exportCount());
@@ -80,7 +80,7 @@ final class TracerImplTest extends TestCase
     #[Test]
     public function explicitParentSpan(): void
     {
-        $tracer = new TracerImpl();
+        $tracer = new Tracer();
         $parent = $tracer->startSpan('parent');
         $parent->end();
 

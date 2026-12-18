@@ -8,8 +8,8 @@ use KaririCode\Contract\Resilience\RetryPolicy;
 use KaririCode\Observability\Core\Exporter\BatchExporter;
 use KaririCode\Observability\Core\Exporter\ExponentialBackoffPolicy;
 use KaririCode\Observability\Core\Exporter\ExportRetrier;
-use KaririCode\Observability\Exception\ConfigurationException;
-use KaririCode\Observability\Exception\ExportException;
+use KaririCode\Observability\Exception\ExportFailedException;
+use KaririCode\Observability\Exception\InvalidSettingException;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -26,7 +26,7 @@ final class RetryPolicyTest extends TestCase
     public function theBuiltInPolicyRetriesUpToItsLimitWithBoundedJitter(): void
     {
         $policy = new ExponentialBackoffPolicy(maxRetries: 3, baseDelayMs: 100, maxDelayMs: 300, randomizer: new Randomizer(new Mt19937(1)));
-        $error = ExportException::failed('X');
+        $error = ExportFailedException::reportedBy('X');
 
         self::assertSame([true, true, true, false], array_map(static fn(int $attempt): bool => $policy->shouldRetry($error, $attempt), [1, 2, 3, 4]));
         foreach ([1 => [75, 125], 2 => [150, 250], 3 => [225, 375], 30 => [225, 375]] as $attempt => [$low, $high]) {
@@ -39,14 +39,14 @@ final class RetryPolicyTest extends TestCase
     #[Test]
     public function invalidSettingsAreRejectedAtConstruction(): void
     {
-        $this->expectException(ConfigurationException::class);
+        $this->expectException(InvalidSettingException::class);
         $this->expectExceptionCode(8208);
 
         new ExponentialBackoffPolicy(maxRetries: 1, baseDelayMs: 500, maxDelayMs: 100);
     }
 
     #[Test]
-    public function theRetrierHandsFalseReturnsToThePolicyAsExportExceptions(): void
+    public function theRetrierHandsFalseReturnsToThePolicyAsExportFailures(): void
     {
         $policy = new class implements RetryPolicy {
             /** @var list<array{class-string, int}> */
@@ -76,7 +76,7 @@ final class RetryPolicyTest extends TestCase
 
         self::assertFalse($exported);
         self::assertSame(2, $calls);
-        self::assertSame([[ExportException::class, 1], [\RuntimeException::class, 2]], $policy->seen);
+        self::assertSame([[ExportFailedException::class, 1], [\RuntimeException::class, 2]], $policy->seen);
         self::assertSame([5], $waits);
     }
 

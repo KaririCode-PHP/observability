@@ -14,11 +14,15 @@ use KaririCode\Observability\Contract\Propagator;
 use KaririCode\Observability\Contract\Sampler;
 use KaririCode\Observability\Contract\Tracer;
 use KaririCode\Observability\Core\FiberContextStorage;
-use KaririCode\Observability\Core\Logging\PsrLogger;
+use KaririCode\Observability\Core\Logging\LoggerAdapter;
 use KaririCode\Observability\Core\Security\SecurityEventRecorder;
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSettingException;
+use KaririCode\Observability\Exception\ProviderNotRegisteredException;
+use KaririCode\Observability\Exception\RedactionRequiredException;
+use KaririCode\Observability\Integration\CurrentTraceparent;
 use KaririCode\Observability\Provider\ObservabilityServiceProvider;
 use KaririCode\Observability\Tests\Fixture\Container\ArrayContainer;
+use KaririCode\Observability\Tests\Fixture\Logging\RecordingLogger;
 use KaririCode\Observability\ValueObject\Resource;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -46,7 +50,8 @@ final class ObservabilityServiceProviderTest extends TestCase
         $this->assertArrayHasKey(Observability::class, $defs);
         $this->assertArrayHasKey(LoggerInterface::class, $defs);
         $this->assertArrayHasKey(SecurityEventRecorder::class, $defs);
-        $this->assertCount(12, $defs);
+        $this->assertArrayHasKey(CurrentTraceparent::class, $defs);
+        $this->assertCount(13, $defs);
     }
 
     #[Test]
@@ -144,7 +149,7 @@ final class ObservabilityServiceProviderTest extends TestCase
         $tracer = $provider->tracerFactory();
         $this->assertInstanceOf(Tracer::class, $tracer);
 
-        // With tracing disabled, span should still be created (NoopSpan or SpanImpl)
+        // With tracing disabled, span should still be created (NoopSpan or Span)
         $span = $tracer->startSpan('test');
         $span->end();
     }
@@ -187,7 +192,7 @@ final class ObservabilityServiceProviderTest extends TestCase
     }
 
     #[Test]
-    public function registerKeepsTheRuntimeContextStorageAndPsrLogger(): void
+    public function registerKeepsTheRuntimeContextStorageAndLogger(): void
     {
         $runtimeStorage = new FiberContextStorage();
         $applicationLogger = new NullLogger();
@@ -203,18 +208,82 @@ final class ObservabilityServiceProviderTest extends TestCase
     }
 
     #[Test]
+    public function withTheApplicationLoggerOnTheLogsGoThroughIt(): void
+    {
+        $applicationLogger = new RecordingLogger();
+        $container = new ArrayContainer();
+        $container->instance(LoggerInterface::class, $applicationLogger);
+        $provider = new ObservabilityServiceProvider(['logging' => ['application_logger' => true]]);
+        $provider->register($container);
+
+        $provider->loggerFactory()->info('Order placed', ['order_id' => 42]);
+
+        $this->assertCount(1, $applicationLogger->records);
+        $this->assertSame(['info', 'Order placed', 42], [$applicationLogger->records[0]['level'], $applicationLogger->records[0]['message'], $applicationLogger->records[0]['context']['order_id'] ?? null]);
+    }
+
+    #[Test]
+    public function withTheApplicationLoggerOnAndNoneBoundTheSetupFails(): void
+    {
+        $provider = new ObservabilityServiceProvider(['logging' => ['application_logger' => true]]);
+        $provider->register(new ArrayContainer());
+
+        try {
+            $provider->loggerFactory();
+            $this->fail('An InvalidSettingException was expected.');
+        } catch (InvalidSettingException $missing) {
+            $this->assertSame(8208, $missing->getCode());
+            $this->assertSame('logging.application_logger', $missing->setting);
+        }
+
+        $this->expectExceptionCode(8208);
+        new ObservabilityServiceProvider(['logging' => ['application_logger' => true]])->loggerFactory();
+    }
+
+    #[Test]
+    public function aBoundContextStorageIsNoApplicationLogger(): void
+    {
+        $container = new ArrayContainer();
+        $container->instance(ContextStorage::class, new FiberContextStorage());
+        $provider = new ObservabilityServiceProvider(['logging' => ['application_logger' => true]]);
+        $provider->register($container);
+
+        $this->expectExceptionCode(8208);
+        $provider->loggerFactory();
+    }
+
+    #[Test]
+    public function aConfigReaderLeavesTheApplicationLoggerOff(): void
+    {
+        $provider = ObservabilityServiceProvider::fromConfigReader(static fn(string $key, mixed $default): mixed => $default);
+
+        $this->assertInstanceOf(Logger::class, $provider->loggerFactory());
+    }
+
+    #[Test]
+    public function theTraceparentOfTheActiveSpanIsBound(): void
+    {
+        $container = new ArrayContainer();
+        $provider = new ObservabilityServiceProvider();
+        $provider->register($container);
+
+        $this->assertInstanceOf(CurrentTraceparent::class, $container->get(CurrentTraceparent::class));
+        $this->assertNull($provider->currentTraceparentFactory()());
+    }
+
+    #[Test]
     public function bootBeforeRegisterIsAConfigurationError(): void
     {
-        $this->expectException(ConfigurationException::class);
+        $this->expectException(ProviderNotRegisteredException::class);
         $this->expectExceptionCode(8207);
 
         new ObservabilityServiceProvider()->boot();
     }
 
     #[Test]
-    public function psrLoggerFactoryAdaptsTheStructuredLogger(): void
+    public function loggerAdapterFactoryAdaptsTheStructuredLogger(): void
     {
-        $this->assertInstanceOf(PsrLogger::class, new ObservabilityServiceProvider()->psrLoggerFactory());
+        $this->assertInstanceOf(LoggerAdapter::class, new ObservabilityServiceProvider()->loggerAdapterFactory());
     }
 
     #[Test]
@@ -233,7 +302,7 @@ final class ObservabilityServiceProviderTest extends TestCase
     #[Test]
     public function redactionCannotBeDisabledInProduction(): void
     {
-        $this->expectException(ConfigurationException::class);
+        $this->expectException(RedactionRequiredException::class);
         $this->expectExceptionCode(8215);
 
         new ObservabilityServiceProvider(['environment' => 'production', 'logging' => ['redaction' => false]])->loggerFactory();

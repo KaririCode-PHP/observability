@@ -6,7 +6,7 @@ namespace KaririCode\Observability\Tests\Unit\Integration;
 
 use KaririCode\Observability\Attribute\Handler\ObservabilityProxy;
 use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\DiscoveryUnavailableException;
 use KaririCode\Observability\Integration\ClassDiscoveryScanner;
 use KaririCode\Observability\Tests\Fixture\Attribute\StubService;
 use KaririCode\Observability\Tests\Fixture\Container\ArrayContainer;
@@ -47,7 +47,7 @@ final class ClassDiscoveryScannerTest extends TestCase
     #[Test]
     public function directoryScanWithoutDiscoveryFailsLoudly(): void
     {
-        $this->expectException(ConfigurationException::class);
+        $this->expectException(DiscoveryUnavailableException::class);
         $this->expectExceptionCode(8204);
 
         new ClassDiscoveryScanner(new ServiceInstrumentor())->scan(['src']);

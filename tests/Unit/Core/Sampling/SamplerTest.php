@@ -12,7 +12,7 @@ use KaririCode\Observability\Core\Sampling\SamplingResult;
 use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
 use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Enum\SpanKind;
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSamplingRatioException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -104,7 +104,7 @@ final class SamplerTest extends TestCase
     #[Test]
     public function ratioSamplerRejectsInvalidRatio(): void
     {
-        $this->expectException(ConfigurationException::class);
+        $this->expectException(InvalidSamplingRatioException::class);
         new TraceIdRatioSampler(1.5);
     }
 

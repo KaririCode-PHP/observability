@@ -213,7 +213,7 @@ final class ArfaConformanceTest extends TestCase
     {
         foreach ($this->exceptionFiles() as $file) {
             self::assertStringContainsString('public static function', $this->read($file), $this->relative($file));
-            self::assertStringContainsString('private function __construct(ObCode $code, string $message)', $this->read($file), $this->relative($file));
+            self::assertMatchesRegularExpression('/private function __construct\(string \$message(?:, \?\\\\Throwable \$previous = null)?\)/', $this->read($file), $this->relative($file) . ': a private constructor that fixes the code (ADR-024)');
         }
     }
 
@@ -240,7 +240,8 @@ final class ArfaConformanceTest extends TestCase
             self::assertNotFalse($base, $class->getName());
             self::assertSame('KaririCode\\Exception', $base->getNamespaceName(), "{$class->getShortName()} extends a kariricode/exception family base (ADR-021)");
             self::assertSame([], $class->getReflectionConstants(), "{$class->getShortName()}: codes live in ObCode, not in class constants");
-            self::assertDoesNotMatchRegularExpression('/new self\(\s*+(?!(?:(?:error)?[cC]ode:\s*+)?ObCode::)/', $this->read($file), "{$class->getShortName()}: every factory passes an ObCode case");
+            self::assertSame(1, preg_match_all('/parent::__construct\(errorCode: ObCode::\w+, /', $this->read($file)), "{$class->getShortName()}: the constructor fixes one ObCode case (ADR-024)");
+            self::assertDoesNotMatchRegularExpression('/new self\(\s*+ObCode::/', $this->read($file), "{$class->getShortName()}: a named constructor never picks the code");
         }
 
         $others = array_diff(array_map($this->relative(...), $this->files('src/Exception')), array_map($this->relative(...), $this->exceptionFiles()));
@@ -291,7 +292,7 @@ final class ArfaConformanceTest extends TestCase
 
         $development = self::path($this->composer(), 'require-dev');
         self::assertIsArray($development);
-        self::assertSame(['nyholm/psr7', 'psr/http-factory'], array_keys($development), 'the tools come from devkit.php; require-dev keeps the PSR-7 implementation the tests use');
+        self::assertSame(['nyholm/psr7', 'psr/http-client', 'psr/http-factory'], array_keys($development), 'the tools come from devkit.php; require-dev keeps the PSR-7 implementation and the PSR-18 interfaces the tests use (ADR-023)');
     }
 
     /** Registry block 8200–8249 (CODE-BLOCKS.md of kariricode/exception). */

@@ -26,13 +26,13 @@ use Psr\Log\LoggerTrait;
  *
  * Side effects: whatever the wrapped logger does.
  *
- * Example: `$psr = new PsrLogger($provider->loggerFactory()); $psr->info('Paid', ['order' => 42]);`
+ * Example: `$psr = new LoggerAdapter($provider->loggerFactory()); $psr->info('Paid', ['order' => 42]);`
  *
  * References: PSR-3, ADR-014.
  *
  * @api
  */
-final readonly class PsrLogger implements LoggerInterface
+final readonly class LoggerAdapter implements LoggerInterface
 {
     use LoggerTrait;
 

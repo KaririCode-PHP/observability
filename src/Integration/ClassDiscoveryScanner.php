@@ -11,8 +11,8 @@ use KaririCode\Observability\Attribute\Logged;
 use KaririCode\Observability\Attribute\Metered;
 use KaririCode\Observability\Attribute\Observable;
 use KaririCode\Observability\Attribute\Traced;
-use KaririCode\Observability\Exception\ConfigurationException;
-use KaririCode\Observability\Exception\ServiceResolutionException;
+use KaririCode\Observability\Exception\DiscoveryUnavailableException;
+use KaririCode\Observability\Exception\ServiceTargetMissingException;
 
 /**
  * Finds classes whose methods carry observability attributes and registers
@@ -78,11 +78,11 @@ final class ClassDiscoveryScanner
      * @param list<string> $directories
      * @return array<class-string, array<string, MethodMetadata>> class → annotated methods
      *
-     * @throws ConfigurationException 8204 without a class finder
+     * @throws DiscoveryUnavailableException without a class finder
      */
     public function scan(array $directories): array
     {
-        $discover = $this->classFinder ?? throw ConfigurationException::discoveryUnavailable();
+        $discover = $this->classFinder ?? throw DiscoveryUnavailableException::classFinderMissing();
 
         $discovered = [];
 
@@ -192,7 +192,7 @@ final class ClassDiscoveryScanner
             $container->bind(abstract: self::proxyId($className), concrete: static function () use ($container, $instrumentor, $className): object {
                 $service = $container->get($className);
                 if (!is_object($service)) {
-                    throw ServiceResolutionException::targetMissing($className);
+                    throw ServiceTargetMissingException::noObjectFor($className);
                 }
 
                 return $instrumentor->createProxy($service);

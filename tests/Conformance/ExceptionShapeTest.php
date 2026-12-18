@@ -37,14 +37,7 @@ final class ExceptionShapeTest extends TestCase
     private const array PUBLIC_CONSTRUCTORS = [];
 
     /** Exceptions that carry several codes until the next major release gives each its own class: class => codes. */
-    private const array SEVERAL_CODES = [
-        // ADR-022: 6.0.0 gives each failure its own class.
-        \KaririCode\Observability\Exception\ConfigurationException::class => [8203, 8204, 8205, 8206, 8207, 8208, 8215],
-        \KaririCode\Observability\Exception\ExportException::class => [8210, 8214],
-        \KaririCode\Observability\Exception\InvalidMetricException::class => [8220, 8221],
-        \KaririCode\Observability\Exception\InvalidTraceContextException::class => [8200, 8201],
-        \KaririCode\Observability\Exception\ServiceResolutionException::class => [8241, 8242],
-    ];
+    private const array SEVERAL_CODES = [];
 
     /** Methods outside an exception that return one: adapters that map a caught failure at a boundary (§8.4). */
     private const array ADAPTERS = [];

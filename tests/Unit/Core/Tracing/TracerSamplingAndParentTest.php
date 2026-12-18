@@ -10,19 +10,19 @@ use KaririCode\Observability\Core\FiberContextStorage;
 use KaririCode\Observability\Core\Sampling\AlwaysOffSampler;
 use KaririCode\Observability\Core\Sampling\AlwaysOnSampler;
 use KaririCode\Observability\Core\Tracing\NoopSpan;
+use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\SpanContext;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\SpanKind;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-final class TracerImplV4Test extends TestCase
+final class TracerSamplingAndParentTest extends TestCase
 {
     #[Test]
     public function alwaysOffSamplerReturnsNoopSpan(): void
     {
-        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOffSampler()));
+        $tracer = new Tracer(options: new TracerOptions(sampler: new AlwaysOffSampler()));
         $span = $tracer->startSpan('dropped-op', SpanKind::Server);
 
         $this->assertInstanceOf(NoopSpan::class, $span);
@@ -33,7 +33,7 @@ final class TracerImplV4Test extends TestCase
     #[Test]
     public function noopSpanIsRemovedFromStackOnEnd(): void
     {
-        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOffSampler()));
+        $tracer = new Tracer(options: new TracerOptions(sampler: new AlwaysOffSampler()));
         $span = $tracer->startSpan('noop');
         $span->end();
 
@@ -44,7 +44,7 @@ final class TracerImplV4Test extends TestCase
     public function noopSpanNotExported(): void
     {
         $exporter = new NullExporter();
-        $tracer = new TracerImpl($exporter, options: new TracerOptions(sampler: new AlwaysOffSampler()));
+        $tracer = new Tracer($exporter, options: new TracerOptions(sampler: new AlwaysOffSampler()));
 
         $span = $tracer->startSpan('noop');
         $span->end();
@@ -56,17 +56,17 @@ final class TracerImplV4Test extends TestCase
     #[Test]
     public function alwaysOnSamplerReturnsRecordingSpan(): void
     {
-        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()));
+        $tracer = new Tracer(options: new TracerOptions(sampler: new AlwaysOnSampler()));
         $span = $tracer->startSpan('recorded', SpanKind::Client);
 
-        $this->assertInstanceOf(SpanImpl::class, $span);
+        $this->assertInstanceOf(Span::class, $span);
         $this->assertTrue($span->isRecording());
     }
 
     #[Test]
     public function nestedNoopSpansCleanUpCorrectly(): void
     {
-        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOffSampler()));
+        $tracer = new Tracer(options: new TracerOptions(sampler: new AlwaysOffSampler()));
 
         $parent = $tracer->startSpan('parent');
         $child = $tracer->startSpan('child');
@@ -86,7 +86,7 @@ final class TracerImplV4Test extends TestCase
         $remoteSpanId = str_repeat('00f0', 4);
         $storage->store(SpanContext::class, new SpanContext($remoteTraceId, $remoteSpanId));
 
-        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $storage);
+        $tracer = new Tracer(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $storage);
 
         $span = $tracer->startSpan('local-root', SpanKind::Server);
 
@@ -104,7 +104,7 @@ final class TracerImplV4Test extends TestCase
         $storage = new FiberContextStorage();
         $storage->store(SpanContext::class, new SpanContext(str_repeat('a', 32), str_repeat('b', 16)));
 
-        $tracer = new TracerImpl(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $storage);
+        $tracer = new Tracer(options: new TracerOptions(sampler: new AlwaysOnSampler()), contextStorage: $storage);
 
         $parent = $tracer->startSpan('parent');
         $child = $tracer->startSpan('child');
@@ -140,10 +140,10 @@ final class TracerImplV4Test extends TestCase
             }
         };
 
-        $tracer = new TracerImpl(options: new TracerOptions(sampler: $customSampler));
+        $tracer = new Tracer(options: new TracerOptions(sampler: $customSampler));
         $span = $tracer->startSpan('test');
 
-        $this->assertInstanceOf(SpanImpl::class, $span);
+        $this->assertInstanceOf(Span::class, $span);
         $attrs = $span->attributes;
         $this->assertSame('custom', $attrs['sampler.name']);
         $this->assertSame('0.42', $attrs['sampler.rate']);

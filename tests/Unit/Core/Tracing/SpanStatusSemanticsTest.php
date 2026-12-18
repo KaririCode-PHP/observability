@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Tests\Unit\Core\Tracing;
 
+use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\SpanContext;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
 use PHPUnit\Framework\Attributes\Test;
@@ -62,15 +62,15 @@ final class SpanStatusSemanticsTest extends TestCase
         self::assertSame(SpanStatus::Unset, $span->status);
     }
 
-    private function span(): SpanImpl
+    private function span(): Span
     {
-        return new SpanImpl(SpanContext::create(), 'operation', SpanKind::Internal);
+        return new Span(SpanContext::create(), 'operation', SpanKind::Internal);
     }
 
     private function statusOf(object $span): SpanStatus
     {
-        if (!$span instanceof SpanImpl) {
-            self::fail('SpanImpl expected');
+        if (!$span instanceof Span) {
+            self::fail('A Span was expected');
         }
 
         return $span->status;

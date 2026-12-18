@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Core\Exporter;
 
 use KaririCode\Observability\Contract\Exporter;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
-use KaririCode\Observability\Exception\ExportException;
+use KaririCode\Observability\Core\Tracing\Span;
+use KaririCode\Observability\Exception\ExportStreamUnavailableException;
 
 /**
  * Writes spans as newline-delimited JSON to a stream, for backends that
  * ingest log-shaped records (Elasticsearch, Loki, a custom pipeline).
  *
- * A SpanImpl becomes one object with its ids, timing, attributes, events
+ * A Span becomes one object with its ids, timing, attributes, events
  * and status; any other item is written as json_encode() renders it.
  *
  * Preconditions: the output URI is a writable stream (php://stderr by
@@ -48,7 +48,7 @@ final class JsonExporter implements Exporter
         $stream = $this->ensureStream();
 
         foreach ($items as $item) {
-            if ($item instanceof SpanImpl) {
+            if ($item instanceof Span) {
                 $line = $this->formatSpan($item);
             } else {
                 $line = json_encode($item, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
@@ -80,7 +80,7 @@ final class JsonExporter implements Exporter
         }
     }
 
-    private function formatSpan(SpanImpl $span): string
+    private function formatSpan(Span $span): string
     {
         $data = [
             'trace_id'     => $span->traceId,
@@ -105,7 +105,7 @@ final class JsonExporter implements Exporter
         if ($this->stream === null) {
             $stream = @fopen($this->outputUri, 'a');
             if ($stream === false) {
-                throw ExportException::streamUnavailable();
+                throw ExportStreamUnavailableException::cannotOpen();
             }
             $this->stream = $stream;
         }

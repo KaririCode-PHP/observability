@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Tests\Unit\Integration;
 
 use KaririCode\Observability\Configuration\QueueWorkerOptions;
+use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\SpanContext;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Enum\SpanKind;
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSettingException;
 use KaririCode\Observability\Integration\PayloadSigner;
 use KaririCode\Observability\Integration\QueueExporter;
 use KaririCode\Observability\Integration\QueueWorker;
@@ -46,7 +46,7 @@ final class PayloadSigningTest extends TestCase
     #[Test]
     public function aShortKeyIsRejected(): void
     {
-        $this->expectException(ConfigurationException::class);
+        $this->expectException(InvalidSettingException::class);
         $this->expectExceptionCode(8208);
 
         new PayloadSigner('too-short');
@@ -68,13 +68,13 @@ final class PayloadSigningTest extends TestCase
                 return $cycles++ >= 2;
             });
 
-        $names = array_map(static fn(mixed $span): string => $span instanceof SpanImpl ? $span->name : '?', array_merge(...$delegate->batches));
+        $names = array_map(static fn(mixed $span): string => $span instanceof Span ? $span->name : '?', array_merge(...$delegate->batches));
         self::assertSame(['signed'], $names);
     }
 
-    private function finishedSpan(string $name): SpanImpl
+    private function finishedSpan(string $name): Span
     {
-        $span = new SpanImpl(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), $name, SpanKind::Internal);
+        $span = new Span(new SpanContext('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7'), $name, SpanKind::Internal);
         $span->end();
 
         return $span;
@@ -97,7 +97,7 @@ final class PayloadSigningTest extends TestCase
     #[Test]
     public function everyAcceptedKeyMustBeLongEnough(): void
     {
-        $this->expectException(ConfigurationException::class);
+        $this->expectException(InvalidSettingException::class);
         $this->expectExceptionCode(8208);
 
         new PayloadSigner(self::KEY, 'short');

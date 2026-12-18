@@ -7,7 +7,7 @@ namespace KaririCode\Observability\Tests\Unit\Core\Tracing;
 use KaririCode\Observability\Configuration\TracerOptions;
 use KaririCode\Observability\Core\Sampling\AlwaysOffSampler;
 use KaririCode\Observability\Core\Tracing\NoopSpan;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -17,7 +17,7 @@ final class TracerExportPipelineTest extends TestCase
     #[Test]
     public function sequentialRootSpansStartIndependentTraces(): void
     {
-        $tracer = new TracerImpl();
+        $tracer = new Tracer();
 
         $first = $tracer->startSpan('first');
         $first->end();
@@ -30,7 +30,7 @@ final class TracerExportPipelineTest extends TestCase
     #[Test]
     public function childSpanJoinsItsParentTrace(): void
     {
-        $tracer = new TracerImpl();
+        $tracer = new Tracer();
 
         $parent = $tracer->startSpan('parent');
         $child = $tracer->startSpan('child');
@@ -43,7 +43,7 @@ final class TracerExportPipelineTest extends TestCase
     public function flushExportsFinishedSpansAndFlushesTheExporter(): void
     {
         $spy = new SpyExporter();
-        $tracer = new TracerImpl(exporter: $spy, options: new TracerOptions(batchSize: 100));
+        $tracer = new Tracer(exporter: $spy, options: new TracerOptions(batchSize: 100));
 
         $tracer->startSpan('work')->end();
         self::assertSame(0, $spy->exportCalls);
@@ -58,7 +58,7 @@ final class TracerExportPipelineTest extends TestCase
     public function reachingTheBatchSizeExportsWithoutAnExplicitFlush(): void
     {
         $spy = new SpyExporter();
-        $tracer = new TracerImpl(exporter: $spy, options: new TracerOptions(batchSize: 2));
+        $tracer = new Tracer(exporter: $spy, options: new TracerOptions(batchSize: 2));
 
         $tracer->startSpan('a')->end();
         $tracer->startSpan('b')->end();
@@ -71,7 +71,7 @@ final class TracerExportPipelineTest extends TestCase
     {
         $this->expectNotToPerformAssertions();
 
-        $tracer = new TracerImpl(exporter: new SpyExporter(throws: true), options: new TracerOptions(batchSize: 1));
+        $tracer = new Tracer(exporter: new SpyExporter(throws: true), options: new TracerOptions(batchSize: 1));
 
         $tracer->startSpan('work')->end();
         $tracer->flush();
@@ -82,7 +82,7 @@ final class TracerExportPipelineTest extends TestCase
     public function unsampledSpansAreNeverExported(): void
     {
         $spy = new SpyExporter();
-        $tracer = new TracerImpl(exporter: $spy, options: new TracerOptions(sampler: new AlwaysOffSampler()));
+        $tracer = new Tracer(exporter: $spy, options: new TracerOptions(sampler: new AlwaysOffSampler()));
 
         $span = $tracer->startSpan('dropped');
         self::assertInstanceOf(NoopSpan::class, $span);
@@ -96,7 +96,7 @@ final class TracerExportPipelineTest extends TestCase
     public function shutdownDrainsAndClosesTheExporter(): void
     {
         $spy = new SpyExporter();
-        $tracer = new TracerImpl(exporter: $spy, options: new TracerOptions(batchSize: 100));
+        $tracer = new Tracer(exporter: $spy, options: new TracerOptions(batchSize: 100));
 
         $tracer->startSpan('tail')->end();
         $tracer->shutdown();

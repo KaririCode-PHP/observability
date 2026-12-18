@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Tests\Unit\Integration;
 
 use KaririCode\Observability\Contract\TelemetryQueue;
+use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\SpanContext;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Integration\QueueExporter;
 use KaririCode\Observability\Integration\QueueWorker;
@@ -78,8 +78,8 @@ final class QueueExporterTest extends TestCase
 
         self::assertSame(1, $delegate->exportedCount);
         $span = $delegate->batches[0][0] ?? null;
-        if (!$span instanceof SpanImpl) {
-            self::fail('The worker must restore SpanImpl instances');
+        if (!$span instanceof Span) {
+            self::fail('The worker must restore Span instances');
         }
         self::assertSame('checkout', $span->name);
     }
@@ -116,9 +116,9 @@ final class QueueExporterTest extends TestCase
         self::assertSame(1, $exporter->pendingCount);
     }
 
-    private function finishedSpan(string $name = 'operation'): SpanImpl
+    private function finishedSpan(string $name = 'operation'): Span
     {
-        $span = new SpanImpl(SpanContext::create(), $name, SpanKind::Internal);
+        $span = new Span(SpanContext::create(), $name, SpanKind::Internal);
         $span->end();
 
         return $span;

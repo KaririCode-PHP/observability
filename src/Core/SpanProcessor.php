@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Core;
 
 use KaririCode\Observability\Contract\Exporter;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
+use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Enum\SpanStatus;
 use Random\Randomizer;
 
@@ -37,7 +37,7 @@ use Random\Randomizer;
  */
 final class SpanProcessor
 {
-    /** @var list<callable(SpanImpl): bool> */
+    /** @var list<callable(Span): bool> */
     private array $processors = [];
 
     public function __construct(
@@ -45,14 +45,14 @@ final class SpanProcessor
     ) {}
 
     /**
-     * @param callable(SpanImpl): bool $processor Returns false to drop the span.
+     * @param callable(Span): bool $processor Returns false to drop the span.
      */
     public function addProcessor(callable $processor): void
     {
         $this->processors[] = $processor;
     }
 
-    public function process(SpanImpl $span): void
+    public function process(Span $span): void
     {
         foreach ($this->processors as $processor) {
             if (!$processor($span)) {
@@ -70,7 +70,7 @@ final class SpanProcessor
      */
     public static function sampler(float $sampleRate = 0.1, Randomizer $randomizer = new Randomizer()): callable
     {
-        return static function (SpanImpl $span) use ($sampleRate, $randomizer): bool {
+        return static function (Span $span) use ($sampleRate, $randomizer): bool {
             if ($span->status === SpanStatus::Error) {
                 return true; // Always keep error spans
             }
@@ -86,7 +86,7 @@ final class SpanProcessor
     {
         $minNs = $minDurationMs * 1_000_000;
 
-        return static function (SpanImpl $span) use ($minNs): bool {
+        return static function (Span $span) use ($minNs): bool {
             return $span->durationNanoseconds() >= $minNs;
         };
     }

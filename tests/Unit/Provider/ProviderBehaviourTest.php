@@ -7,8 +7,8 @@ namespace KaririCode\Observability\Tests\Unit\Provider;
 use KaririCode\Contract\Context\ContextStorage;
 use KaririCode\Contract\Resilience\RetryPolicy;
 use KaririCode\Observability\Core\FiberContextStorage;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
-use KaririCode\Observability\Exception\ServiceResolutionException;
+use KaririCode\Observability\Core\Tracing\Span;
+use KaririCode\Observability\Exception\UnexpectedServiceTypeException;
 use KaririCode\Observability\Integration\ClassDiscoveryScanner;
 use KaririCode\Observability\Integration\RateLimitedLogger;
 use KaririCode\Observability\Provider\ObservabilityServiceProvider;
@@ -46,7 +46,7 @@ final class ProviderBehaviourTest extends TestCase
         $provider = new ObservabilityServiceProvider();
         $provider->register($container);
 
-        $this->expectException(ServiceResolutionException::class);
+        $this->expectException(UnexpectedServiceTypeException::class);
         $this->expectExceptionCode(8242);
         $provider->contextStorageFactory();
     }
@@ -89,7 +89,7 @@ final class ProviderBehaviourTest extends TestCase
     public function defaultSpanLimitsKeepOneHundredTwentyEightEntries(): void
     {
         $span = new ObservabilityServiceProvider()->tracerFactory()->startSpan('limited');
-        self::assertInstanceOf(SpanImpl::class, $span);
+        self::assertInstanceOf(Span::class, $span);
         for ($i = 0; $i < 129; $i++) {
             $span->setAttribute("a{$i}", $i);
             $span->addEvent("e{$i}");

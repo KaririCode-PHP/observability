@@ -20,7 +20,7 @@ use KaririCode\Observability\Core\Exporter\NullExporter;
 use KaririCode\Observability\Core\Logging\Handler\NullHandler;
 use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Tracer;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
@@ -31,7 +31,7 @@ gc_disable();
 const LANE_OPERATIONS = 1_000;
 
 $passes = (int) ($argv[1] ?? 1);
-$tracer = new TracerImpl(exporter: new NullExporter(), options: new TracerOptions(batchSize: 512));
+$tracer = new Tracer(exporter: new NullExporter(), options: new TracerOptions(batchSize: 512));
 $registry = new MetricRegistry();
 $logger = new StructuredLogger(LogLevel::Debug);
 $logger->addHandler(new NullHandler());

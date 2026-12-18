@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Core\Metrics\Metric;
 
 use KaririCode\Observability\Core\Metrics\Exemplar;
+use KaririCode\Observability\Exception\NegativeIncrementException;
 
 /**
  * A value that only grows: requests served, errors raised.
  *
  * MetricRegistry rejects negative increments before they reach the counter
- * (InvalidMetricException 8221); a reset happens only through
+ * (NegativeIncrementException); a reset happens only through
  * MetricRegistry::reset(), as a process restart would. It keeps the latest
  * exemplar for trace-to-metric correlation.
  *

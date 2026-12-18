@@ -24,7 +24,7 @@ use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Core\Sampling\AlwaysOffSampler;
 use KaririCode\Observability\Core\Telemetry;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\LogLevel;
 
 $autoload = getenv('KARIRICODE_AUTOLOAD');
@@ -51,8 +51,8 @@ $nanosecondsPerOperation = static function (\Closure $operation) use ($iteration
     return $samples[2];
 };
 
-$sampled = new TracerImpl(exporter: new NullExporter(), options: new TracerOptions(batchSize: 512));
-$dropped = new TracerImpl(exporter: new NullExporter(), options: new TracerOptions(sampler: new AlwaysOffSampler()));
+$sampled = new Tracer(exporter: new NullExporter(), options: new TracerOptions(batchSize: 512));
+$dropped = new Tracer(exporter: new NullExporter(), options: new TracerOptions(sampler: new AlwaysOffSampler()));
 $registry = new MetricRegistry();
 $plainLogger = new StructuredLogger(LogLevel::Debug);
 $plainLogger->addHandler(new NullHandler());

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Tests\Unit\Core\Logging;
 
 use KaririCode\Observability\Core\Logging\Handler\NullHandler;
-use KaririCode\Observability\Core\Logging\PsrLogger;
+use KaririCode\Observability\Core\Logging\LoggerAdapter;
 use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Enum\LogLevel;
 use PHPUnit\Framework\Attributes\Test;
@@ -13,18 +13,18 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\InvalidArgumentException;
 use Psr\Log\LogLevel as PsrLevel;
 
-final class PsrLoggerTest extends TestCase
+final class LoggerAdapterTest extends TestCase
 {
     private NullHandler $handler;
 
-    private PsrLogger $logger;
+    private LoggerAdapter $logger;
 
     protected function setUp(): void
     {
         $this->handler = new NullHandler(capture: true);
         $inner = new StructuredLogger(LogLevel::Debug);
         $inner->addHandler($this->handler);
-        $this->logger = new PsrLogger($inner);
+        $this->logger = new LoggerAdapter($inner);
     }
 
     #[Test]

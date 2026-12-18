@@ -9,10 +9,10 @@ use KaririCode\Observability\Contract\Clock;
 use KaririCode\Observability\Core\SystemClock;
 
 /**
- * How a SpanImpl records: its limits, its clock and the callback that runs
+ * How a Span records: its limits, its clock and the callback that runs
  * once when it ends.
  *
- * A Parameter Object (Spec V4.3.3 §13). TracerImpl builds one per tracer and
+ * A Parameter Object (Spec V4.3.3 §13). Tracer builds one per tracer and
  * passes it to every span. The span copies the values and keeps no
  * reference, so ended spans still serialize for QueueExporter.
  *
@@ -25,7 +25,7 @@ use KaririCode\Observability\Core\SystemClock;
  *
  * Example:
  *
- *     new SpanImpl($context, 'db.query', SpanKind::Client, new SpanOptions(clock: $frozenClock));
+ *     new Span($context, 'db.query', SpanKind::Client, new SpanOptions(clock: $frozenClock));
  *
  * References: ADR-016.
  *
@@ -33,7 +33,7 @@ use KaririCode\Observability\Core\SystemClock;
  */
 final readonly class SpanOptions
 {
-    /** @param ?\Closure(SpanImpl): void $onEnd */
+    /** @param ?\Closure(Span): void $onEnd */
     public function __construct(
         public SpanLimits $limits = new SpanLimits(),
         public Clock $clock = new SystemClock(),

@@ -16,8 +16,9 @@ use KaririCode\Observability\Provider\ObservabilityServiceProvider;
  * through a typed closure, so no duck typing is involved (Spec V4.3.3 §31).
  *
  * Preconditions: the reader returns the value of an `observability.*` key,
- * or the default it is given; values have the types the provider's
- * configuration expects (ConfigurationException otherwise).
+ * or the default it is given; a value of another type takes the default,
+ * and one out of range raises the provider's own failure, such as
+ * InvalidSettingException or InvalidSamplingRatioException.
  *
  * Thread-safety: stateless.
  *

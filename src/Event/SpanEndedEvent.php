@@ -10,7 +10,7 @@ use KaririCode\Observability\Enum\SpanStatus;
  * Published when a span ends: final status, duration and sizes, for SLA
  * tracking, anomaly detection or span summaries on dashboards.
  *
- * Preconditions: built from an ended SpanImpl; the duration is in
+ * Preconditions: built from an ended Span; the duration is in
  * milliseconds.
  *
  * Thread-safety: immutable.

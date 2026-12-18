@@ -10,7 +10,7 @@ use KaririCode\Observability\Contract\Clock;
 use KaririCode\Observability\Contract\Exporter;
 use KaririCode\Observability\Core\SystemClock;
 use KaririCode\Observability\Enum\CircuitState;
-use KaririCode\Observability\Exception\ExportException;
+use KaririCode\Observability\Exception\ExportFailedException;
 
 /**
  * Stops exporting to a backend that keeps failing, so a dead collector
@@ -18,7 +18,7 @@ use KaririCode\Observability\Exception\ExportException;
  *
  * With a CircuitBreaker of kariricode/contract 2.9 (kariricode/circuit-breaker
  * implements it) every export and flush runs through execute(): a false
- * return becomes an ExportException the breaker counts, and a rejection
+ * return becomes an ExportFailedException the breaker counts, and a rejection
  * (CallNotPermittedException) drops the batch. Without one, a built-in
  * breaker applies BreakerThresholds: Closed → Open after N consecutive
  * failures → HalfOpen after the cooldown → one probe. Time comes from the
@@ -139,7 +139,7 @@ final class CircuitBreakingExporter implements Exporter
     {
         try {
             return $breaker->execute(
-                fn(): bool => $operation() ?: throw ExportException::failed($this->delegate::class),
+                fn(): bool => $operation() ?: throw ExportFailedException::reportedBy($this->delegate::class),
             );
         } catch (\Throwable) {
             return false; // Rejected by the breaker, or the export failed: drop the batch

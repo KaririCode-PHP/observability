@@ -6,7 +6,7 @@ namespace KaririCode\Observability\Tests\Unit\Core\Metrics;
 
 use KaririCode\Observability\Configuration\ObservabilityConfigProvider;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
-use KaririCode\Observability\Exception\InvalidMetricException;
+use KaririCode\Observability\Exception\NegativeIncrementException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -32,7 +32,7 @@ final class DefaultBucketsTest extends TestCase
         $registry->increment('jobs_total', 0.0);
         self::assertSame(0.0, array_values($registry->collect()->counters)[0]->value());
 
-        $this->expectException(InvalidMetricException::class);
+        $this->expectException(NegativeIncrementException::class);
         $this->expectExceptionCode(8221);
         $registry->increment('jobs_total', -0.001);
     }
@@ -45,6 +45,7 @@ final class DefaultBucketsTest extends TestCase
         self::assertSame([
             'service_name' => 'unknown', 'service_version' => '0.0.0', 'environment' => 'production',
             'logging.level' => 'Debug', 'logging.channel' => 'app', 'logging.redaction' => true, 'logging.stream' => 'php://stderr',
+            'logging.application_logger' => false,
             'tracing.enabled' => true, 'tracing.sample_rate' => 1.0, 'tracing.batch_size' => 512,
             'tracing.max_attributes' => 128, 'tracing.max_events' => 128, 'tracing.otlp_endpoint' => '',
             'tracing.otlp_timeout_ms' => 10_000, 'tracing.circuit_breaker' => false, 'metrics.buckets' => [],
@@ -52,6 +53,7 @@ final class DefaultBucketsTest extends TestCase
         self::assertSame([
             'service_name' => 'string', 'service_version' => 'string', 'environment' => 'string',
             'logging.level' => 'string', 'logging.channel' => 'string', 'logging.redaction' => 'bool', 'logging.stream' => 'string',
+            'logging.application_logger' => 'bool',
             'tracing.enabled' => 'bool', 'tracing.sample_rate' => 'float', 'tracing.batch_size' => 'int',
             'tracing.max_attributes' => 'int', 'tracing.max_events' => 'int', 'tracing.otlp_endpoint' => 'string',
             'tracing.otlp_timeout_ms' => 'int', 'tracing.circuit_breaker' => 'bool', 'metrics.buckets' => 'array',

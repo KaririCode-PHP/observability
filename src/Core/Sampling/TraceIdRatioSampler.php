@@ -7,7 +7,7 @@ namespace KaririCode\Observability\Core\Sampling;
 use KaririCode\Observability\Contract\Sampler;
 use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Enum\SpanKind;
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSamplingRatioException;
 
 /**
  * Samples a fixed share of traces, decided from the trace id alone.
@@ -17,7 +17,7 @@ use KaririCode\Observability\Exception\ConfigurationException;
  * ratio × 2^63. The decision is stable for a trace id, so every service
  * that uses the same ratio keeps or drops the same traces.
  *
- * Preconditions: 0.0 ≤ ratio ≤ 1.0, else ConfigurationException 8203; trace
+ * Preconditions: 0.0 ≤ ratio ≤ 1.0, else InvalidSamplingRatioException; trace
  * ids come from a random source (IdGenerator), as W3C Trace Context
  * requires.
  *
@@ -39,7 +39,7 @@ final class TraceIdRatioSampler implements Sampler
         private readonly float $ratio,
     ) {
         if ($ratio < 0.0 || $ratio > 1.0) {
-            throw ConfigurationException::invalidSamplingRatio();
+            throw InvalidSamplingRatioException::outsideUnitInterval();
         }
 
         // Pre-compute the threshold for the lower 8 bytes of the trace ID

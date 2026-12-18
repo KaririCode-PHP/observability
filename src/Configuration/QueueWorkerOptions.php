@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Configuration;
 
 use KaririCode\Observability\Core\Security\SecurityEventRecorder;
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSettingException;
 use KaririCode\Observability\Integration\PayloadSigner;
 
 /**
@@ -16,7 +16,7 @@ use KaririCode\Observability\Integration\PayloadSigner;
  * An empty allowedClasses list means QueueExporter::SPAN_CLASSES.
  *
  * Preconditions: batchSize ≥ 1 and pollIntervalMs ≥ 1, else
- * ConfigurationException 8208; the signer holds the producers' key.
+ * InvalidSettingException; the signer holds the producers' key.
  *
  * Thread-safety: immutable.
  *
@@ -40,7 +40,7 @@ final readonly class QueueWorkerOptions
         public ?SecurityEventRecorder $securityEvents = null,
     ) {
         if ($batchSize < 1 || $pollIntervalMs < 1) {
-            throw ConfigurationException::invalidSetting('queue worker');
+            throw InvalidSettingException::outOfRange('queue worker');
         }
     }
 }

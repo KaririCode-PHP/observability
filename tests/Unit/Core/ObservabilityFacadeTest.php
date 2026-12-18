@@ -9,7 +9,7 @@ use KaririCode\Observability\Core\Logging\Handler\NullHandler;
 use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Core\ObservabilityFacade;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
 use PHPUnit\Framework\Attributes\Test;
@@ -20,7 +20,7 @@ final class ObservabilityFacadeTest extends TestCase
     private ObservabilityFacade $obs;
     private NullHandler $logHandler;
     private MetricRegistry $metrics;
-    private TracerImpl $tracer;
+    private Tracer $tracer;
 
     protected function setUp(): void
     {
@@ -29,7 +29,7 @@ final class ObservabilityFacadeTest extends TestCase
         $logger->addHandler($this->logHandler);
 
         $this->metrics = new MetricRegistry();
-        $this->tracer = new TracerImpl(new NullExporter());
+        $this->tracer = new Tracer(new NullExporter());
 
         $this->obs = new ObservabilityFacade($logger, $this->metrics, $this->tracer);
     }

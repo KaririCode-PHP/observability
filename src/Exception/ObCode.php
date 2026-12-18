@@ -13,15 +13,20 @@ use KaririCode\Exception\ErrorCode;
  * `[OB_8203]` names this package and one failure. The layout follows the
  * failure kinds:
  *
- *     8200–8202  trace context ...... InvalidTraceContextException   (Validation)
- *     8203–8208  configuration ...... ConfigurationException         (Configuration)
- *     8209       context slots ...... ContextSlotException           (Runtime)
- *     8210–8214  export ............. ExportException                (Runtime)
- *     8215       configuration ...... ConfigurationException         (Configuration)
- *     8216–8219  security events .... InvalidSecurityEventException  (Validation)
- *     8220–8229  metrics ............ InvalidMetricException         (Validation)
- *     8230–8239  log handlers ....... LogHandlerException            (Runtime)
- *     8240–8249  container .......... ServiceResolutionException     (ContainerFailure)
+ *     8200–8202  trace context ...... Validation
+ *     8203–8208  configuration ...... Configuration
+ *     8209       context slots ...... Runtime
+ *     8210–8214  export ............. Runtime
+ *     8215       configuration ...... Configuration
+ *     8216–8219  security events .... Validation
+ *     8220–8229  metrics ............ Validation
+ *     8230–8239  log handlers ....... Runtime
+ *     8240–8249  container .......... ContainerFailure
+ *
+ * Each code has its own final class, named after the case and suffixed
+ * Exception (ObCode::InvalidSetting is InvalidSettingException); 8209,
+ * 8216 and 8230 are ContextSlotException, InvalidSecurityEventException
+ * and LogHandlerException (ADR-024).
  *
  * 8202, 8211–8213, 8222 and 8240 are retired and never reused; a case is
  * never renumbered (registry rule 4).
@@ -40,7 +45,7 @@ use KaririCode\Exception\ErrorCode;
  *
  *     try {
  *         new TraceIdRatioSampler(1.5);
- *     } catch (ConfigurationException $e) {
+ *     } catch (InvalidSamplingRatioException $e) {
  *         $e->errorCode;     // ObCode::InvalidSamplingRatio
  *         $e->getMessage();  // "[OB_8203] Sampling ratio must be within [0.0, 1.0]."
  *     }

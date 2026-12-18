@@ -8,8 +8,8 @@ use KaririCode\Contract\Processor\Processor;
 use KaririCode\Observability\Core\Metrics\Metric\Counter;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Core\Telemetry;
-use KaririCode\Observability\Core\Tracing\SpanImpl;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Span;
+use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\Integration\ProcessorPipeline\MetricsProcessor;
 use KaririCode\Observability\Integration\ProcessorPipeline\ObservabilityProcessor;
@@ -21,13 +21,13 @@ use PHPUnit\Framework\TestCase;
 final class PipelineProcessorsTest extends TestCase
 {
     private SpyExporter $exporter;
-    private TracerImpl $tracer;
+    private Tracer $tracer;
     private MetricRegistry $metrics;
 
     protected function setUp(): void
     {
         $this->exporter = new SpyExporter();
-        $this->tracer = new TracerImpl(exporter: $this->exporter);
+        $this->tracer = new Tracer(exporter: $this->exporter);
         $this->metrics = new MetricRegistry();
     }
 
@@ -35,7 +35,7 @@ final class PipelineProcessorsTest extends TestCase
     public function tracingMarkerPassesInputThroughAndRecordsASpan(): void
     {
         self::assertSame(['k' => 'v'], new TracingProcessor($this->tracer, 'pipeline.stage')->process(['k' => 'v']));
-        self::assertSame(['pipeline.stage'], array_map(static fn(SpanImpl $span): string => $span->name, $this->spans()));
+        self::assertSame(['pipeline.stage'], array_map(static fn(Span $span): string => $span->name, $this->spans()));
     }
 
     #[Test]
@@ -131,14 +131,14 @@ final class PipelineProcessorsTest extends TestCase
         };
     }
 
-    /** @return list<SpanImpl> */
+    /** @return list<Span> */
     private function spans(): array
     {
         $this->tracer->flush();
         $spans = [];
         foreach ($this->exporter->batches as $batch) {
             foreach ($batch as $item) {
-                if ($item instanceof SpanImpl) {
+                if ($item instanceof Span) {
                     $spans[] = $item;
                 }
             }

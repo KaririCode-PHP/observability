@@ -101,7 +101,7 @@ $provider->register($container); // BindableContainer: 11 singleton bindings, no
 $provider->boot();               // facade, shutdown hook, auto-instrumentation
 ```
 
-`register()` keeps a `ContextStorage` or a PSR-3 `LoggerInterface` the container already has — the runtime's storage, the application's logger. `boot()` before `register()` throws `ConfigurationException` 8207. A failing optional instrumentation step is logged as a warning and does not stop the boot.
+`register()` keeps a `ContextStorage` or a PSR-3 `LoggerInterface` the container already has — the runtime's storage, the application's logger. `boot()` before `register()` throws `ProviderNotRegisteredException` (8207). A failing optional instrumentation step is logged as a warning and does not stop the boot.
 
 ### Long-running workers
 
@@ -122,6 +122,7 @@ pcntl_signal(SIGTERM, static function () use ($obs): void {
 | `service_name`, `service_version`, `environment` | `unknown`, `0.0.0`, `production` | `Resource` attributes on every export |
 | `logging.level`, `logging.channel`, `logging.redaction` | `Debug`, `app`, `true` | structured logger (redaction cannot be disabled in production) |
 | `logging.stream` | `php://stderr` | where the provider's `StreamHandler` writes |
+| `logging.application_logger` | `false` | `true` → writes through the `LoggerInterface` the application bound before `register()`, such as a kariricode/logging channel ([Logging of the application](#logging-of-the-application)) |
 | `logging.rate_limit` (float) / `logging.rate_limiter` (`RateLimiter`) | off | wraps the logger in `RateLimitedLogger` |
 | `tracing.enabled` | `true` | `false` → no-op spans, nothing exported |
 | `tracing.sample_rate`, `tracing.batch_size` | `1.0`, `512` | root sampling ratio, batch threshold |
@@ -156,7 +157,7 @@ Instrumentation leaves successful spans `Unset`; HTTP server spans become `Error
 
 ### Span data
 
-Identity is read through properties: `$span->traceId`, `$span->spanId`, `$span->parentSpanId`, `$span->name`, `$span->kind` and `$span->spanContext`. A `SpanImpl` also exposes `status`, `statusDescription`, `attributes`, `events`, `startNano` and `endNano`, public to read and private to write (ADR-011).
+Identity is read through properties: `$span->traceId`, `$span->spanId`, `$span->parentSpanId`, `$span->name`, `$span->kind` and `$span->spanContext`. A recording `Span` (`Core\Tracing\Span`) also exposes `status`, `statusDescription`, `attributes`, `events`, `startNano` and `endNano`, public to read and private to write (ADR-011).
 
 ### Sampling
 
@@ -165,9 +166,9 @@ Identity is read through properties: `$span->traceId`, `$span->spanId`, `$span->
 use KaririCode\Observability\Configuration\TracerOptions;
 use KaririCode\Observability\Core\Sampling\ParentBasedSampler;
 use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
-use KaririCode\Observability\Core\Tracing\TracerImpl;
+use KaririCode\Observability\Core\Tracing\Tracer;
 
-$tracer = new TracerImpl(
+$tracer = new Tracer(
     $exporter,
     new TracerOptions(sampler: new ParentBasedSampler(new TraceIdRatioSampler(0.01))), // 1 %, same decision in every service
     $contextStorage,
@@ -289,7 +290,7 @@ Libraries typed against PSR-3 get the same pipeline:
 
 ```php
 // illustrative — $provider comes from your application or an earlier example
-$psr = $provider->psrLoggerFactory(); // Psr\Log\LoggerInterface — also bound by register()
+$psr = $provider->loggerAdapterFactory(); // Psr\Log\LoggerInterface — also bound by register()
 $psr->warning('Payment retried for order {id}', ['id' => 42]);
 ```
 
@@ -522,16 +523,16 @@ echo json_encode([
 - `DatabaseCheck` — `SELECT 1`; tolerates drivers without `ATTR_TIMEOUT`, e.g. pgsql;
 - `CacheCheck` — write → read → delete.
 
-Every exception extends the kariricode/exception base of one kariricode/contract family, so the edge maps it without knowing this package (ADR-021). `$e->errorCode` is an `ObCode` case, `getCode()` its integer, and the message starts with `[OB_<code>]`. Messages never repeat the rejected value. Each named constructor states one rule and sets typed data that a handler reads instead of the message: `$setting`, `$interface`, `$implementation`, `$method`, `$metric`, `$serviceId`… (ADR-022).
+Every exception extends the kariricode/exception base of one kariricode/contract family, so the edge maps it without knowing this package (ADR-021). Each code has its own final class (ADR-024): `$e->errorCode` is its `ObCode` case, `getCode()` its integer, and the message starts with `[OB_<code>]`. Messages never repeat the rejected value. Each named constructor states one rule and sets typed data that a handler reads instead of the message: `$setting`, `$interface`, `$implementation`, `$method`, `$metric`, `$serviceId`… (ADR-022).
 
 ```php
 use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
-use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Exception\InvalidSamplingRatioException;
 use KaririCode\Observability\Exception\ObCode;
 
 try {
     new TraceIdRatioSampler(1.5);
-} catch (ConfigurationException $e) {
+} catch (InvalidSamplingRatioException $e) {
     $e->errorCode;     // ObCode::InvalidSamplingRatio
     $e->getMessage();  // "[OB_8203] Sampling ratio must be within [0.0, 1.0]."
 }
@@ -539,14 +540,24 @@ try {
 
 | Code | Class (family) | Meaning |
 |---|---|---|
-| 8200 / 8201 | `InvalidTraceContextException` (Validation) | invalid trace / span ID |
-| 8203–8208, 8215 | `ConfigurationException` (Configuration) | sampling ratio · class finder missing · decorator unsupported · decorator cache · `boot()` before `register()` · setting out of range · redaction disabled in production |
+| 8200 | `InvalidTraceIdException` (Validation) | trace ID not 32 lowercase hex characters, or all zero |
+| 8201 | `InvalidSpanIdException` (Validation) | span ID not 16 lowercase hex characters, or all zero |
+| 8203 | `InvalidSamplingRatioException` (Configuration) | sampling ratio outside [0.0, 1.0] |
+| 8204 | `DiscoveryUnavailableException` (Configuration) | directory scan without a class finder |
+| 8205 | `DecoratorUnsupportedException` (Configuration) | a signature a generated decorator cannot reproduce |
+| 8206 | `DecoratorCacheUnwritableException` (Configuration) | decorator cache directory missing or not writable |
+| 8207 | `ProviderNotRegisteredException` (Configuration) | `boot()` before `register()` |
+| 8208 | `InvalidSettingException` (Configuration) | setting out of range · application logger not bound |
 | 8209 | `ContextSlotException` (Runtime) | value of another type stored in a context slot |
-| 8210 / 8214 | `ExportException` (Runtime) | export failed · stream unavailable |
+| 8210 | `ExportFailedException` (Runtime) | an exporter reported a failed export |
+| 8214 | `ExportStreamUnavailableException` (Runtime) | export stream cannot be opened |
+| 8215 | `RedactionRequiredException` (Configuration) | redaction disabled in production |
 | 8216 | `InvalidSecurityEventException` (Validation) | security event type outside the vocabulary shape |
-| 8220 / 8221 | `InvalidMetricException` (Validation) | invalid name · negative increment |
+| 8220 | `InvalidMetricNameException` (Validation) | metric name outside the OpenMetrics grammar |
+| 8221 | `NegativeIncrementException` (Validation) | negative increment on a counter |
 | 8230 | `LogHandlerException` (Runtime) | log destination unavailable |
-| 8241 / 8242 | `ServiceResolutionException` (ContainerFailure) | instrumented service missing · container entry of the wrong type |
+| 8241 | `ServiceTargetMissingException` (ContainerFailure) | instrumented service missing from the container |
+| 8242 | `UnexpectedServiceTypeException` (ContainerFailure) | container entry of another type |
 
 The codes come from the block 8200–8249 that [CODE-BLOCKS.md](https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md) of kariricode/exception assigns to this package under the prefix OB. Codes 8202, 8211–8213, 8222 and 8240 are retired.
 
@@ -560,9 +571,9 @@ The codes come from the block 8200–8249 that [CODE-BLOCKS.md](https://github.c
 
 ```
 Application ──► ObservabilityFacade (Contract\Observability) — fail-open
-                  ├── Logger ─► processors ─► handlers            PsrLogger: PSR-3 view
+                  ├── Logger ─► processors ─► handlers            LoggerAdapter: PSR-3 view
                   ├── MetricRegistry ─► PrometheusExporter (scrape)
-                  └── TracerImpl ── ActiveSpans / SpanContext ──► ContextStorage (contract)
+                  └── Tracer ────── ActiveSpans / SpanContext ──► ContextStorage (contract)
                         └── BatchExporter ─[RetryPolicy]─► [CircuitBreakingExporter] ─► exporter
 ```
 
@@ -576,14 +587,14 @@ src/
 ├── Core/            ObservabilityFacade, Telemetry, SystemClock, FrozenClock, FiberContextStorage
 │   ├── Exporter/    OtlpJson, Json, Prometheus (+ ExpositionWriter), Batch, AsyncBatch, Null, ExponentialBackoffPolicy, ExportRetrier
 │   ├── HealthCheck/ HealthChecker, HealthResult, HealthReport, Check/
-│   ├── Logging/     StructuredLogger, BufferedLogger, PsrLogger, Formatter/, Handler/, Processor/
+│   ├── Logging/     StructuredLogger, BufferedLogger, LoggerAdapter, Formatter/, Handler/, Processor/
 │   ├── Metrics/     MetricRegistry, MetricSnapshot, Metric/, MetricDescriptor, Exemplar
 │   ├── Middleware/  Tracing, Metrics, RequestId (PSR-15)
 │   ├── Sampling/    AlwaysOn, AlwaysOff, TraceIdRatio, ParentBased
-│   └── Tracing/     TracerImpl, SpanImpl, SpanOptions, NoopSpan, SpanContext, ActiveSpans, CurrentContext, ContextCarrier, IdGenerator, Propagator/
+│   └── Tracing/     Tracer, Span, SpanOptions, NoopSpan, SpanContext, ActiveSpans, CurrentContext, ContextCarrier, IdGenerator, Propagator/
 ├── Enum/            SpanKind, SpanStatus, LogLevel, MetricType, CircuitState, ...
 ├── Event/           SpanStarted/SpanEnded/MetricRecorded/ExportCompleted events
-├── Exception/       abstract base + 7 final classes, one contract family each
+├── Exception/       ObCode and 18 final classes, one per code, each on a contract family
 ├── Integration/     circuit breaker, rate limiter, queue export, worker and PayloadSigner, discovery, pipeline, events
 ├── Provider/        ObservabilityServiceProvider
 └── ValueObject/     TraceId, RequestId, Resource, LogEntry, MetricPoint
@@ -603,6 +614,9 @@ Every integration point is a contract port, a local port or a typed closure. Eac
 | queue | `TelemetryQueue` (local port), `ContextCarrier` | in-memory buffer |
 | class-discovery | finder closure | `instrumentation.classes` |
 | configurator | `ConfigProvider`, reader closure | array config |
+| logging (or any PSR-3 logger) | `ApplicationLogHandler`, `CurrentTraceparent` | `StreamHandler` |
+| any figure another component keeps | `ObservableGauges` callbacks | — |
+| any PSR-18 client | `HttpClientTransport` | PHP-stream transport |
 
 ```php
 // illustrative — $otlp comes from your application or an earlier example
@@ -638,6 +652,47 @@ $exporter = new QueueExporter($otlp, queue: $queue, signer: $signer);    // requ
 new QueueWorker($otlp, $queue, new QueueWorkerOptions(signer: $signer))   // worker side: verify, then unserialize
     ->run(static fn (): bool => $stopping);
 ```
+
+### Logging of the application
+
+The application keeps one log pipeline, kariricode/logging or any PSR-3 logger, and this package meets it through PSR-3, the W3C `traceparent` string and callbacks, never through its classes (§31, ADR-023):
+
+```php
+// illustrative — $container, $tracer, $registry, $fileHandler, a PSR-18 $client and a PSR-17 $psr17 come from your application
+use KaririCode\Logging\Core\ChannelLogger;                  // kariricode/logging
+use KaririCode\Logging\Core\Processor\TraceContextProcessor; // kariricode/logging
+use KaririCode\Logging\Integration\ObservabilityBridge;      // kariricode/logging
+use KaririCode\Logging\ValueObject\TraceContext;             // kariricode/logging
+use KaririCode\Observability\Core\Exporter\OtlpJsonExporter;
+use KaririCode\Observability\Integration\CurrentTraceparent;
+use KaririCode\Observability\Integration\ObservableGauges;
+use KaririCode\Observability\Integration\HttpClientTransport;
+use KaririCode\Observability\Provider\ObservabilityServiceProvider;
+use Psr\Log\LoggerInterface;
+
+// The application's logs carry the trace and span of the request
+$traceparent = new CurrentTraceparent($tracer);
+$metered = new ObservabilityBridge($fileHandler);
+$container->instance(LoggerInterface::class, new ChannelLogger(
+    channel: 'app',
+    handlers: [$metered],
+    processors: [new TraceContextProcessor(traceProvider: static fn(): ?TraceContext => ($header = $traceparent()) === null ? null : TraceContext::fromTraceparent($header))],
+));
+
+// This package logs through the same channel instead of its own stream
+new ObservabilityServiceProvider(['logging' => ['application_logger' => true]])->register($container);
+
+// The logging pipeline's own figures become gauges at every scrape or export
+$metrics = new ObservableGauges($registry, [
+    'log_entries_total' => static fn(): int => $metered->snapshot()->entriesTotal,
+    'log_entries_failed' => static fn(): int => $metered->snapshot()->entriesFailed,
+]);
+
+// OTLP leaves through the HTTP client the application configures
+$otlp = new OtlpJsonExporter('https://otel.internal:4318/v1/traces')->withTransport(new HttpClientTransport($client, $psr17, $psr17)(...));
+```
+
+`ApplicationLogHandler` puts `trace_id` and `span_id` in the context of each entry, for PSR-3 loggers that do not know the trace; a handler you add yourself to a logger that stamps the trace, as the channel above does, can leave them out with `includeTraceFields: false`. With `logging.application_logger` on and no logger bound before `register()`, the logger fails with 8208. A gauge callback that throws is skipped and counted in `$skippedReads`. `HttpClientTransport` counts only a 2xx answer, and the client's own timeout applies.
 
 ### Processor pipeline
 
@@ -726,7 +781,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 129 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 143 public types tagged `@api` are covered: within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
