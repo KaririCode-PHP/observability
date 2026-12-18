@@ -212,16 +212,4 @@ final class ConfigurationException extends ConfigurationFailure
     {
         return new self(ObCode::ProviderNotRegistered, 'boot() ran before register(): register the provider with a BindableContainer first.');
     }
-
-    /**
-     * @deprecated 5.1.0 Removed in 6.0.0: use the named constructor of the rule, such as methodReturnsByReference() (Specification 4.8.1 §8.4; ADR-022).
-     */
-    public static function decoratorUnsupported(string $interface, string $implementation, string $reason): self
-    {
-        $unsupported = new self(ObCode::DecoratorUnsupported, "Cannot decorate {$implementation} as {$interface}: {$reason}.");
-        $unsupported->interface = $interface;
-        $unsupported->implementation = $implementation;
-
-        return $unsupported;
-    }
 }

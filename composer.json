@@ -112,7 +112,7 @@
             "error-code-range": "OB 8200–8249"
         },
         "branch-alias": {
-            "dev-main": "5.x-dev"
+            "dev-main": "6.x-dev"
         }
     },
     "config": {

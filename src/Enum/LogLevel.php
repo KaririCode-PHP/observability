@@ -11,7 +11,7 @@ namespace KaririCode\Observability\Enum;
  * severity() gives the RFC 5424 number (0 for Emergency, 7 for Debug), and
  * isAtLeast() compares two levels, which is how loggers apply a minimum
  * level. Pure enum per Spec V4.3.3 E-003: PSR-3's string levels are mapped
- * by PsrLogger at the boundary.
+ * by LoggerAdapter at the boundary.
  *
  * Preconditions: none.
  *

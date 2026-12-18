@@ -2,12 +2,24 @@
 
 All notable changes to `kariricode/observability`. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [5.2.0] — 2026-12-17
+## [6.0.0] — 2026-12-17
 
 Bridges to the logging and the HTTP transport of the application, through
 PSR-3, PSR-18, the W3C `traceparent` string and callbacks, never through
-another component's classes (§31; ADR-023). Nothing a 5.1 caller uses
-changes.
+another component's classes (§31; ADR-023); class names without the `Psr`
+prefix, and the removal of what 5.1.0 deprecated (ADR-024).
+
+### Changed
+
+- **Breaking:** `Core\Logging\PsrLogger` is `Core\Logging\LoggerAdapter`,
+  and the provider's `psrLoggerFactory()` is `loggerAdapterFactory()`. The
+  container still binds `Psr\Log\LoggerInterface` to it.
+
+### Removed
+
+- **Breaking:** `ConfigurationException::decoratorUnsupported()`, deprecated
+  in 5.1.0: each refusal has its own named constructor, such as
+  `methodReturnsByReference()`.
 
 ### Added
 

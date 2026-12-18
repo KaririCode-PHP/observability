@@ -35,7 +35,7 @@ final class ExceptionFactoryTest extends TestCase
 {
     /** Parameters that name things (classes, settings), never data a caller rejected. */
     private const array IDENTIFIER_PARAMETERS = [
-        'exporter', 'handler', 'className', 'id', 'expected', 'interface', 'implementation', 'reason', 'setting', 'type', 'name', 'method', 'parameter', 'decorator',
+        'exporter', 'handler', 'className', 'id', 'expected', 'interface', 'implementation', 'setting', 'type', 'name', 'method', 'parameter', 'decorator',
     ];
 
     /** @return iterable<string, array{\Closure(): (ConfigurationFailure|ContainerException|RuntimeException|ValidationException), ObCode, class-string}> */
@@ -45,7 +45,7 @@ final class ExceptionFactoryTest extends TestCase
         yield 'span id' => [static fn(): InvalidTraceContextException => InvalidTraceContextException::invalidSpanId(), ObCode::InvalidSpanId, Validation::class];
         yield 'sampling ratio' => [static fn(): ConfigurationException => ConfigurationException::invalidSamplingRatio(), ObCode::InvalidSamplingRatio, Configuration::class];
         yield 'discovery' => [static fn(): ConfigurationException => ConfigurationException::discoveryUnavailable(), ObCode::DiscoveryUnavailable, Configuration::class];
-        yield 'decorator' => [static fn(): ConfigurationException => ConfigurationException::decoratorUnsupported('I', 'C', 'final'), ObCode::DecoratorUnsupported, Configuration::class];
+        yield 'decorator' => [static fn(): ConfigurationException => ConfigurationException::targetNotAnInterface(interface: 'I', implementation: 'C'), ObCode::DecoratorUnsupported, Configuration::class];
         yield 'decorator cache' => [static fn(): ConfigurationException => ConfigurationException::decoratorCacheUnwritable(), ObCode::DecoratorCacheUnwritable, Configuration::class];
         yield 'not registered' => [static fn(): ConfigurationException => ConfigurationException::providerNotRegistered(), ObCode::ProviderNotRegistered, Configuration::class];
         yield 'setting' => [static fn(): ConfigurationException => ConfigurationException::invalidSetting('log rate'), ObCode::InvalidSetting, Configuration::class];
@@ -70,7 +70,6 @@ final class ExceptionFactoryTest extends TestCase
     public static function messages(): iterable
     {
         yield 'decorator cache' => [static fn(): \Throwable => ConfigurationException::decoratorCacheUnwritable(), '[OB_8206] The decorator cache directory is missing or not writable: set instrumentation.cache_dir to a directory only the deploy/runtime user can write.'];
-        yield 'decorator, deprecated' => [static fn(): \Throwable => ConfigurationException::decoratorUnsupported('I', 'C', 'final'), '[OB_8205] Cannot decorate C as I: final.'];
         yield 'context slot' => [static fn(): \Throwable => ContextSlotException::typeMismatch('App\\Span'), '[OB_8209] The value stored under "App\\\\Span" is not an instance of that type.'];
         yield 'export' => [static fn(): \Throwable => ExportException::failed('App\\Exporter'), '[OB_8210] Export through "App\\\\Exporter" failed; the retry policy or circuit breaker decides what follows.'];
         yield 'increment' => [static fn(): \Throwable => InvalidMetricException::negativeIncrement('orders_total'), '[OB_8221] Counter "orders_total" received a negative increment; counters only grow.'];
@@ -173,12 +172,6 @@ final class ExceptionFactoryTest extends TestCase
         }
 
         self::assertSame($data, $carried);
-    }
-
-    #[Test]
-    public function theDecoratorFactoryThatTakesATextIsDeprecated(): void
-    {
-        self::assertMatchesRegularExpression('/@deprecated 5\.1\.0 Removed in 6\.0\.0/', (string) new \ReflectionMethod(ConfigurationException::class, 'decoratorUnsupported')->getDocComment());
     }
 
     /**

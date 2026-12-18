@@ -39,7 +39,7 @@ final class ApplicationLogHandlerTest extends TestCase
 
     #[Test]
     #[DataProvider('levels')]
-    public function eachLevelReachesThePsrLoggerAsItsPsrName(LogLevel $level, string $psr): void
+    public function eachLevelReachesTheApplicationLoggerAsItsPsrName(LogLevel $level, string $psr): void
     {
         new ApplicationLogHandler($this->psr)->handle(new LogEntry(level: $level, message: 'Order placed', context: ['order_id' => 42]));
 
@@ -57,7 +57,7 @@ final class ApplicationLogHandlerTest extends TestCase
     }
 
     #[Test]
-    public function theTraceFieldsStayOutWhenThePsrLoggerAddsItsOwn(): void
+    public function theTraceFieldsStayOutWhenTheApplicationLoggerAddsItsOwn(): void
     {
         $entry = new LogEntry(level: LogLevel::Info, message: 'paid', traceId: '4bf92f3577b34da6a3ce929d0e0e4736', spanId: '00f067aa0ba902b7');
 

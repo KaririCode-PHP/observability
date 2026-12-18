@@ -29,9 +29,9 @@ use KaririCode\Observability\Core\Exporter\NullExporter;
 use KaririCode\Observability\Core\Exporter\OtlpJsonExporter;
 use KaririCode\Observability\Core\FiberContextStorage;
 use KaririCode\Observability\Core\Logging\Handler\StreamHandler;
+use KaririCode\Observability\Core\Logging\LoggerAdapter;
 use KaririCode\Observability\Core\Logging\Processor\ContextEnrichmentProcessor;
 use KaririCode\Observability\Core\Logging\Processor\RedactionProcessor;
-use KaririCode\Observability\Core\Logging\PsrLogger;
 use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Core\ObservabilityFacade;
@@ -70,7 +70,7 @@ use Psr\Log\LoggerInterface;
  *
  * register() only binds, never resolves. A ContextStorage or PSR-3 logger
  * the container already has (the runtime's, the application's) is kept;
- * otherwise this provider binds FiberContextStorage and PsrLogger. boot()
+ * otherwise this provider binds FiberContextStorage and LoggerAdapter. boot()
  * registers optional instrumentation and logs, instead of throwing, when
  * that fails.
  *
@@ -184,7 +184,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
             Exporter::class        => $this->exporterFactory(...),
             Tracer::class          => $this->tracerFactory(...),
             Logger::class          => $this->loggerFactory(...),
-            LoggerInterface::class => $this->psrLoggerFactory(...),
+            LoggerInterface::class => $this->loggerAdapterFactory(...),
             Propagator::class      => $this->propagatorFactory(...),
             CurrentTraceparent::class => $this->currentTraceparentFactory(...),
             Observability::class   => $this->observabilityFactory(...),
@@ -303,9 +303,9 @@ final class ObservabilityServiceProvider implements ServiceProvider
     }
 
     /** PSR-3 view of loggerFactory() for components typed against Psr\Log. */
-    public function psrLoggerFactory(): LoggerInterface
+    public function loggerAdapterFactory(): LoggerInterface
     {
-        return new PsrLogger($this->loggerFactory());
+        return new LoggerAdapter($this->loggerFactory());
     }
 
     /**

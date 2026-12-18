@@ -11,7 +11,7 @@ use KaririCode\Observability\Enum\LogLevel;
  * correlated with the active trace when there is one.
  *
  * Implementations never throw: a logging failure degrades silently and
- * never interrupts the code that logs. PsrLogger adapts any Logger to
+ * never interrupts the code that logs. LoggerAdapter adapts any Logger to
  * PSR-3 for libraries that expect a Psr\Log\LoggerInterface.
  *
  * Preconditions: with the JSON handlers, context values are

@@ -290,7 +290,7 @@ Libraries typed against PSR-3 get the same pipeline:
 
 ```php
 // illustrative — $provider comes from your application or an earlier example
-$psr = $provider->psrLoggerFactory(); // Psr\Log\LoggerInterface — also bound by register()
+$psr = $provider->loggerAdapterFactory(); // Psr\Log\LoggerInterface — also bound by register()
 $psr->warning('Payment retried for order {id}', ['id' => 42]);
 ```
 
@@ -561,7 +561,7 @@ The codes come from the block 8200–8249 that [CODE-BLOCKS.md](https://github.c
 
 ```
 Application ──► ObservabilityFacade (Contract\Observability) — fail-open
-                  ├── Logger ─► processors ─► handlers            PsrLogger: PSR-3 view
+                  ├── Logger ─► processors ─► handlers            LoggerAdapter: PSR-3 view
                   ├── MetricRegistry ─► PrometheusExporter (scrape)
                   └── TracerImpl ── ActiveSpans / SpanContext ──► ContextStorage (contract)
                         └── BatchExporter ─[RetryPolicy]─► [CircuitBreakingExporter] ─► exporter
@@ -577,7 +577,7 @@ src/
 ├── Core/            ObservabilityFacade, Telemetry, SystemClock, FrozenClock, FiberContextStorage
 │   ├── Exporter/    OtlpJson, Json, Prometheus (+ ExpositionWriter), Batch, AsyncBatch, Null, ExponentialBackoffPolicy, ExportRetrier
 │   ├── HealthCheck/ HealthChecker, HealthResult, HealthReport, Check/
-│   ├── Logging/     StructuredLogger, BufferedLogger, PsrLogger, Formatter/, Handler/, Processor/
+│   ├── Logging/     StructuredLogger, BufferedLogger, LoggerAdapter, Formatter/, Handler/, Processor/
 │   ├── Metrics/     MetricRegistry, MetricSnapshot, Metric/, MetricDescriptor, Exemplar
 │   ├── Middleware/  Tracing, Metrics, RequestId (PSR-15)
 │   ├── Sampling/    AlwaysOn, AlwaysOff, TraceIdRatio, ParentBased
@@ -771,7 +771,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 133 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 133 public types tagged `@api` are covered: within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 

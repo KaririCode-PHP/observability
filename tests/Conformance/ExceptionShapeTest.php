@@ -38,7 +38,7 @@ final class ExceptionShapeTest extends TestCase
 
     /** Exceptions that carry several codes until the next major release gives each its own class: class => codes. */
     private const array SEVERAL_CODES = [
-        // ADR-022: 6.0.0 gives each failure its own class.
+        // ADR-024: a later major release gives each failure its own class.
         \KaririCode\Observability\Exception\ConfigurationException::class => [8203, 8204, 8205, 8206, 8207, 8208, 8215],
         \KaririCode\Observability\Exception\ExportException::class => [8210, 8214],
         \KaririCode\Observability\Exception\InvalidMetricException::class => [8220, 8221],

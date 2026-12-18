@@ -14,7 +14,7 @@ use KaririCode\Observability\Contract\Propagator;
 use KaririCode\Observability\Contract\Sampler;
 use KaririCode\Observability\Contract\Tracer;
 use KaririCode\Observability\Core\FiberContextStorage;
-use KaririCode\Observability\Core\Logging\PsrLogger;
+use KaririCode\Observability\Core\Logging\LoggerAdapter;
 use KaririCode\Observability\Core\Security\SecurityEventRecorder;
 use KaririCode\Observability\Exception\ConfigurationException;
 use KaririCode\Observability\Integration\CurrentTraceparent;
@@ -190,7 +190,7 @@ final class ObservabilityServiceProviderTest extends TestCase
     }
 
     #[Test]
-    public function registerKeepsTheRuntimeContextStorageAndPsrLogger(): void
+    public function registerKeepsTheRuntimeContextStorageAndLogger(): void
     {
         $runtimeStorage = new FiberContextStorage();
         $applicationLogger = new NullLogger();
@@ -279,9 +279,9 @@ final class ObservabilityServiceProviderTest extends TestCase
     }
 
     #[Test]
-    public function psrLoggerFactoryAdaptsTheStructuredLogger(): void
+    public function loggerAdapterFactoryAdaptsTheStructuredLogger(): void
     {
-        $this->assertInstanceOf(PsrLogger::class, new ObservabilityServiceProvider()->psrLoggerFactory());
+        $this->assertInstanceOf(LoggerAdapter::class, new ObservabilityServiceProvider()->loggerAdapterFactory());
     }
 
     #[Test]

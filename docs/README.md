@@ -17,7 +17,7 @@
 | [ADR-011](adr/ADR-011-span-data-as-properties.md) | Span data as PHP 8.4 properties | Accepted |
 | [ADR-012](adr/ADR-012-contract-2-11-alignment.md) | Alignment with kariricode/contract 2.11 | Accepted, amended by ADR-021 |
 | [ADR-013](adr/ADR-013-resilience-and-transport-ports.md) | Resilience and transport ports with built-in fallbacks | Accepted, amended by ADR-023 |
-| [ADR-014](adr/ADR-014-psr-interoperability.md) | PSR-3, PSR-7/15, PSR-20 and Random\Randomizer | Accepted |
+| [ADR-014](adr/ADR-014-psr-interoperability.md) | PSR-3, PSR-7/15, PSR-20 and Random\Randomizer | Accepted, amended by ADR-024 |
 | [ADR-015](adr/ADR-015-quality-gates-and-supply-chain.md) | Quality gates and supply chain for Spec V4.3.3 | Accepted, superseded in part by ADR-020 |
 | [ADR-016](adr/ADR-016-parameter-objects-and-typed-snapshot.md) | Parameter objects, typed metric snapshot, property-based tests | Accepted |
 | [ADR-017](adr/ADR-017-telemetry-integrity.md) | Signed queue payloads and mandatory redaction | Accepted |
@@ -25,8 +25,9 @@
 | [ADR-019](adr/ADR-019-profiles-signal-deferred.md) | Profiles signal waits for OpenTelemetry Profiles to leave alpha | Accepted |
 | [ADR-020](adr/ADR-020-toolchain-through-kcode.md) | Quality gates through KaririCode Devkit, with the root configs | Accepted |
 | [ADR-021](adr/ADR-021-exceptions-and-the-ob-code-block.md) | Exceptions on the kariricode/exception bases, codes in ObCode | Accepted, amended by ADR-022 |
-| [ADR-022](adr/ADR-022-specification-4.8.1-failures-names-and-a-lane-that-reads.md) | Specification 4.8.1: one rule per named constructor, typed failure data, imposed names, a lane that reads | Accepted |
+| [ADR-022](adr/ADR-022-specification-4.8.1-failures-names-and-a-lane-that-reads.md) | Specification 4.8.1: one rule per named constructor, typed failure data, imposed names, a lane that reads | Accepted, amended by ADR-024 |
 | [ADR-023](adr/ADR-023-bridges-to-the-logging-and-transport-of-the-application.md) | Bridges to the logging and the transport of the application: PSR-3, W3C traceparent, gauge callbacks, PSR-18 | Accepted |
+| [ADR-024](adr/ADR-024-class-names-without-the-psr-prefix.md) | Class names without the Psr prefix; what 5.1.0 deprecated goes | Accepted |
 
 ## Specification
 

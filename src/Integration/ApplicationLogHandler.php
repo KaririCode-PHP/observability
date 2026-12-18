@@ -21,7 +21,7 @@ use Psr\Log\LogLevel as PsrLogLevel;
  * CurrentTraceparent.
  *
  * Preconditions: the PSR-3 logger is not a view of the same
- * StructuredLogger (PsrLogger over it), which would send each entry back
+ * StructuredLogger (LoggerAdapter over it), which would send each entry back
  * to this handler.
  *
  * Thread-safety: stateless; the PSR-3 logger decides how it serializes its

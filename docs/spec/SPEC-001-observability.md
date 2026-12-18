@@ -20,7 +20,7 @@ Three-pillar observability — traces, metrics, structured logs — for KaririCo
 
 ```
 Application ──► ObservabilityFacade (Contract\Observability) — fail-open
-                  ├── Logger ─► processors ─► handlers          (PsrLogger: PSR-3 view)
+                  ├── Logger ─► processors ─► handlers          (LoggerAdapter: PSR-3 view)
                   ├── MetricCollector (MetricRegistry) ─► PrometheusExporter (pull)
                   └── Tracer (TracerImpl)
                         │   ActiveSpans / SpanContext / RequestId ─► ContextStorage (contract 2.11)
@@ -50,7 +50,7 @@ From kariricode/exception 2.0: the family bases `ValidationException`, `Configur
 
 | Type | Used by |
 |---|---|
-| `Psr\Log\LoggerInterface` | `PsrLogger`; `ApplicationLogHandler` writes to one (ADR-023) |
+| `Psr\Log\LoggerInterface` | `LoggerAdapter`; `ApplicationLogHandler` writes to one (ADR-023) |
 | `Psr\Http\Client\ClientInterface`, `Psr\Http\Message\RequestFactoryInterface`, `StreamFactoryInterface` | `HttpClientTransport`, when the application installs `psr/http-client` (ADR-023) |
 | `Psr\Http\Message\*`, `Psr\Http\Server\MiddlewareInterface` | `TracingMiddleware`, `MetricsMiddleware`, `RequestIdMiddleware` |
 | `Psr\Clock\ClockInterface` | extended by `Contract\Clock` |
@@ -157,7 +157,7 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 
 **Security events** (ADR-018). `SecurityEventRecorder` writes OWASP Logging Vocabulary events (`authn_login_fail:joebob1`) to a `security` channel that accepts Info and above and is never rate limited, and counts them in `security_events_total{event}`. With a recorder configured, `RequestIdMiddleware` reports a replaced header and `QueueWorker` a failed signature check.
 
-**PSR-3.** `PsrLogger` exposes the logger as `Psr\Log\LoggerInterface`:
+**PSR-3.** `LoggerAdapter` exposes the logger as `Psr\Log\LoggerInterface`:
 - RFC 5424 level names;
 - `Psr\Log\InvalidArgumentException` for any other level.
 
@@ -265,7 +265,7 @@ Every exception extends the kariricode/exception base of its family, keeps a pri
 | 8200 / 8201 | `InvalidTraceContextException` (Validation) | `invalidTraceId` / `invalidSpanId` | malformed or all-zero ID |
 | 8203 | `ConfigurationException` (Configuration) | `invalidSamplingRatio` | ratio outside [0, 1] |
 | 8204 | `ConfigurationException` | `discoveryUnavailable` | directory scan without a class finder |
-| 8205 | `ConfigurationException` | `targetNotAnInterface`, `implementationNotOfInterface`, `implementationAnonymous`, `interfaceHasProperties`, `methodReturnsByReference`, `instrumentedParameterByReference`, `reflectionTypeUnknown`, `staticReturnType`, `parentWithoutParentClass`, `objectDefaultValue`, `decoratorNotOfInterface`, `generatedClassMissing` (`decoratorUnsupported`, deprecated until 6.0.0) | a decorator that cannot be generated |
+| 8205 | `ConfigurationException` | `targetNotAnInterface`, `implementationNotOfInterface`, `implementationAnonymous`, `interfaceHasProperties`, `methodReturnsByReference`, `instrumentedParameterByReference`, `reflectionTypeUnknown`, `staticReturnType`, `parentWithoutParentClass`, `objectDefaultValue`, `decoratorNotOfInterface`, `generatedClassMissing` | a decorator that cannot be generated |
 | 8206 | `ConfigurationException` | `decoratorCacheUnwritable` | the decorator cache cannot be written |
 | 8207 | `ConfigurationException` | `providerNotRegistered` | `boot()` before `register()` |
 | 8208 | `ConfigurationException` | `invalidSetting` | out-of-range `LogRate`, `BreakerThresholds`, `QueueWorkerOptions`, retry policy |
