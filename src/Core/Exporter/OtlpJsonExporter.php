@@ -19,9 +19,11 @@ use KaririCode\Observability\ValueObject\Resource;
  * integers. Timestamps come from the epoch-anchored span clock, as the
  * `*_time_unix_nano` fields require.
  *
- * Transport uses PHP streams (no ext-curl). Only HTTP 2xx counts as
- * success, and redirects are not followed: replaying a POST as GET would
- * silently discard the payload.
+ * Transport uses PHP streams (no ext-curl), or the closure withTransport()
+ * gives it, such as Psr18Transport over the application's PSR-18 client
+ * (ADR-023). Only HTTP 2xx counts as success,
+ * and redirects are not followed: replaying a POST as GET would silently
+ * discard the payload.
  *
  * Preconditions: the endpoint is the full traces URL (…/v1/traces);
  * headers carry what the backend needs to authenticate. Items that are not
@@ -47,6 +49,9 @@ final class OtlpJsonExporter implements Exporter
     private const int JSON_FLAGS = JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES
         | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
 
+    /** @var (\Closure(string, string, array<string, string>, int): bool)|null */
+    private ?\Closure $transport = null;
+
     /** @param array<string, string> $headers Extra headers (auth tokens, tenant IDs) */
     public function __construct(
         private readonly string $endpoint,
@@ -54,6 +59,20 @@ final class OtlpJsonExporter implements Exporter
         private readonly int $timeoutMs = 10_000,
         private readonly array $headers = [],
     ) {}
+
+    /**
+     * The same exporter, sending through $transport in place of the
+     * PHP-stream request (ADR-023).
+     *
+     * @param \Closure(string, string, array<string, string>, int): bool $transport sends the payload to the endpoint with the headers (Content-Type included) within the timeout in milliseconds, and answers whether the backend took it
+     */
+    public function withTransport(\Closure $transport): self
+    {
+        $exporter = clone $this;
+        $exporter->transport = $transport;
+
+        return $exporter;
+    }
 
     #[\Override]
     public function export(array $items): bool
@@ -182,8 +201,14 @@ final class OtlpJsonExporter implements Exporter
 
     private function send(string $payload): bool
     {
+        $requestHeaders = ['Content-Type' => 'application/json'] + $this->headers;
+
+        if ($this->transport !== null) {
+            return ($this->transport)($this->endpoint, $payload, $requestHeaders, $this->timeoutMs);
+        }
+
         $headerLines = [];
-        foreach (['Content-Type' => 'application/json'] + $this->headers as $name => $value) {
+        foreach ($requestHeaders as $name => $value) {
             $headerLines[] = "{$name}: {$value}";
         }
 

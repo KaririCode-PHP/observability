@@ -17,8 +17,10 @@ use KaririCode\Observability\Core\FiberContextStorage;
 use KaririCode\Observability\Core\Logging\PsrLogger;
 use KaririCode\Observability\Core\Security\SecurityEventRecorder;
 use KaririCode\Observability\Exception\ConfigurationException;
+use KaririCode\Observability\Integration\CurrentTraceparent;
 use KaririCode\Observability\Provider\ObservabilityServiceProvider;
 use KaririCode\Observability\Tests\Fixture\Container\ArrayContainer;
+use KaririCode\Observability\Tests\Fixture\Logging\RecordingLogger;
 use KaririCode\Observability\ValueObject\Resource;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -46,7 +48,8 @@ final class ObservabilityServiceProviderTest extends TestCase
         $this->assertArrayHasKey(Observability::class, $defs);
         $this->assertArrayHasKey(LoggerInterface::class, $defs);
         $this->assertArrayHasKey(SecurityEventRecorder::class, $defs);
-        $this->assertCount(12, $defs);
+        $this->assertArrayHasKey(CurrentTraceparent::class, $defs);
+        $this->assertCount(13, $defs);
     }
 
     #[Test]
@@ -200,6 +203,50 @@ final class ObservabilityServiceProviderTest extends TestCase
 
         $this->assertSame($runtimeStorage, $provider->contextStorageFactory());
         $this->assertSame($applicationLogger, $container->get(LoggerInterface::class));
+    }
+
+    #[Test]
+    public function withPsrLoggerOnTheLogsGoThroughTheApplicationsLogger(): void
+    {
+        $applicationLogger = new RecordingLogger();
+        $container = new ArrayContainer();
+        $container->instance(LoggerInterface::class, $applicationLogger);
+        $provider = new ObservabilityServiceProvider(['logging' => ['psr_logger' => true]]);
+        $provider->register($container);
+
+        $provider->loggerFactory()->info('Order placed', ['order_id' => 42]);
+
+        $this->assertCount(1, $applicationLogger->records);
+        $this->assertSame(['info', 'Order placed', 42], [$applicationLogger->records[0]['level'], $applicationLogger->records[0]['message'], $applicationLogger->records[0]['context']['order_id'] ?? null]);
+    }
+
+    #[Test]
+    public function withPsrLoggerOnAndNoApplicationLoggerTheSetupFails(): void
+    {
+        $provider = new ObservabilityServiceProvider(['logging' => ['psr_logger' => true]]);
+        $provider->register(new ArrayContainer());
+
+        try {
+            $provider->loggerFactory();
+            $this->fail('A ConfigurationException was expected.');
+        } catch (ConfigurationException $missing) {
+            $this->assertSame(8208, $missing->getCode());
+            $this->assertSame('logging.psr_logger', $missing->setting);
+        }
+
+        $this->expectExceptionCode(8208);
+        new ObservabilityServiceProvider(['logging' => ['psr_logger' => true]])->loggerFactory();
+    }
+
+    #[Test]
+    public function theTraceparentOfTheActiveSpanIsBound(): void
+    {
+        $container = new ArrayContainer();
+        $provider = new ObservabilityServiceProvider();
+        $provider->register($container);
+
+        $this->assertInstanceOf(CurrentTraceparent::class, $container->get(CurrentTraceparent::class));
+        $this->assertNull($provider->currentTraceparentFactory()());
     }
 
     #[Test]

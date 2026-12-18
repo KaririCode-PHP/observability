@@ -195,6 +195,14 @@ final class ConfigurationException extends ConfigurationFailure
         return $invalid;
     }
 
+    public static function psrLoggerMissing(): self
+    {
+        $missing = new self(ObCode::InvalidSetting, 'logging.psr_logger is on, but the container held no PSR-3 logger when ObservabilityServiceProvider::register() ran: bind the application\'s LoggerInterface first.');
+        $missing->setting = 'logging.psr_logger';
+
+        return $missing;
+    }
+
     public static function redactionRequired(): self
     {
         return new self(ObCode::RedactionRequired, 'Log redaction cannot be disabled in production: remove logging.redaction = false.');

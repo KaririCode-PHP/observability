@@ -48,6 +48,8 @@ use KaririCode\Observability\Exception\ConfigurationException;
 use KaririCode\Observability\Exception\ServiceResolutionException;
 use KaririCode\Observability\Integration\CircuitBreakingExporter;
 use KaririCode\Observability\Integration\ClassDiscoveryScanner;
+use KaririCode\Observability\Integration\CurrentTraceparent;
+use KaririCode\Observability\Integration\PsrLogHandler;
 use KaririCode\Observability\Integration\RateLimitedLogger;
 use KaririCode\Observability\ValueObject\Resource;
 use Psr\Log\LoggerInterface;
@@ -110,6 +112,7 @@ use Psr\Log\LoggerInterface;
  *     channel?: string,
  *     redaction?: bool,
  *     stream?: string,
+ *     psr_logger?: bool,
  *     rate_limit?: float,
  *     rate_limiter?: RateLimiter,
  * }
@@ -137,6 +140,8 @@ final class ObservabilityServiceProvider implements ServiceProvider
     private ?BindableContainer $container = null;
 
     private bool $externalContextStorage = false;
+
+    private bool $externalLogger = false;
 
     private ?Clock $clock = null;
 
@@ -181,6 +186,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
             Logger::class          => $this->loggerFactory(...),
             LoggerInterface::class => $this->psrLoggerFactory(...),
             Propagator::class      => $this->propagatorFactory(...),
+            CurrentTraceparent::class => $this->currentTraceparentFactory(...),
             Observability::class   => $this->observabilityFactory(...),
             SecurityEventRecorder::class => $this->securityEventRecorderFactory(...),
         ];
@@ -302,6 +308,16 @@ final class ObservabilityServiceProvider implements ServiceProvider
         return new PsrLogger($this->loggerFactory());
     }
 
+    /**
+     * The W3C traceparent of the active span, for the TraceContextProcessor
+     * of kariricode/logging or any component that stamps its records with
+     * the trace (ADR-023).
+     */
+    public function currentTraceparentFactory(): CurrentTraceparent
+    {
+        return new CurrentTraceparent($this->tracerFactory());
+    }
+
     public function propagatorFactory(): Propagator
     {
         return $this->propagator ??= new W3CTraceContext();
@@ -359,6 +375,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
         foreach ($this->definitions() as $id => $factory) {
             if (($id === ContextStorage::class || $id === LoggerInterface::class) && $container->has($id)) {
                 $this->externalContextStorage = $this->externalContextStorage || $id === ContextStorage::class;
+                $this->externalLogger = $this->externalLogger || $id === LoggerInterface::class;
 
                 continue; // The runtime or the application already provides it
             }
@@ -417,6 +434,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
                 'channel'   => $string('logging.channel', 'app'),
                 'redaction' => $bool('logging.redaction', true),
                 'stream'    => $string('logging.stream', 'php://stderr'),
+                'psr_logger' => $bool('logging.psr_logger', false),
             ],
             'tracing' => [
                 'enabled'         => $bool('tracing.enabled', true),
@@ -464,9 +482,29 @@ final class ObservabilityServiceProvider implements ServiceProvider
         if ($this->redactionEnabled($logging)) {
             $logger->addProcessor(new RedactionProcessor());
         }
-        $logger->addHandler(new StreamHandler($logging['stream'] ?? 'php://stderr'));
+        $logger->addHandler(($logging['psr_logger'] ?? false)
+            ? new PsrLogHandler($this->applicationLogger())
+            : new StreamHandler($logging['stream'] ?? 'php://stderr'));
 
         return $logger;
+    }
+
+    /**
+     * The PSR-3 logger the application bound before register(), which
+     * logging.psr_logger writes through (ADR-023).
+     *
+     * @throws ConfigurationException 8208 when the application bound none
+     * @throws ServiceResolutionException 8242 when the entry is not a LoggerInterface
+     */
+    private function applicationLogger(): LoggerInterface
+    {
+        if (!$this->externalLogger || $this->container === null) {
+            throw ConfigurationException::psrLoggerMissing();
+        }
+
+        $logger = $this->container->get(LoggerInterface::class);
+
+        return $logger instanceof LoggerInterface ? $logger : throw ServiceResolutionException::unexpectedType(LoggerInterface::class, LoggerInterface::class);
     }
 
     /**

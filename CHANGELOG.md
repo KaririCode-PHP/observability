@@ -2,6 +2,36 @@
 
 All notable changes to `kariricode/observability`. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [5.2.0] — 2026-12-17
+
+Bridges to the logging and the HTTP transport of the application, through
+PSR-3, PSR-18, the W3C `traceparent` string and callbacks, never through
+another component's classes (§31; ADR-023). Nothing a 5.1 caller uses
+changes.
+
+### Added
+
+- `Integration\PsrLogHandler`: hands each log entry to a PSR-3 logger, such
+  as a kariricode/logging channel, with `trace_id` and `span_id` in the
+  context (`includeTraceFields: false` leaves them out).
+- `logging.psr_logger` (default `false`): the provider writes through the
+  `LoggerInterface` the application bound before `register()`; with none,
+  `ConfigurationException::psrLoggerMissing()` (8208).
+- `Integration\CurrentTraceparent`, bound by the provider: the W3C
+  `traceparent` of the active span, for kariricode/logging's
+  `TraceContextProcessor` or any component that stamps its records with
+  the trace.
+- `Integration\ObservableGauges`: a `MetricCollector` decorator that reads
+  gauges from callbacks on every `collect()`, such as the `HandlerMetrics`
+  of kariricode/logging's `ObservabilityBridge`; a callback that throws is
+  skipped and counted in `$skippedReads`.
+- `OtlpJsonExporter::withTransport()`: a closure that sends the payload in
+  place of the PHP-stream request; `Integration\Psr18Transport` adapts a
+  PSR-18 client and PSR-17 factories to it.
+- `composer.json` suggests kariricode/logging and psr/http-client;
+  psr/http-client joins `require-dev`.
+- Tests of the OTLP payload through the transport port, without a network.
+
 ## [5.1.0] — 2026-12-17
 
 Conformance with KaririCode Specification 4.8.1 (ADR-022). Nothing a 5.0
