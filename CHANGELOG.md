@@ -2,6 +2,14 @@
 
 All notable changes to `kariricode/observability`. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- Declare the mbstring PHP extension in Composer. Span attribute limits use
+  multibyte string functions, so installation now reports a missing extension
+  before a tracing call reaches it.
+
 ## [6.1.0] - 2026-12-18
 
 ### Added

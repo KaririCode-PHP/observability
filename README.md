@@ -46,6 +46,8 @@ Traces, metrics and structured logs behind one facade, with OpenTelemetry-compat
 
 ## Requirements
 
+Enable the PHP mbstring extension; span attribute limits measure UTF-8 strings.
+
 - PHP >=8.4
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
 - [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.2
