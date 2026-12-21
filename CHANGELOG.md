@@ -4,6 +4,21 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Security
+
+- A value whose name announces a secret (`password`, `X-Api-Key`,
+  `Authorization`, `cookie`, `private_key`…) is masked whole in the context of
+  every log entry, nested arrays and the public properties of plain objects
+  included ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)).
+  Before, `RedactionProcessor` only searched values for known shapes, so
+  `['password' => 'hunter2']` was written in clear (CWE-532).
+- Messages also lose passwords in URLs, DSNs, JSON and assignments, the value
+  of `Authorization` and `Cookie` headers, and PEM private keys.
+- Spans follow the same rule as they record attributes, events, exception
+  messages and the status description, so no exporter receives a secret.
+  Before, spans had no redaction. A `session.id` attribute, an email address
+  or a card number in a span now reads as a marker.
+
 ## [7.0.0] - 2026-12-21
 
 A major release: `fromConfigReader()` lets a reader's failure through and

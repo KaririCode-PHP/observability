@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Tests\Unit\Core\Redaction;
+
+use KaririCode\Observability\Core\Exporter\OtlpJsonExporter;
+use KaririCode\Observability\Core\Logging\Processor\RedactionProcessor;
+use KaririCode\Observability\Core\Redaction\Redactor;
+use KaririCode\Observability\Core\Tracing\Span;
+use KaririCode\Observability\Core\Tracing\SpanContext;
+use KaririCode\Observability\Enum\LogLevel;
+use KaririCode\Observability\Enum\SpanKind;
+use KaririCode\Observability\Enum\SpanStatus;
+use KaririCode\Observability\ValueObject\LogEntry;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+#[CoversClass(Redactor::class)]
+#[CoversClass(RedactionProcessor::class)]
+final class RedactorTest extends TestCase
+{
+    /** @return iterable<string, array{string}> */
+    public static function namesOfSecrets(): iterable
+    {
+        foreach (['password', 'user_password', 'dbPassword', 'passwd', 'PWD', 'passphrase', 'client-secret', 'csrf_token', 'X-Api-Key', 'apiKey', 'Authorization', 'http.request.header.authorization', 'Set-Cookie', 'cookie', 'session_id', 'sessionId', 'private_key', 'credential', 'credentials', 'creditCard', 'card_number', 'cvv', 'ssn', 'cpf', 'cnpj', 'password_', 'auth', 'PIN', 'rg', '_pin_'] as $name) {
+            yield $name => [$name];
+        }
+    }
+
+    #[Test]
+    #[DataProvider('namesOfSecrets')]
+    public function aValueIsMaskedByItsNameWhateverItHolds(string $name): void
+    {
+        $redactor = new Redactor();
+
+        self::assertSame('[SECRET_REDACTED]', $redactor->attribute($name, 'plain'));
+        self::assertSame('[SECRET_REDACTED]', $redactor->attribute($name, 1234));
+        self::assertSame([$name => '[SECRET_REDACTED]'], $redactor->fields([$name => ['nested' => 'plain']]));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function harmlessNames(): iterable
+    {
+        foreach (['token_count', 'author', 'org', 'pinned', 'passwords_changed', 'order_id', 'url.path', 'shipping', 'secretary'] as $name) {
+            yield $name => [$name];
+        }
+    }
+
+    #[Test]
+    #[DataProvider('harmlessNames')]
+    public function aNameThatOnlyResemblesASecretKeepsItsValue(string $name): void
+    {
+        self::assertSame('plain', new Redactor()->attribute($name, 'plain'));
+        self::assertSame(42, new Redactor()->attribute($name, 42));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function textsWithSecrets(): iterable
+    {
+        yield 'URL credentials' => ['pgsql://' . 'lab:hunter2@db.example.com/lab', 'pgsql://' . 'lab:[SECRET_REDACTED]@db.example.com/lab'];
+        yield 'URL with a password and no user' => ['redis://:hunter2@cache:6379', 'redis://:[SECRET_REDACTED]@cache:6379'];
+        yield 'DSN' => ['mysql:host=db;password=hunter2;dbname=lab', 'mysql:host=db;password=[SECRET_REDACTED];dbname=lab'];
+        yield 'basic authorization' => ['Authorization: Basic aHVudGVyMg==', 'Authorization: [SECRET_REDACTED]'];
+        yield 'bearer authorization' => ['Authorization: Bearer abc.def', 'Authorization: Bearer [TOKEN_REDACTED]'];
+        yield 'cookie' => ["Cookie: sid=abc; theme=dark\r\nHost: x", "Cookie: [SECRET_REDACTED]\r\nHost: x"];
+        yield 'set-cookie' => ['Set-Cookie: sid=abc; HttpOnly', 'Set-Cookie: [SECRET_REDACTED]'];
+        yield 'JSON' => ['{"user":"ana","password":"hun \"t\" er2","n":1}', '{"user":"ana","password":"[SECRET_REDACTED]","n":1}'];
+        yield 'JSON token' => ['{"access_token": "abc", "n": 1}', '{"access_token": "[SECRET_REDACTED]", "n": 1}'];
+        yield 'single quotes' => ["passphrase = 'open sesame' done", "passphrase = '[SECRET_REDACTED]' done"];
+        yield 'an unfinished quote' => ['pwd="hunter2', 'pwd="[SECRET_REDACTED]'];
+        yield 'query string' => ['/reset?token=abc&step=2', '/reset?token=[SECRET_REDACTED]&step=2'];
+        yield 'assignment' => ['api_key=abcdefgh1234', '[API_KEY_REDACTED]'];
+        $fence = static fn(string $edge, string $type): string => str_repeat('-', 5) . "{$edge} {$type}PRIVATE KEY" . str_repeat('-', 5);
+        yield 'private key' => ["key:\n{$fence('BEGIN', 'RSA ')}\nMIIE\n{$fence('END', 'RSA ')}\nend", "key:\n[PRIVATE_KEY_REDACTED]\nend"];
+        yield 'a cut private key' => ["{$fence('BEGIN', '')}\nMIIE", '[PRIVATE_KEY_REDACTED]'];
+        yield 'company number' => ['CNPJ 12.345.678/0001-90', 'CNPJ [CNPJ_REDACTED]'];
+        yield 'card' => ['paid with 4111 1111 1111 1111', 'paid with [CARD_REDACTED]'];
+        yield 'prose' => ['Unexpected token: } at line 3 of https://example.com/a:b', 'Unexpected token: } at line 3 of https://example.com/a:b'];
+    }
+
+    #[Test]
+    #[DataProvider('textsWithSecrets')]
+    public function secretsInsideTextAreMaskedAndASecondPassChangesNothing(string $text, string $expected): void
+    {
+        $redactor = new Redactor();
+
+        self::assertSame($expected, $redactor->text($text));
+        self::assertSame($expected, $redactor->text($expected));
+        self::assertSame($expected, $redactor->attribute('note', $text));
+    }
+
+    #[Test]
+    public function nestedArraysAndPlainObjectsFollowTheSameRule(): void
+    {
+        $connection = new class {
+            public string $dsn = 'sqlite::memory:';
+            public string $password = 'hunter2';
+            protected string $hidden = 'not public';
+        };
+        $harmless = (object) ['id' => 7];
+        $failure = new \RuntimeException('down');
+        $json = new class implements \JsonSerializable {
+            public string $password = 'hunter2';
+
+            #[\Override]
+            public function jsonSerialize(): string
+            {
+                return 'own form';
+            }
+        };
+        $date = new \DateTimeImmutable('2026-12-21');
+
+        $fields = new Redactor()->fields(['db' => ['main' => $connection], 'item' => $harmless, 'exception' => $failure, 'own' => $json, 'at' => $date, 'level' => LogLevel::Info, 'none' => null, 'n' => 1.5]);
+
+        self::assertSame(['main' => ['dsn' => 'sqlite::memory:', 'password' => '[SECRET_REDACTED]']], $fields['db']);
+        self::assertSame($harmless, $fields['item']);
+        self::assertSame($failure, $fields['exception']);
+        self::assertSame($json, $fields['own']);
+        self::assertSame($date, $fields['at']);
+        self::assertSame(LogLevel::Info, $fields['level']);
+        self::assertNull($fields['none']);
+        self::assertSame(1.5, $fields['n']);
+    }
+
+    #[Test]
+    public function aCycleStopsAtTheDepthLimit(): void
+    {
+        $node = new \stdClass();
+        $node->next = $node;
+
+        $written = json_encode(new Redactor()->fields(['node' => $node]), JSON_THROW_ON_ERROR);
+
+        self::assertStringContainsString('[DEPTH_LIMIT]', $written);
+        self::assertSame(32, substr_count($written, '"next"'));
+    }
+
+    #[Test]
+    public function theProcessorMasksTheContextAndKeepsTheRestOfTheEntry(): void
+    {
+        $entry = LogEntry::create(LogLevel::Error, 'login password=hunter2', ['password' => 'hunter2', 'ref' => 'ACCT-1', 'n' => 3]);
+        $result = new RedactionProcessor(['/ACCT-\d/' => '[ACCOUNT_REDACTED]'])->process($entry);
+
+        self::assertSame('login password=[SECRET_REDACTED]', $result->message);
+        self::assertSame(['password' => '[SECRET_REDACTED]', 'ref' => '[ACCOUNT_REDACTED]', 'n' => 3], $result->context);
+        self::assertSame([$entry->level, $entry->timestamp, $entry->channel], [$result->level, $result->timestamp, $result->channel]);
+    }
+
+    #[Test]
+    public function noSecretOfASpanReachesTheExporter(): void
+    {
+        $secret = 'hunter2' . bin2hex(random_bytes(8));
+        $span = new Span(new SpanContext(traceId: str_repeat('a', 32), spanId: str_repeat('b', 16), parentSpanId: null, traceFlags: 1), 'connect', SpanKind::Client);
+        $span->setAttribute('db.connection.password', $secret)
+            ->setAttribute('http.request.header.authorization', 'Basic ' . $secret)
+            ->setAttribute('url.full', 'https://' . "ana:{$secret}@api.example.com/v1")
+            ->setAttribute('db.system', 'postgresql')
+            ->setAttribute('retries', 2)
+            ->addEvent('retry', ['cookie' => $secret, 'delay_ms' => 10])
+            ->recordException(new \RuntimeException("refused: password={$secret}"))
+            ->setStatus(SpanStatus::Error, "password={$secret}");
+        $span->end();
+
+        $payload = new OtlpJsonExporter('http://localhost/v1/traces')->encode([$span]);
+
+        self::assertStringNotContainsString($secret, $payload);
+        self::assertStringNotContainsString($secret, serialize($span));
+        self::assertSame(['postgresql', 2], [$span->attributes['db.system'], $span->attributes['retries']]);
+        self::assertSame(['cookie' => '[SECRET_REDACTED]', 'delay_ms' => 10], $span->events[0]['attributes']);
+        self::assertSame('password=[SECRET_REDACTED]', $span->statusDescription);
+    }
+}
