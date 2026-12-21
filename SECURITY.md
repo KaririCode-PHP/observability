@@ -23,8 +23,11 @@ Supported version: the latest 7.x release.
 Security-relevant behaviour of this package (ASVS 5.0 V16 map:
 [docs/security/ASVS-5.0-V16-MAP.md](docs/security/ASVS-5.0-V16-MAP.md)):
 
-- log redaction of personal data and credentials is on by default and
-  cannot be turned off in production (ADR-017);
+- log redaction of personal data and credentials, by the name of a value and
+  by its shape, is on by default and cannot be turned off in production
+  (ADR-017, ADR-025);
+- spans redact attributes, events, exception messages and the status
+  description as they record them (ADR-025);
 - queue payloads can be signed with HMAC-SHA-256, with key rotation, and
   are unserialized with an allow-list of classes (ADR-017);
 - a malformed or hostile `X-Request-ID` is replaced, not copied into logs;

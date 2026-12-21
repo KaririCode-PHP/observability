@@ -28,6 +28,7 @@
 | [ADR-022](adr/ADR-022-specification-4.8.1-failures-names-and-a-lane-that-reads.md) | Specification 4.8.1: one rule per named constructor, typed failure data, imposed names, a lane that reads | Accepted, amended by ADR-024 |
 | [ADR-023](adr/ADR-023-bridges-to-the-logging-and-transport-of-the-application.md) | Bridges to the logging and the transport of the application: PSR-3, W3C traceparent, gauge callbacks, PSR-18 | Accepted |
 | [ADR-024](adr/ADR-024-names-of-the-domain-and-one-class-per-failure.md) | Names of the domain (no Psr prefix, no Impl suffix), one class per failure, what 5.1.0 deprecated goes | Accepted |
+| [ADR-025](adr/ADR-025-one-redaction-for-logs-and-spans.md) | One redaction for logs and spans, by name and by shape | Accepted |
 
 ## Specification
 

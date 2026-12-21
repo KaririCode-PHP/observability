@@ -7,6 +7,7 @@ namespace KaririCode\Observability\Core\Tracing;
 use KaririCode\Observability\Configuration\SpanLimits;
 use KaririCode\Observability\Contract\Clock;
 use KaririCode\Observability\Contract\Span as SpanContract;
+use KaririCode\Observability\Core\Redaction\Redactor;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
 
@@ -18,6 +19,10 @@ use KaririCode\Observability\Enum\SpanStatus;
  * end(); afterwards every mutator is a no-op and the tracer takes the span
  * for export. Timestamps come from {@see Clock::nanotime()}, i.e. Unix-epoch
  * nanoseconds as OTLP requires.
+ *
+ * Attributes, events and the status description are redacted as they are
+ * recorded, by name and by what they hold, so no exporter receives a secret
+ * (ADR-025).
  *
  * Preconditions: attribute values are scalars; past the limits further
  * attributes, events and characters are dropped, not rejected.
@@ -33,7 +38,7 @@ use KaririCode\Observability\Enum\SpanStatus;
  *     $span = new Span($context, 'db.query', SpanKind::Client, new SpanOptions(clock: $clock));
  *     $span->setAttribute('db.system', 'postgresql')->end();
  *
- * References: ADR-009, ADR-011, ADR-016; OpenTelemetry trace SDK (span
+ * References: ADR-009, ADR-011, ADR-016, ADR-025; OpenTelemetry trace SDK (span
  * limits).
  *
  * @api
@@ -98,6 +103,8 @@ final class Span implements SpanContract
             return $this; // Limit reached — new keys are dropped
         }
 
+        $value = new Redactor()->attribute($key, $value);
+
         if (is_string($value) && mb_strlen($value) > $this->limits->maxAttributeValueLength) {
             // Character cut: a byte cut can split a UTF-8 sequence and make
             // json_encode() reject the whole OTLP batch.
@@ -120,7 +127,7 @@ final class Span implements SpanContract
         $this->events[] = [
             'name'       => $name,
             'timestamp'  => $this->clock->nanotime(),
-            'attributes' => $attributes,
+            'attributes' => self::redacted($attributes),
         ];
 
         return $this;
@@ -137,6 +144,22 @@ final class Span implements SpanContract
     }
 
     /**
+     * @param array<string, string|int|float|bool> $attributes
+     *
+     * @return array<string, string|int|float|bool>
+     */
+    private static function redacted(array $attributes): array
+    {
+        $redactor = new Redactor();
+
+        foreach ($attributes as $name => $value) {
+            $attributes[$name] = $redactor->attribute($name, $value);
+        }
+
+        return $attributes;
+    }
+
+    /**
      * OpenTelemetry Trace API "Set Status": Unset is ignored, Ok is final,
      * and the description is kept only for Error.
      */
@@ -148,7 +171,7 @@ final class Span implements SpanContract
         }
 
         $this->status = $status;
-        $this->statusDescription = $status === SpanStatus::Error ? $description : '';
+        $this->statusDescription = $status === SpanStatus::Error ? new Redactor()->text($description) : '';
 
         return $this;
     }

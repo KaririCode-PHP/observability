@@ -286,12 +286,12 @@ use KaririCode\Observability\Enum\LogLevel;
 $logger = new StructuredLogger(LogLevel::Debug, clock: $clock);
 $logger->addProcessor(new ContextEnrichmentProcessor($contextStorage)); // trace_id, span_id, request_id, hostname, pid
 $logger->addProcessor(new SamplingProcessor(maxPerSecond: 100.0));      // per fingerprint; Error+ always passes
-$logger->addProcessor(new RedactionProcessor());                        // email, CPF, CNPJ, cards, tokens, API keys
+$logger->addProcessor(new RedactionProcessor());                        // by name (password, token…) and by shape
 $logger->addProcessor(new FingerprintProcessor());                      // log.fingerprint for grouping
 $logger->addHandler(new StreamHandler());
 ```
 
-A processor returning `null` drops the entry. Through the provider, redaction is on by default and `logging.redaction = false` is rejected when `environment` is `production` (8215). For custom redaction, pass the patterns: `new RedactionProcessor(['/\bSSN-\d{3}-\d{2}-\d{4}\b/' => '[SSN_REDACTED]'])`.
+A processor returning `null` drops the entry. Through the provider, redaction is on by default and `logging.redaction = false` is rejected when `environment` is `production` (8215). It masks a value whole when its name announces a secret (`password`, `X-Api-Key`, `Authorization`) and searches the rest for credentials and personal data; spans follow the same rule, always ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)). For custom redaction, pass the patterns: `new RedactionProcessor(['/\bSSN-\d{3}-\d{2}-\d{4}\b/' => '[SSN_REDACTED]'])`.
 
 ### PSR-3
 
@@ -575,6 +575,7 @@ The codes come from the block 8200–8249 that [CODE-BLOCKS.md](https://github.c
 - Export never throws into the application: a batch that fails its retries is dropped, and spans not yet exported are lost if the process dies without `Observability::shutdown()`, which long-running runtimes call from their own SIGTERM handling ([ADR-003](docs/adr/ADR-003-batched-export.md)).
 - A tracer without an exporter keeps nothing ([ADR-003](docs/adr/ADR-003-batched-export.md)).
 - The built-in export circuit breaker keeps no state across processes, so under PHP-FPM it starts again on every request ([ADR-005](docs/adr/ADR-005-circuit-breaking-export.md)).
+- Redaction knows names and shapes: a secret under an unrelated name, with no known shape, is written. Metric labels are not redacted; keep them to small, known sets ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)).
 
 ## Architecture
 

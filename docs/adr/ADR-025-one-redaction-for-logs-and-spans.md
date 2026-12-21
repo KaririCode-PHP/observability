@@ -1,0 +1,66 @@
+# ADR-025: One Redaction for Logs and Spans, by Name and by Shape
+
+**Status:** Accepted; completes ADR-017 (redaction stays mandatory in production)
+**Date:** 2026-12-21
+**Authors:** Walmir Silva <walmir.silva@kariricode.org>
+
+## Context
+
+`RedactionProcessor` searched strings for shapes: email addresses, CPF, CNPJ,
+card numbers, Bearer tokens, `api_key` and `secret` assignments. A secret
+has no shape. An adversarial run of the ecosystem lab
+(`KaririCode-PHP/examples`, `labs/ecosystem-integration`) logged eight secrets
+under `password`, `token`, `api_key`, `Authorization`, `Cookie` and
+`private_key` with the provider in `production`: all eight were written. The
+lab documented the way out as the `sanitize` processor of
+kariricode/logging, which an application that uses only this package does not
+have.
+
+Spans had no redaction: an attribute `db.connection.password` and the
+message of a recorded exception left in the OTLP payload. Specification §20.3
+and §23.7 ask for redaction in telemetry, not only in logs.
+
+## Decision
+
+- `Core\Redaction\Redactor` (`@internal`) holds the rule once.
+  `RedactionProcessor` applies it to log entries and `Span` to what it
+  records.
+- **By name.** A value is masked whole when its name ends with a sensitive
+  one, compared without case and separators; `auth`, `pin` and `rg` match
+  whole. A plain object is replaced by its masked public properties only when
+  one of them is sensitive. Exceptions, dates, enums and `JsonSerializable`
+  objects pass, since they define their own form.
+- **By shape.** The patterns gain credentials in URLs, `Authorization` and
+  `Cookie` headers, PEM private keys, and password assignments in DSN, JSON,
+  query-string and `key=value` form.
+- **Spans redact as they record**, not in the exporter: every exporter,
+  `QueueExporter` included, receives a clean span. No setting turns it off;
+  `logging.redaction` governs logs only.
+- Nesting past 32 levels is replaced by `[DEPTH_LIMIT]`.
+- kariricode/logging keeps its own list of names. Sharing it would couple two
+  packages that work alone (Specification §31), and the contract package holds
+  interfaces, not rules.
+
+## Consequences
+
+- An application that uses this package alone no longer needs another one to
+  keep a password out of its logs. With both, each masks at its own boundary.
+- `session.id`, an email address or a card number in a span reads as a marker.
+- Each string attribute costs the search of its text. Spans without attributes
+  cost the same as before (the instruction lane of ADR-022 does not move).
+- Metric labels are not redacted. A label holds a value from a small, known
+  set; a secret there would first be unbounded cardinality. The README lists it
+  as a limit.
+
+## Alternatives Considered
+
+| Alternative | Why not |
+|---|---|
+| Require the `sanitize` processor of kariricode/logging | an obligatory dependency between two independent packages |
+| Redact in `OtlpJsonExporter` | each exporter would need it, and a queued span would hold the secret |
+| Mask only by shape, with more patterns | a password has no shape |
+
+## References
+
+- KaririCode Specification 4.9 §20.3, §23.7, §31; ADR-017, ADR-022, ADR-023.
+- OWASP Logging Cheat Sheet; CWE-532; ASVS 5.0 V16.2.5.
