@@ -4,6 +4,11 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Changed
+
+- Tests build PSR-7 messages and PSR-17 factories with `kariricode/http` instead of
+  `nyholm/psr7` and `psr/http-factory`.
+
 ### Fixed
 
 - Declare the mbstring PHP extension in Composer. Span attribute limits use

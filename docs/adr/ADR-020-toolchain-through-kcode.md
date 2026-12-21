@@ -26,7 +26,7 @@ and secret scan.
 | Item | Before (ADR-015) | Now |
 |---|---|---|
 | Tools | `require-dev`: PHP-CS-Fixer, Infection ^0.35, nikic/php-parser, PHPStan, PHPUnit ^11, Psalm | `devkit.php`: PHPUnit 11.5.56, PHPStan 2.3.7 with tomasvotruba/cognitive-complexity 1.2.0, Psalm 6.19.1, PHP-CS-Fixer 3.95.27, Infection 0.35.5 |
-| `require-dev` | the tools and nyholm/psr7 | nyholm/psr7 ^1.8.2 and psr/http-factory ^1.1 only: the middleware tests need a PSR-7 implementation resolved in the same tree as psr/http-message; the lower versions raise PHP 8.4 deprecations against the lowest dependencies |
+| `require-dev` | the tools and nyholm/psr7 | kariricode/http ^6.1, plus psr/http-client ^1.0 for HttpClientTransport (ADR-023): the middleware tests need a PSR-7 implementation resolved in the same tree as psr/http-message |
 | Cyclomatic, nesting, parameters | the package's `tools/complexity.php` | the ecosystem's `kcode complexity` over `src`; constructors of readonly classes whose parameters are all promoted stay exempt; the baseline stays empty |
 | Cognitive complexity | the package's `tools/complexity.php`, on `src` | the PHPStan rule, on `src`, `tests` and `benchmarks` |
 | Mutation testing | `composer infection`, `infection.json.dist` | `composer mutation`, `infection.json5`, every thread: the tests write to uniquely named temporary paths |

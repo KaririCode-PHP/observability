@@ -36,7 +36,7 @@ The ecosystem rule (contract ADR-001) is that logging is PSR-3, HTTP is PSR-7/15
 
 ## Consequences
 
-- Every PSR package is a `require`; `nyholm/psr7` is used only in tests.
+- Every PSR package is a `require`; `kariricode/http` provides the PSR-7 messages the tests use.
 - **Still open (P2):**
   - `InstrumentedCallable` and the two processor-pipeline decorators read `hrtime()` directly;
   - `SystemClock` and the default sleeper are the intended adapters.

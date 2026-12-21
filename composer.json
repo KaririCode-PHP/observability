@@ -36,9 +36,8 @@
         "psr/log": "^3.0"
     },
     "require-dev": {
-        "nyholm/psr7": "^1.8.2",
-        "psr/http-client": "^1.0",
-        "psr/http-factory": "^1.1"
+        "kariricode/http": "^6.1",
+        "psr/http-client": "^1.0"
     },
     "suggest": {
         "kariricode/processor-pipeline": "Pipeline-level tracing/metrics via TracingProcessor and MetricsProcessor",

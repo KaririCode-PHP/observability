@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Tests\Unit\Core\Security;
 
+use KaririCode\Http\Core\Factory\HttpFactory;
 use KaririCode\Observability\Core\FiberContextStorage;
 use KaririCode\Observability\Core\Logging\Handler\NullHandler;
 use KaririCode\Observability\Core\Logging\StructuredLogger;
@@ -14,7 +15,6 @@ use KaririCode\Observability\Core\Security\SecurityEventRecorder;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Exception\InvalidSecurityEventException;
 use KaririCode\Observability\Provider\ObservabilityServiceProvider;
-use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -100,9 +100,9 @@ final class SecurityEventTest extends TestCase
     {
         $metrics = new MetricRegistry();
         $recorder = new SecurityEventRecorder(new StructuredLogger(LogLevel::Info, channel: 'security'), $metrics);
-        $http = new Psr17Factory();
+        $http = new HttpFactory();
         $handler = new class ($http) implements RequestHandlerInterface {
-            public function __construct(private Psr17Factory $http) {}
+            public function __construct(private HttpFactory $http) {}
 
             public function handle(ServerRequestInterface $request): ResponseInterface
             {
