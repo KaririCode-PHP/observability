@@ -14,6 +14,7 @@ use KaririCode\Observability\Attribute\Handler\DecoratorFactory;
 use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
 use KaririCode\Observability\Configuration\BreakerThresholds;
 use KaririCode\Observability\Configuration\LogRate;
+use KaririCode\Observability\Configuration\ObservabilityConfigProvider;
 use KaririCode\Observability\Configuration\SpanLimits;
 use KaririCode\Observability\Configuration\TracerOptions;
 use KaririCode\Observability\Contract\Clock;
@@ -141,6 +142,9 @@ use Psr\Log\LoggerInterface;
  */
 final class ObservabilityServiceProvider implements ServiceProvider
 {
+    /** The defaults of every setting, declared once by the config provider. */
+    private const array DEFAULTS = ObservabilityConfigProvider::DEFAULTS;
+
     private ?BindableContainer $container = null;
 
     private bool $externalContextStorage = false;
@@ -223,16 +227,16 @@ final class ObservabilityServiceProvider implements ServiceProvider
     public function resourceFactory(): Resource
     {
         return $this->resource ??= Resource::detect(
-            serviceName: $this->config['service_name'] ?? 'unknown',
-            serviceVersion: $this->config['service_version'] ?? '0.0.0',
-            environment: $this->config['environment'] ?? 'production',
+            serviceName: $this->config['service_name'] ?? self::DEFAULTS['service_name'],
+            serviceVersion: $this->config['service_version'] ?? self::DEFAULTS['service_version'],
+            environment: $this->config['environment'] ?? self::DEFAULTS['environment'],
         );
     }
 
     public function samplerFactory(): Sampler
     {
         if ($this->sampler === null) {
-            $rate = $this->config['tracing']['sample_rate'] ?? 1.0;
+            $rate = $this->config['tracing']['sample_rate'] ?? self::DEFAULTS['tracing.sample_rate'];
             $root = $rate >= 1.0 ? new AlwaysOnSampler() : new TraceIdRatioSampler(max(0.0, $rate));
             $this->sampler = new ParentBasedSampler($root);
         }
@@ -255,7 +259,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
         $tracing = $this->config['tracing'] ?? [];
         $exporter = $this->withCircuitBreaker($tracing['exporter'] ?? $this->otlpExporter($tracing) ?? new NullExporter(), $tracing);
 
-        return $this->exporter = new BatchExporter(delegate: $exporter, batchSize: $tracing['batch_size'] ?? 512, retryPolicy: $tracing['retry_policy'] ?? null);
+        return $this->exporter = new BatchExporter(delegate: $exporter, batchSize: $tracing['batch_size'] ?? self::DEFAULTS['tracing.batch_size'], retryPolicy: $tracing['retry_policy'] ?? null);
     }
 
     public function tracerFactory(): TracerContract
@@ -265,16 +269,16 @@ final class ObservabilityServiceProvider implements ServiceProvider
         }
 
         $tracing = $this->config['tracing'] ?? [];
-        $enabled = $tracing['enabled'] ?? true;
+        $enabled = $tracing['enabled'] ?? self::DEFAULTS['tracing.enabled'];
 
         return $this->tracer = new Tracer(
             exporter: $enabled ? $this->exporterFactory() : null,
             options: new TracerOptions(
-                batchSize: $tracing['batch_size'] ?? 512,
+                batchSize: $tracing['batch_size'] ?? self::DEFAULTS['tracing.batch_size'],
                 sampler: $enabled ? $this->samplerFactory() : new AlwaysOffSampler(),
                 spanLimits: new SpanLimits(
-                    maxAttributes: $tracing['max_attributes'] ?? 128,
-                    maxEvents: $tracing['max_events'] ?? 128,
+                    maxAttributes: $tracing['max_attributes'] ?? self::DEFAULTS['tracing.max_attributes'],
+                    maxEvents: $tracing['max_events'] ?? self::DEFAULTS['tracing.max_events'],
                 ),
                 resource: $this->resourceFactory(),
             ),
@@ -416,42 +420,41 @@ final class ObservabilityServiceProvider implements ServiceProvider
      */
     public static function fromConfigReader(\Closure $read): self
     {
-        $value = static function (string $key, mixed $default) use ($read): mixed {
-            try {
-                return $read("observability.{$key}", $default);
-            } catch (\Throwable) {
-                return $default;
-            }
-        };
-        $string = static fn(string $key, string $default): string => is_string($found = $value($key, $default)) ? $found : $default;
-        $float = static fn(string $key, float $default): float => is_numeric($found = $value($key, $default)) ? (float) $found : $default;
-        $int = static fn(string $key, int $default): int => is_numeric($found = $value($key, $default)) ? (int) $found : $default;
-        $bool = static fn(string $key, bool $default): bool => is_bool($found = $value($key, $default)) ? $found : $default;
-        $buckets = $value('metrics.buckets', []);
+        $value = static fn(string $key, mixed $default): mixed => $read("observability.{$key}", $default);
+        $wrong = static fn(string $key, string $expected): InvalidSettingException => InvalidSettingException::wrongType(setting: "observability.{$key}", expected: $expected);
+        $string = static fn(string $key, string $default): string => is_string($found = $value($key, $default)) ? $found : throw $wrong($key, 'string');
+        $float = static fn(string $key, float $default): float => is_numeric($found = $value($key, $default)) ? (float) $found : throw $wrong($key, 'float');
+        $int = static fn(string $key, int $default): int => filter_var(value: $value($key, $default), filter: FILTER_VALIDATE_INT, options: FILTER_NULL_ON_FAILURE) ?? throw $wrong($key, 'int');
+        $bool = static fn(string $key, bool $default): bool => is_bool($found = $value($key, $default)) ? $found : throw $wrong($key, 'bool');
+        $buckets = $value('metrics.buckets', self::DEFAULTS['metrics.buckets']);
 
         return new self([
-            'service_name'    => $string('service_name', 'unknown'),
-            'service_version' => $string('service_version', '0.0.0'),
-            'environment'     => $string('environment', 'production'),
+            'service_name'    => $string('service_name', self::DEFAULTS['service_name']),
+            'service_version' => $string('service_version', self::DEFAULTS['service_version']),
+            'environment'     => $string('environment', self::DEFAULTS['environment']),
             'logging'         => [
-                'level'     => $string('logging.level', 'Debug'),
-                'channel'   => $string('logging.channel', 'app'),
-                'redaction' => $bool('logging.redaction', true),
-                'stream'    => $string('logging.stream', 'php://stderr'),
-                'application_logger' => $bool('logging.application_logger', false),
+                'level'     => $string('logging.level', self::DEFAULTS['logging.level']),
+                'channel'   => $string('logging.channel', self::DEFAULTS['logging.channel']),
+                'redaction' => $bool('logging.redaction', self::DEFAULTS['logging.redaction']),
+                'stream'    => $string('logging.stream', self::DEFAULTS['logging.stream']),
+                'application_logger' => $bool('logging.application_logger', self::DEFAULTS['logging.application_logger']),
             ],
             'tracing' => [
-                'enabled'         => $bool('tracing.enabled', true),
-                'sample_rate'     => $float('tracing.sample_rate', 1.0),
-                'batch_size'      => $int('tracing.batch_size', 512),
-                'max_attributes'  => $int('tracing.max_attributes', 128),
-                'max_events'      => $int('tracing.max_events', 128),
-                'otlp_endpoint'   => $string('tracing.otlp_endpoint', ''),
-                'otlp_timeout_ms' => $int('tracing.otlp_timeout_ms', 10_000),
-                'circuit_breaker' => $bool('tracing.circuit_breaker', false),
+                'enabled'         => $bool('tracing.enabled', self::DEFAULTS['tracing.enabled']),
+                'sample_rate'     => $float('tracing.sample_rate', self::DEFAULTS['tracing.sample_rate']),
+                'batch_size'      => $int('tracing.batch_size', self::DEFAULTS['tracing.batch_size']),
+                'max_attributes'  => $int('tracing.max_attributes', self::DEFAULTS['tracing.max_attributes']),
+                'max_events'      => $int('tracing.max_events', self::DEFAULTS['tracing.max_events']),
+                'otlp_endpoint'   => $string('tracing.otlp_endpoint', self::DEFAULTS['tracing.otlp_endpoint']),
+                'otlp_timeout_ms' => $int('tracing.otlp_timeout_ms', self::DEFAULTS['tracing.otlp_timeout_ms']),
+                'circuit_breaker' => $bool('tracing.circuit_breaker', self::DEFAULTS['tracing.circuit_breaker']),
+                'cb_threshold'    => $int('tracing.cb_threshold', self::DEFAULTS['tracing.cb_threshold']),
+                'cb_cooldown'     => $int('tracing.cb_cooldown', self::DEFAULTS['tracing.cb_cooldown']),
             ],
             'metrics' => [
-                'buckets' => is_array($buckets) ? array_values(array_map(floatval(...), array_filter($buckets, is_numeric(...)))) : [],
+                'buckets' => is_array($buckets)
+                    ? array_values(array_map(static fn(mixed $bucket): float => is_numeric($bucket) ? (float) $bucket : throw $wrong('metrics.buckets', 'list of numbers'), $buckets))
+                    : throw $wrong('metrics.buckets', 'list of numbers'),
             ],
         ]);
     }
@@ -461,7 +464,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
     /** @param TracingConfig $tracing */
     private function withCircuitBreaker(Exporter $exporter, array $tracing): Exporter
     {
-        $breaker = $tracing['circuit_breaker'] ?? false;
+        $breaker = $tracing['circuit_breaker'] ?? self::DEFAULTS['tracing.circuit_breaker'];
         if ($breaker === false) {
             return $exporter;
         }
@@ -469,7 +472,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
         return new CircuitBreakingExporter(
             delegate: $exporter,
             circuitBreaker: $breaker instanceof CircuitBreaker ? $breaker : null,
-            thresholds: new BreakerThresholds($tracing['cb_threshold'] ?? 5, $tracing['cb_cooldown'] ?? 30),
+            thresholds: new BreakerThresholds($tracing['cb_threshold'] ?? self::DEFAULTS['tracing.cb_threshold'], $tracing['cb_cooldown'] ?? self::DEFAULTS['tracing.cb_cooldown']),
             clock: $this->clockFactory(),
         );
     }
@@ -478,17 +481,17 @@ final class ObservabilityServiceProvider implements ServiceProvider
     private function structuredLogger(array $logging, ?string $channel = null, ?LogLevel $minimumLevel = null): StructuredLogger
     {
         $logger = new StructuredLogger(
-            minimumLevel: $minimumLevel ?? $this->resolveLogLevel($logging['level'] ?? 'Debug'),
-            channel: $channel ?? $logging['channel'] ?? 'app',
+            minimumLevel: $minimumLevel ?? $this->resolveLogLevel($logging['level'] ?? self::DEFAULTS['logging.level']),
+            channel: $channel ?? $logging['channel'] ?? self::DEFAULTS['logging.channel'],
             clock: $this->clockFactory(),
         );
         $logger->addProcessor(new ContextEnrichmentProcessor($this->contextStorageFactory()));
         if ($this->redactionEnabled($logging)) {
             $logger->addProcessor(new RedactionProcessor());
         }
-        $logger->addHandler(($logging['application_logger'] ?? false)
+        $logger->addHandler(($logging['application_logger'] ?? self::DEFAULTS['logging.application_logger'])
             ? new ApplicationLogHandler($this->applicationLogger())
-            : new StreamHandler($logging['stream'] ?? 'php://stderr'));
+            : new StreamHandler($logging['stream'] ?? self::DEFAULTS['logging.stream']));
 
         return $logger;
     }
@@ -520,8 +523,8 @@ final class ObservabilityServiceProvider implements ServiceProvider
      */
     private function redactionEnabled(array $logging): bool
     {
-        $enabled = $logging['redaction'] ?? true;
-        if (!$enabled && ($this->config['environment'] ?? 'production') === 'production') {
+        $enabled = $logging['redaction'] ?? self::DEFAULTS['logging.redaction'];
+        if (!$enabled && ($this->config['environment'] ?? self::DEFAULTS['environment']) === 'production') {
             throw RedactionRequiredException::disabledInProduction();
         }
 
@@ -567,12 +570,12 @@ final class ObservabilityServiceProvider implements ServiceProvider
     /** @param TracingConfig $tracing */
     private function otlpExporter(array $tracing): ?Exporter
     {
-        $endpoint = $tracing['otlp_endpoint'] ?? '';
+        $endpoint = $tracing['otlp_endpoint'] ?? self::DEFAULTS['tracing.otlp_endpoint'];
 
         return $endpoint === '' ? null : new OtlpJsonExporter(
             endpoint: $endpoint,
             resource: $this->resourceFactory(),
-            timeoutMs: $tracing['otlp_timeout_ms'] ?? 10_000,
+            timeoutMs: $tracing['otlp_timeout_ms'] ?? self::DEFAULTS['tracing.otlp_timeout_ms'],
             headers: $tracing['otlp_headers'] ?? [],
         );
     }

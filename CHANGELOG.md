@@ -4,6 +4,11 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Changed
+
+- `fromConfigReader()` no longer hides failures. An exception thrown by the reader propagates, and a value of the wrong type throws `InvalidSettingException::wrongType()` (`OB_8208`) naming the setting; before, both fell back to the default silently. Numeric strings are still converted for int and float settings.
+- `ObservabilityConfigProvider::DEFAULTS` is the only place a default value is written: `fromConfigReader()` and the service factories take their fallbacks from it, where three copies could drift before. `tracing.cb_threshold` (5) and `tracing.cb_cooldown` (30) are declared there and read by `fromConfigReader()`.
+
 ## [6.1.1] - 2026-12-21
 
 ### Changed

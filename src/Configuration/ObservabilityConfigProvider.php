@@ -12,7 +12,8 @@ use KaririCode\Contract\Configuration\ConfigProvider;
  *
  * The configurator layers files, environment overlays and overrides above
  * these defaults; ObservabilityServiceProvider::fromConfigReader() then
- * reads the merged values. Keys are relative to namespace().
+ * reads the merged values. Keys are relative to namespace(). DEFAULTS is the
+ * only place a default value is written.
  *
  * Preconditions: none; values the schema rejects are reported by the
  * configurator, before the provider reads them.
@@ -29,6 +30,32 @@ use KaririCode\Contract\Configuration\ConfigProvider;
  */
 final readonly class ObservabilityConfigProvider implements ConfigProvider
 {
+    /**
+     * The default of every setting, keyed by its dot path under namespace(): the
+     * single source ObservabilityServiceProvider also falls back on.
+     */
+    public const array DEFAULTS = [
+        'service_name'            => 'unknown',
+        'service_version'         => '0.0.0',
+        'environment'             => 'production',
+        'logging.level'           => 'Debug',
+        'logging.channel'         => 'app',
+        'logging.redaction'       => true,
+        'logging.stream'          => 'php://stderr',
+        'logging.application_logger'      => false,
+        'tracing.enabled'         => true,
+        'tracing.sample_rate'     => 1.0,
+        'tracing.batch_size'      => 512,
+        'tracing.max_attributes'  => 128,
+        'tracing.max_events'      => 128,
+        'tracing.otlp_endpoint'   => '',
+        'tracing.otlp_timeout_ms' => 10_000,
+        'tracing.circuit_breaker' => false,
+        'tracing.cb_threshold'    => 5,
+        'tracing.cb_cooldown'     => 30,
+        'metrics.buckets'         => [],
+    ];
+
     #[\Override]
     public function namespace(): string
     {
@@ -39,25 +66,7 @@ final readonly class ObservabilityConfigProvider implements ConfigProvider
     #[\Override]
     public function defaults(): array
     {
-        return [
-            'service_name'            => 'unknown',
-            'service_version'         => '0.0.0',
-            'environment'             => 'production',
-            'logging.level'           => 'Debug',
-            'logging.channel'         => 'app',
-            'logging.redaction'       => true,
-            'logging.stream'          => 'php://stderr',
-            'logging.application_logger'      => false,
-            'tracing.enabled'         => true,
-            'tracing.sample_rate'     => 1.0,
-            'tracing.batch_size'      => 512,
-            'tracing.max_attributes'  => 128,
-            'tracing.max_events'      => 128,
-            'tracing.otlp_endpoint'   => '',
-            'tracing.otlp_timeout_ms' => 10_000,
-            'tracing.circuit_breaker' => false,
-            'metrics.buckets'         => [],
-        ];
+        return self::DEFAULTS;
     }
 
     /** @return array<string, string> */
@@ -81,6 +90,8 @@ final readonly class ObservabilityConfigProvider implements ConfigProvider
             'tracing.otlp_endpoint'   => 'string',
             'tracing.otlp_timeout_ms' => 'int',
             'tracing.circuit_breaker' => 'bool',
+            'tracing.cb_threshold'    => 'int',
+            'tracing.cb_cooldown'     => 'int',
             'metrics.buckets'         => 'array',
         ];
     }
