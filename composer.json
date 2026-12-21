@@ -36,8 +36,7 @@
         "psr/log": "^3.0"
     },
     "require-dev": {
-        "kariricode/http": "^6.1",
-        "psr/http-client": "^1.0"
+        "kariricode/http": "^6.2"
     },
     "suggest": {
         "kariricode/processor-pipeline": "Pipeline-level tracing/metrics via TracingProcessor and MetricsProcessor",
@@ -52,7 +51,7 @@
         "kariricode/configurator": "Config-driven observability setup via ConfiguratorBridge",
         "ext-apcu": "Shared-memory metric storage for PHP-FPM workers",
         "kariricode/logging": "ApplicationLogHandler and CurrentTraceparent: this package logs through kariricode/logging channels, and the application logs carry the active trace",
-        "psr/http-client": "HttpClientTransport: send OTLP through the application's PSR-18 client (needs psr/http-factory)"
+        "psr/http-client": "HttpClientTransport: send OTLP through the application's PSR-18 client, such as the HttpClient of kariricode/http (needs psr/http-factory)"
     },
     "autoload": {
         "psr-4": {

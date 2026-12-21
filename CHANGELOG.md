@@ -8,6 +8,9 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 - Tests build PSR-7 messages and PSR-17 factories with `kariricode/http` instead of
   `nyholm/psr7` and `psr/http-factory`.
+- `psr/http-client` leaves `require-dev`: `kariricode/http` 6.2 brings the PSR-18
+  interfaces with its own `HttpClient`, so every development dependency is a
+  KaririCode package.
 
 ### Fixed
 
