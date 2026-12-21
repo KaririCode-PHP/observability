@@ -168,14 +168,19 @@ final class ObservabilityServiceProviderTest extends TestCase
     }
 
     #[Test]
-    public function invalidLogLevelFallsBackToDebug(): void
+    public function anUnknownLogLevelIsRefusedInsteadOfLoggingEverything(): void
     {
         $provider = new ObservabilityServiceProvider([
-            'logging' => ['level' => 'nonexistent'],
+            'logging' => ['level' => 'Warnig'],
         ]);
 
-        $logger = $provider->loggerFactory();
-        $this->assertInstanceOf(Logger::class, $logger);
+        try {
+            $provider->loggerFactory();
+            self::fail('A level that does not exist was accepted.');
+        } catch (InvalidSettingException $refused) {
+            self::assertSame('logging.level', $refused->setting);
+            self::assertStringNotContainsString('Warnig', $refused->getMessage());
+        }
     }
 
     #[Test]

@@ -86,6 +86,7 @@ final class ExceptionFactoryTest extends TestCase
         yield 'handler' => [static fn(): \Throwable => LogHandlerException::failed('FileHandler'), '[OB_8230] "FileHandler" cannot open its destination: check the configured path and permissions.'];
         yield 'target' => [static fn(): \Throwable => ServiceTargetMissingException::noObjectFor('App\\Orders'), '[OB_8241] The container returned no object for instrumented service "App\\\\Orders".'];
         yield 'entry type' => [static fn(): \Throwable => UnexpectedServiceTypeException::entryOfAnotherType('storage', 'App\\Storage'), '[OB_8242] The container entry "storage" is not a "App\\\\Storage".'];
+        yield 'unknown log level' => [static fn(): \Throwable => InvalidSettingException::unknownLogLevel(), '[OB_8208] The logging.level setting names no level: use one of Emergency, Alert, Critical, Error, Warning, Notice, Info, Debug, in any case.'];
         yield 'application logger' => [static fn(): \Throwable => InvalidSettingException::applicationLoggerMissing(), '[OB_8208] logging.application_logger is on, but the container held no PSR-3 logger when ObservabilityServiceProvider::register() ran: bind the application\'s LoggerInterface first.'];
     }
 
@@ -153,6 +154,7 @@ final class ExceptionFactoryTest extends TestCase
         yield 'decoratorNotOfInterface' => [static fn(): \Throwable => DecoratorUnsupportedException::decoratorNotOfInterface(interface: 'App\\Orders', implementation: 'App\\DbOrders', decorator: 'Gen\\OrdersDecorator'), ['interface' => 'App\\Orders', 'implementation' => 'App\\DbOrders', 'className' => 'Gen\\OrdersDecorator']];
         yield 'generatedClassMissing' => [static fn(): \Throwable => DecoratorUnsupportedException::generatedClassMissing(interface: 'App\\Orders', implementation: 'App\\DbOrders', className: 'Gen\\OrdersDecorator'), ['interface' => 'App\\Orders', 'implementation' => 'App\\DbOrders', 'className' => 'Gen\\OrdersDecorator']];
         yield 'invalidSetting' => [static fn(): \Throwable => InvalidSettingException::outOfRange('log rate'), ['setting' => 'log rate']];
+        yield 'unknownLogLevel' => [static fn(): \Throwable => InvalidSettingException::unknownLogLevel(), ['setting' => 'logging.level']];
         yield 'applicationLoggerMissing' => [static fn(): \Throwable => InvalidSettingException::applicationLoggerMissing(), ['setting' => 'logging.application_logger']];
         yield 'typeMismatch' => [static fn(): \Throwable => ContextSlotException::typeMismatch('App\\Span'), ['type' => 'App\\Span']];
         yield 'failed export' => [static fn(): \Throwable => ExportFailedException::reportedBy('App\\Exporter'), ['exporter' => 'App\\Exporter']];
