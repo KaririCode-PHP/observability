@@ -48,7 +48,8 @@ final class DefaultBucketsTest extends TestCase
             'logging.application_logger' => false,
             'tracing.enabled' => true, 'tracing.sample_rate' => 1.0, 'tracing.batch_size' => 512,
             'tracing.max_attributes' => 128, 'tracing.max_events' => 128, 'tracing.otlp_endpoint' => '',
-            'tracing.otlp_timeout_ms' => 10_000, 'tracing.circuit_breaker' => false, 'metrics.buckets' => [],
+            'tracing.otlp_timeout_ms' => 10_000, 'tracing.circuit_breaker' => false,
+            'tracing.cb_threshold' => 5, 'tracing.cb_cooldown' => 30, 'metrics.buckets' => [],
         ], $provider->defaults());
         self::assertSame([
             'service_name' => 'string', 'service_version' => 'string', 'environment' => 'string',
@@ -56,7 +57,8 @@ final class DefaultBucketsTest extends TestCase
             'logging.application_logger' => 'bool',
             'tracing.enabled' => 'bool', 'tracing.sample_rate' => 'float', 'tracing.batch_size' => 'int',
             'tracing.max_attributes' => 'int', 'tracing.max_events' => 'int', 'tracing.otlp_endpoint' => 'string',
-            'tracing.otlp_timeout_ms' => 'int', 'tracing.circuit_breaker' => 'bool', 'metrics.buckets' => 'array',
+            'tracing.otlp_timeout_ms' => 'int', 'tracing.circuit_breaker' => 'bool',
+            'tracing.cb_threshold' => 'int', 'tracing.cb_cooldown' => 'int', 'metrics.buckets' => 'array',
         ], $provider->schema());
     }
 }

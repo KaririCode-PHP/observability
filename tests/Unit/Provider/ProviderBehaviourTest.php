@@ -129,13 +129,11 @@ final class ProviderBehaviourTest extends TestCase
     }
 
     #[Test]
-    public function theConfigReaderConvertsStringsAndIgnoresWrongTypes(): void
+    public function theConfigReaderConvertsNumericStrings(): void
     {
         $values = [
-            'observability.environment' => 7,
             'observability.tracing.sample_rate' => '0.25',
-            'observability.tracing.batch_size' => 'many',
-            'observability.metrics.buckets' => ['0.5', 'x', 2],
+            'observability.metrics.buckets' => ['0.5', 2],
         ];
         $provider = ObservabilityServiceProvider::fromConfigReader(static fn(string $key, mixed $default): mixed => $values[$key] ?? $default);
 

@@ -44,6 +44,14 @@ final class InvalidSettingException extends ConfigurationFailure
         return $invalid;
     }
 
+    public static function wrongType(string $setting, string $expected): self
+    {
+        $invalid = new self("The {$setting} setting has the wrong type: expected {$expected}.");
+        $invalid->setting = $setting;
+
+        return $invalid;
+    }
+
     public static function applicationLoggerMissing(): self
     {
         $missing = new self('logging.application_logger is on, but the container held no PSR-3 logger when ObservabilityServiceProvider::register() ran: bind the application\'s LoggerInterface first.');

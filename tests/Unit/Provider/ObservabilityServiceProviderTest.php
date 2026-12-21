@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Tests\Unit\Provider;
 
 use KaririCode\Contract\Context\ContextStorage;
+use KaririCode\Observability\Configuration\ObservabilityConfigProvider;
 use KaririCode\Observability\Contract\Clock;
 use KaririCode\Observability\Contract\Exporter;
 use KaririCode\Observability\Contract\Logger;
@@ -287,15 +288,56 @@ final class ObservabilityServiceProviderTest extends TestCase
     }
 
     #[Test]
-    public function fromConfigReaderReadsPrefixedKeysAndFallsBackOnWrongTypes(): void
+    public function fromConfigReaderReadsPrefixedKeys(): void
     {
-        $values = ['observability.service_name' => 'billing', 'observability.tracing.batch_size' => 'many'];
+        $values = ['observability.service_name' => 'billing', 'observability.tracing.batch_size' => '64'];
         $read = static fn(string $key, mixed $default): mixed => $values[$key] ?? $default;
 
         $provider = ObservabilityServiceProvider::fromConfigReader($read);
 
         $this->assertSame('billing', $provider->resourceFactory()->serviceName);
         $this->assertInstanceOf(Tracer::class, $provider->tracerFactory());
+    }
+
+    #[Test]
+    public function fromConfigReaderRefusesAWrongTypeInsteadOfTakingTheDefault(): void
+    {
+        $wrong = ['observability.tracing.batch_size' => 'many', 'observability.logging.redaction' => 'yes', 'observability.metrics.buckets' => ['0.5', 'x']];
+
+        foreach ($wrong as $key => $value) {
+            try {
+                ObservabilityServiceProvider::fromConfigReader(static fn(string $read, mixed $default): mixed => $read === $key ? $value : $default);
+                $this->fail("{$key} took a wrong type.");
+            } catch (InvalidSettingException $invalid) {
+                $this->assertSame($key, $invalid->setting);
+                $this->assertSame(8208, $invalid->getCode());
+            }
+        }
+    }
+
+    #[Test]
+    public function fromConfigReaderLetsAFailingReaderFail(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('store unavailable');
+
+        ObservabilityServiceProvider::fromConfigReader(static fn(): mixed => throw new \RuntimeException('store unavailable'));
+    }
+
+    #[Test]
+    public function fromConfigReaderTakesEveryDefaultFromTheConfigProvider(): void
+    {
+        $asked = [];
+        ObservabilityServiceProvider::fromConfigReader(static function (string $key, mixed $default) use (&$asked): mixed {
+            $asked[substr($key, strlen('observability.'))] = $default;
+
+            return $default;
+        });
+        $declared = ObservabilityConfigProvider::DEFAULTS;
+        ksort($asked);
+        ksort($declared);
+
+        $this->assertSame($declared, $asked);
     }
 
     #[Group('fail-closed')]
