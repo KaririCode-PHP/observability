@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Tests\Unit\Core\Middleware;
 
+use KaririCode\Http\Core\Factory\HttpFactory;
 use KaririCode\Observability\Configuration\TracerOptions;
 use KaririCode\Observability\Core\Exporter\PrometheusExporter;
 use KaririCode\Observability\Core\FiberContextStorage;
@@ -19,7 +20,6 @@ use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use KaririCode\Observability\ValueObject\RequestId;
-use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -28,7 +28,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
- * The three PSR-15 middlewares against real PSR-7 messages (nyholm/psr7).
+ * The three PSR-15 middlewares against real PSR-7 messages (kariricode/http).
  */
 final class MiddlewareTest extends TestCase
 {
@@ -36,11 +36,11 @@ final class MiddlewareTest extends TestCase
 
     private const string PARENT_SPAN_ID = '00f067aa0ba902b7';
 
-    private Psr17Factory $http;
+    private HttpFactory $http;
 
     protected function setUp(): void
     {
-        $this->http = new Psr17Factory();
+        $this->http = new HttpFactory();
     }
 
     // ── TracingMiddleware ────────────────────────────────────────────────
@@ -112,7 +112,7 @@ final class MiddlewareTest extends TestCase
         $metrics = new MetricRegistry();
         $clock = new FrozenClock(startNanos: 0);
         $handler = new class ($clock, $this->http) implements RequestHandlerInterface {
-            public function __construct(private FrozenClock $clock, private Psr17Factory $http) {}
+            public function __construct(private FrozenClock $clock, private HttpFactory $http) {}
 
             public function handle(ServerRequestInterface $request): ResponseInterface
             {
@@ -203,7 +203,7 @@ final class MiddlewareTest extends TestCase
         return new class ($this->http, $status) implements RequestHandlerInterface {
             public ?ServerRequestInterface $received = null;
 
-            public function __construct(private Psr17Factory $http, private int $status) {}
+            public function __construct(private HttpFactory $http, private int $status) {}
 
             public function handle(ServerRequestInterface $request): ResponseInterface
             {
