@@ -556,7 +556,7 @@ try {
 | 8205 | `DecoratorUnsupportedException` (Configuration) | a signature a generated decorator cannot reproduce |
 | 8206 | `DecoratorCacheUnwritableException` (Configuration) | decorator cache directory missing or not writable |
 | 8207 | `ProviderNotRegisteredException` (Configuration) | `boot()` before `register()` |
-| 8208 | `InvalidSettingException` (Configuration) | setting out of range · application logger not bound |
+| 8208 | `InvalidSettingException` (Configuration) | setting out of range or of the wrong type · unknown log level · application logger not bound |
 | 8209 | `ContextSlotException` (Runtime) | value of another type stored in a context slot |
 | 8210 | `ExportFailedException` (Runtime) | an exporter reported a failed export |
 | 8214 | `ExportStreamUnavailableException` (Runtime) | export stream cannot be opened |

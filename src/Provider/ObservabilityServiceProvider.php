@@ -413,10 +413,11 @@ final class ObservabilityServiceProvider implements ServiceProvider
      * Provider configured from a key reader — for example
      * kariricode/configurator's `$configurator->get(...)`, with the defaults
      * of ObservabilityConfigProvider loaded. The reader receives the full key
-     * (`observability.tracing.sample_rate`) and a default; values of the
-     * wrong type and readers that throw fall back to the default.
+     * (`observability.tracing.sample_rate`) and a default. A reader that
+     * throws is not caught.
      *
      * @param \Closure(string, mixed): mixed $read
+     * @throws InvalidSettingException when a value has the wrong type
      */
     public static function fromConfigReader(\Closure $read): self
     {
@@ -620,6 +621,7 @@ final class ObservabilityServiceProvider implements ServiceProvider
         $this->shutdownRegistered = true;
     }
 
+    /** @throws InvalidSettingException when no level has that name */
     private function resolveLogLevel(string $name): LogLevel
     {
         foreach (LogLevel::cases() as $case) {
@@ -628,6 +630,6 @@ final class ObservabilityServiceProvider implements ServiceProvider
             }
         }
 
-        return LogLevel::Debug;
+        throw InvalidSettingException::unknownLogLevel();
     }
 }

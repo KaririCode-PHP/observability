@@ -269,7 +269,7 @@ Every exception extends the kariricode/exception base of its family and keeps a 
 | 8205 | `DecoratorUnsupportedException` (Configuration) | `targetNotAnInterface`, `implementationNotOfInterface`, `implementationAnonymous`, `interfaceHasProperties`, `methodReturnsByReference`, `instrumentedParameterByReference`, `reflectionTypeUnknown`, `staticReturnType`, `parentWithoutParentClass`, `objectDefaultValue`, `decoratorNotOfInterface`, `generatedClassMissing` | a decorator that cannot be generated |
 | 8206 | `DecoratorCacheUnwritableException` (Configuration) | `notAWritableDirectory` | the decorator cache cannot be written |
 | 8207 | `ProviderNotRegisteredException` (Configuration) | `bootBeforeRegister` | `boot()` before `register()` |
-| 8208 | `InvalidSettingException` (Configuration) | `outOfRange`, `applicationLoggerMissing` | out-of-range `LogRate`, `BreakerThresholds`, `QueueWorkerOptions`, retry policy; `logging.application_logger` without a bound logger |
+| 8208 | `InvalidSettingException` (Configuration) | `outOfRange`, `wrongType`, `unknownLogLevel`, `applicationLoggerMissing` | a setting of the wrong type read by `fromConfigReader()`; a `logging.level` that names no level; out-of-range `LogRate`, `BreakerThresholds`, `QueueWorkerOptions`, retry policy; `logging.application_logger` without a bound logger |
 | 8209 | `ContextSlotException` (Runtime) | `typeMismatch` | value of another type stored in a slot |
 | 8210 | `ExportFailedException` (Runtime) | `reportedBy` | export returned false (fed to retry policies and breakers) |
 | 8214 | `ExportStreamUnavailableException` (Runtime) | `cannotOpen` | export stream cannot be opened |
