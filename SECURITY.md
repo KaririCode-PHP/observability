@@ -18,7 +18,7 @@ Report vulnerabilities privately, through GitHub's
 or to [security@kariricode.org](mailto:security@kariricode.org), not in a public issue. Include the
 affected version, a description and, if possible, a reproduction.
 
-Supported version: the latest 5.x release.
+Supported version: the latest 7.x release.
 
 Security-relevant behaviour of this package (ASVS 5.0 V16 map:
 [docs/security/ASVS-5.0-V16-MAP.md](docs/security/ASVS-5.0-V16-MAP.md)):
