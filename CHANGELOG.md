@@ -4,8 +4,12 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [6.1.1] - 2026-12-21
+
 ### Changed
 
+- SECURITY.md: private vulnerability reports go to security@kariricode.org,
+  and a "Policy boundaries" section states what the policy covers.
 - Tests build PSR-7 messages and PSR-17 factories with `kariricode/http` instead of
   `nyholm/psr7` and `psr/http-factory`.
 - `psr/http-client` leaves `require-dev`: `kariricode/http` 6.2 brings the PSR-18
