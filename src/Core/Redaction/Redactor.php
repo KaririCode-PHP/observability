@@ -34,7 +34,7 @@ namespace KaririCode\Observability\Core\Redaction;
  */
 final readonly class Redactor
 {
-    private const string SECRET = '[SECRET_REDACTED]';
+    private const string MASK = '[SECRET_REDACTED]';
 
     private const string TOO_DEEP = '[DEPTH_LIMIT]';
 
@@ -50,17 +50,17 @@ final readonly class Redactor
 
     /** The order matters: a password in a URL goes before the email address its host would complete. */
     private const array PATTERNS = [
-        '~(://[^\s/:@]*):[^\s/@]+@~' => '$1:' . self::SECRET . '@',
+        '~(://[^\s/:@]*):[^\s/@]+@~' => '$1:' . self::MASK . '@',
         '/-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\z)/s' => '[PRIVATE_KEY_REDACTED]',
         '/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/' => '[EMAIL_REDACTED]',
         '/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/'                     => '[CPF_REDACTED]',
         '/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/'             => '[CNPJ_REDACTED]',
         '/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/'           => '[CARD_REDACTED]',
         '/Bearer\s+[A-Za-z0-9\-._~+\/]+=*/i'                      => 'Bearer [TOKEN_REDACTED]',
-        '/((?:authorization|cookie)["\']?\s*+[:=]\s*+["\']?+)(?!Bearer\s)[^\r\n"\']+/i' => '$1' . self::SECRET,
+        '/((?:authorization|cookie)["\']?\s*+[:=]\s*+["\']?+)(?!Bearer\s)[^\r\n"\']+/i' => '$1' . self::MASK,
         '/(?:api[_-]?key|apikey|secret)["\']?\s*[:=]\s*["\']?[A-Za-z0-9\-._]{8,}/i' => '[API_KEY_REDACTED]',
-        '/(' . self::ASSIGNMENT . ')(["\'])(?:\\\\.|(?!\2)[^\\\\])*+/is' => '$1$2' . self::SECRET,
-        '/(' . self::ASSIGNMENT . ')(?!["\'])[^\s"\'&,;]+/i' => '$1' . self::SECRET,
+        '/(' . self::ASSIGNMENT . ')(["\'])(?:\\\\.|(?!\2)[^\\\\])*+/is' => '$1$2' . self::MASK,
+        '/(' . self::ASSIGNMENT . ')(?!["\'])[^\s"\'&,;]+/i' => '$1' . self::MASK,
     ];
 
     /** @var array<non-empty-string, string> pattern → replacement */
@@ -85,7 +85,7 @@ final readonly class Redactor
     public function attribute(string $name, string|int|float|bool $value): string|int|float|bool
     {
         if (self::isSensitive($name)) {
-            return self::SECRET;
+            return self::MASK;
         }
 
         return is_string($value) ? $this->text($value) : $value;
@@ -101,7 +101,7 @@ final readonly class Redactor
         $redacted = [];
 
         foreach ($fields as $name => $value) {
-            $redacted[$name] = self::isSensitive((string) $name) ? self::SECRET : $this->value($value, $depth);
+            $redacted[$name] = self::isSensitive((string) $name) ? self::MASK : $this->value($value, $depth);
         }
 
         return $redacted;

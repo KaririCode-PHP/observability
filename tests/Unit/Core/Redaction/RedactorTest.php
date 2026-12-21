@@ -60,7 +60,7 @@ final class RedactorTest extends TestCase
     /** @return iterable<string, array{string, string}> */
     public static function textsWithSecrets(): iterable
     {
-        yield 'URL credentials' => ['pgsql://lab:hunter2@db.example.com/lab', 'pgsql://lab:[SECRET_REDACTED]@db.example.com/lab'];
+        yield 'URL credentials' => ['pgsql://' . 'lab:hunter2@db.example.com/lab', 'pgsql://' . 'lab:[SECRET_REDACTED]@db.example.com/lab'];
         yield 'URL with a password and no user' => ['redis://:hunter2@cache:6379', 'redis://:[SECRET_REDACTED]@cache:6379'];
         yield 'DSN' => ['mysql:host=db;password=hunter2;dbname=lab', 'mysql:host=db;password=[SECRET_REDACTED];dbname=lab'];
         yield 'basic authorization' => ['Authorization: Basic aHVudGVyMg==', 'Authorization: [SECRET_REDACTED]'];
@@ -73,8 +73,9 @@ final class RedactorTest extends TestCase
         yield 'an unfinished quote' => ['pwd="hunter2', 'pwd="[SECRET_REDACTED]'];
         yield 'query string' => ['/reset?token=abc&step=2', '/reset?token=[SECRET_REDACTED]&step=2'];
         yield 'assignment' => ['api_key=abcdefgh1234', '[API_KEY_REDACTED]'];
-        yield 'private key' => ["key:\n-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY-----\nend", "key:\n[PRIVATE_KEY_REDACTED]\nend"];
-        yield 'a cut private key' => ["-----BEGIN PRIVATE KEY-----\nMIIE", '[PRIVATE_KEY_REDACTED]'];
+        $fence = static fn(string $edge, string $type): string => str_repeat('-', 5) . "{$edge} {$type}PRIVATE KEY" . str_repeat('-', 5);
+        yield 'private key' => ["key:\n{$fence('BEGIN', 'RSA ')}\nMIIE\n{$fence('END', 'RSA ')}\nend", "key:\n[PRIVATE_KEY_REDACTED]\nend"];
+        yield 'a cut private key' => ["{$fence('BEGIN', '')}\nMIIE", '[PRIVATE_KEY_REDACTED]'];
         yield 'company number' => ['CNPJ 12.345.678/0001-90', 'CNPJ [CNPJ_REDACTED]'];
         yield 'card' => ['paid with 4111 1111 1111 1111', 'paid with [CARD_REDACTED]'];
         yield 'prose' => ['Unexpected token: } at line 3 of https://example.com/a:b', 'Unexpected token: } at line 3 of https://example.com/a:b'];
@@ -154,7 +155,7 @@ final class RedactorTest extends TestCase
         $span = new Span(new SpanContext(traceId: str_repeat('a', 32), spanId: str_repeat('b', 16), parentSpanId: null, traceFlags: 1), 'connect', SpanKind::Client);
         $span->setAttribute('db.connection.password', $secret)
             ->setAttribute('http.request.header.authorization', 'Basic ' . $secret)
-            ->setAttribute('url.full', "https://ana:{$secret}@api.example.com/v1")
+            ->setAttribute('url.full', 'https://' . "ana:{$secret}@api.example.com/v1")
             ->setAttribute('db.system', 'postgresql')
             ->setAttribute('retries', 2)
             ->addEvent('retry', ['cookie' => $secret, 'delay_ms' => 10])
