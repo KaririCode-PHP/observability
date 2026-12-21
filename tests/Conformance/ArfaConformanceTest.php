@@ -292,7 +292,7 @@ final class ArfaConformanceTest extends TestCase
 
         $development = self::path($this->composer(), 'require-dev');
         self::assertIsArray($development);
-        self::assertSame(['kariricode/http', 'psr/http-client'], array_keys($development), 'the tools come from devkit.php; require-dev keeps kariricode/http, for the PSR-7 messages, and the PSR-18 interfaces the tests use (ADR-023)');
+        self::assertSame(['kariricode/http'], array_keys($development), 'the tools come from devkit.php; require-dev keeps kariricode/http, for the PSR-7 messages and the PSR-18 interfaces the tests use (ADR-023)');
     }
 
     /** Registry block 8200–8249 (CODE-BLOCKS.md of kariricode/exception). */

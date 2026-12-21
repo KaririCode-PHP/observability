@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "be5e79041a3efab95a2e8a3c64f631fe",
+    "content-hash": "c27106110291dc2692c12311887fb37a",
     "packages": [
         {
             "name": "kariricode/contract",
@@ -411,16 +411,16 @@
     "packages-dev": [
         {
             "name": "kariricode/http",
-            "version": "v6.1.1",
+            "version": "v6.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KaririCode-PHP/http.git",
-                "reference": "3cda4c0d3c38793e003fe2f57dfecdccbc0a38ad"
+                "reference": "cdd8b1b1912553f4034f86fec45f1e89e49b6f5b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KaririCode-PHP/http/zipball/3cda4c0d3c38793e003fe2f57dfecdccbc0a38ad",
-                "reference": "3cda4c0d3c38793e003fe2f57dfecdccbc0a38ad",
+                "url": "https://api.github.com/repos/KaririCode-PHP/http/zipball/cdd8b1b1912553f4034f86fec45f1e89e49b6f5b",
+                "reference": "cdd8b1b1912553f4034f86fec45f1e89e49b6f5b",
                 "shasum": ""
             },
             "require": {
@@ -428,12 +428,14 @@
                 "kariricode/router": "^6.0",
                 "php": "^8.4",
                 "psr/clock": "^1.0",
+                "psr/http-client": "^1.0",
                 "psr/http-factory": "^1.1",
                 "psr/http-message": "^2.0",
                 "psr/http-server-handler": "^1.0",
                 "psr/http-server-middleware": "^1.0"
             },
             "provide": {
+                "psr/http-client-implementation": "1.0",
                 "psr/http-factory-implementation": "1.0",
                 "psr/http-message-implementation": "2.0",
                 "psr/http-server-handler-implementation": "1.0",
@@ -487,6 +489,7 @@
                 "mtls",
                 "psr-15",
                 "psr-17",
+                "psr-18",
                 "psr-7",
                 "router"
             ],
@@ -495,7 +498,7 @@
                 "security": "https://github.com/KaririCode-PHP/http/security/policy",
                 "source": "https://github.com/KaririCode-PHP/http"
             },
-            "time": "2026-12-20T01:58:09+00:00"
+            "time": "2026-12-21T17:49:15+00:00"
         },
         {
             "name": "kariricode/router",
