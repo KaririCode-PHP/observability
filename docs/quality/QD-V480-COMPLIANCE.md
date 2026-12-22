@@ -1,11 +1,11 @@
 # QD-V480-COMPLIANCE: kariricode/observability
 
 Quality record against KaririCode Specification 4.8.1 (§29.4), written from
-measured runs: the CI run of `main` at `9d7ee71273788cae7221de1aaf4058f79520a1c3`
-(2026-12-21), [run 50904849084](https://github.com/KaririCode-PHP/observability/actions/runs/50904849084), on PHP 8.4.29 with
+measured runs: the CI run of `main` at `3853217fcbd2d449e33afd232ffeee03f86edd46`
+(2026-12-21), [run 50929391735](https://github.com/KaririCode-PHP/observability/actions/runs/50929391735), on PHP 8.4.29 with
 KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
 `a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b`) and the
-tools locked in `devkit.lock`. The component version is 7.0.0, released from this revision.
+tools locked in `devkit.lock`. The component version is 7.0.0; its release adds only documentation to that revision.
 
 **Status: PASS** — every §29.1 check that applies ran and passed.
 
@@ -15,14 +15,14 @@ tools locked in `devkit.lock`. The component version is 7.0.0, released from thi
 
 | Check | Command | Budget | Measured | Result |
 |---|---|---|---|---|
-| Code style | `composer cs-check` | 0 files to fix, @PER-CS3x0 | Found 0 of 237 files to fix | pass |
+| Code style | `composer cs-check` | 0 files to fix, @PER-CS3x0 | Found 0 of 239 files to fix | pass |
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
 | Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | pass |
-| Complexity | `composer complexity` | §13 budgets | 596 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
-| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 146 file(s) in 119 ms, 0 finding(s), 0 accepted by the baseline | pass |
-| Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | observability 41,299,513 (opcache) and 30,432,110 (jit) instructions per steady pass, PHP 8.4.28, −0.01% and +0.02% of the 5.1.0 baseline with `opcache.file_update_protection=0`; the bridges, the renames and the classes per failure are off the lane's path (local run; ADR-023, ADR-024) | pass |
-| Unit tests | `composer test` | every suite passes; failOn* set | 561 tests, 10243 assertions | pass |
-| Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 86%, mutation code coverage 100%, 332 escaped | pass |
+| Complexity | `composer complexity` | §13 budgets | 602 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
+| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 147 file(s) in 108 ms, 0 finding(s), 0 accepted by the baseline | pass |
+| Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | observability 43,815,923 (opcache) and 32,262,963 (jit) instructions per steady pass, −0.01% and +0.02% of v6.1.1. Both revisions were measured on one build of PHP 8.4.28, on which v6.1.1 itself counts 6.0 to 6.1% above the committed baseline, written on another build (local run; ADR-023, ADR-024, ADR-025) | pass |
+| Unit tests | `composer test` | every suite passes; failOn* set | 622 tests, 10433 assertions | pass |
+| Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 86%, mutation code coverage 100%, 336 escaped | pass |
 | Security | `composer security` | no advisory; secret scan clean | no advisory, secret-scan: 0 finding(s) | pass |
 | Specification | `kcode spec:check` | 0 failed | passed (7 passed, 1 warning(s), 0 failed, 0 incomplete) | pass |
 | Examples (§17.3) | `kcode docs:examples:run` | 0 failed | 26 examples: 3 passed, 0 failed, 23 illustrative not run. | pass |

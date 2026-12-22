@@ -4,6 +4,16 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [7.0.0] - 2026-12-22
+
+A major release: `fromConfigReader()` lets a reader's failure through and
+refuses a value of the wrong type, and building the logger, which `boot()`
+does, refuses a `logging.level` that names no level. 6.x fell back to the
+default in all three cases (§32.3 of the Specification). To upgrade,
+correct the setting the exception names. With kariricode/configurator 7.0,
+the dot-path defaults of `ObservabilityConfigProvider` load as nested
+values; under 6.0.1 they failed its validation.
+
 ### Security
 
 - A value whose name announces a secret (`password`, `X-Api-Key`,
@@ -18,16 +28,6 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   messages and the status description, so no exporter receives a secret.
   Before, spans had no redaction. A `session.id` attribute, an email address
   or a card number in a span now reads as a marker.
-
-## [7.0.0] - 2026-12-21
-
-A major release: `fromConfigReader()` lets a reader's failure through and
-refuses a value of the wrong type, and building the logger, which `boot()`
-does, refuses a `logging.level` that names no level. 6.x fell back to the
-default in all three cases (§32.3 of the Specification). To upgrade,
-correct the setting the exception names. With kariricode/configurator 7.0,
-the dot-path defaults of `ObservabilityConfigProvider` load as nested
-values; under 6.0.1 they failed its validation.
 
 ### Changed
 
