@@ -45,6 +45,9 @@ final class MetricRegistry implements MetricCollector
 {
     private const string NAME_PATTERN = '/^[a-zA-Z_:][a-zA-Z0-9_:.]*$/';
 
+    /** The series-key separator and escape bytes; label data remains unchanged. */
+    private const array LABEL_KEY_ESCAPES = ['%' => '%25', ',' => '%2C', '=' => '%3D'];
+
     /** @var array<string, Counter> */
     private array $counters = [];
 
@@ -228,12 +231,32 @@ final class MetricRegistry implements MetricCollector
             return $name;
         }
 
-        ksort($labels);
+        // applyViews() has already sorted the label set. Keep the original
+        // representation when exactly the expected delimiters occur.
         $parts = [];
         foreach ($labels as $k => $v) {
             $parts[] = "{$k}={$v}";
         }
 
-        return $name . '{' . implode(',', $parts) . '}';
+        $joined = implode(',', $parts);
+        $count = count($labels);
+        if (substr_count($joined, '=') === $count && substr_count($joined, ',') === $count - 1) {
+            return $name . '{' . $joined . '}';
+        }
+
+        // An escaped form with a distinct opening separator cannot collide
+        // either with an ordinary key or with another escaped label set.
+        return $this->escapedLabelKey($name, $labels);
+    }
+
+    /** @param array<array-key, string> $labels PHP may cast numeric label keys to integers. */
+    private function escapedLabelKey(string $name, array $labels): string
+    {
+        $parts = [];
+        foreach ($labels as $k => $v) {
+            $parts[] = strtr((string) $k, self::LABEL_KEY_ESCAPES) . '=' . strtr($v, self::LABEL_KEY_ESCAPES);
+        }
+
+        return $name . '[' . implode(',', $parts) . ']';
     }
 }

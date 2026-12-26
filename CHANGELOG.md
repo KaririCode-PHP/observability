@@ -4,6 +4,12 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Fixed
+
+- Metric series with delimiter-like label data no longer collapse into the same
+  counter, gauge or histogram. The registry escapes names and values in its
+  canonical series keys; ordinary keys and exported label data are unchanged.
+
 ## [7.0.0] - 2026-12-22
 
 A major release: `fromConfigReader()` lets a reader's failure through and
