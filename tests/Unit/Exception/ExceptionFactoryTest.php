@@ -242,14 +242,19 @@ final class ExceptionFactoryTest extends TestCase
                 self::assertInstanceOf(ExceptionInterface::class, $exception);
                 $checked[$exception->getCode()] = true;
 
-                foreach ($factory->getParameters() as $parameter) {
-                    if (!in_array($parameter->getName(), self::IDENTIFIER_PARAMETERS, true)) {
-                        self::assertStringNotContainsString("«{$parameter->getName()}»", $exception->getMessage(), "{$class->getShortName()}::{$factory->getName()}");
-                    }
-                }
+                self::assertRejectedParametersAreNotEchoed($factory, $exception, $class->getShortName());
             }
         }
 
         self::assertCount(count(ObCode::cases()), $checked, 'Every code must have a factory that is exercised');
+    }
+
+    private static function assertRejectedParametersAreNotEchoed(\ReflectionMethod $factory, ExceptionInterface $exception, string $className): void
+    {
+        foreach ($factory->getParameters() as $parameter) {
+            if (!in_array($parameter->getName(), self::IDENTIFIER_PARAMETERS, true)) {
+                self::assertStringNotContainsString("«{$parameter->getName()}»", $exception->getMessage(), "{$className}::{$factory->getName()}");
+            }
+        }
     }
 }
