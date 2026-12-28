@@ -13,6 +13,7 @@ use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\ValueObject\LogEntry;
 use KaririCode\Observability\ValueObject\RequestId;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -89,6 +90,7 @@ final class LogProcessorTest extends TestCase
 
     // ── RedactionProcessor ───────────────────────────────────────────────
 
+    #[Group('fail-closed')]
     #[Test]
     public function redactionMasksEmail(): void
     {
@@ -100,6 +102,7 @@ final class LogProcessorTest extends TestCase
         $this->assertStringContainsString('[EMAIL_REDACTED]', $result->message);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function redactionMasksCpf(): void
     {
@@ -110,6 +113,7 @@ final class LogProcessorTest extends TestCase
         $this->assertStringContainsString('[CPF_REDACTED]', $result->message);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function redactionMasksBearerToken(): void
     {
@@ -120,6 +124,7 @@ final class LogProcessorTest extends TestCase
         $this->assertStringContainsString('[TOKEN_REDACTED]', $result->message);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function redactionMasksContextValues(): void
     {
@@ -130,6 +135,7 @@ final class LogProcessorTest extends TestCase
         $this->assertSame('[EMAIL_REDACTED]', $result->context['email']);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function redactionCustomPatterns(): void
     {

@@ -7,6 +7,7 @@ namespace KaririCode\Observability\Tests\Unit\Core\Tracing;
 use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Exception\InvalidSpanIdException;
 use KaririCode\Observability\Exception\InvalidTraceIdException;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -37,6 +38,7 @@ final class SpanContextTest extends TestCase
         self::assertNotSame($parentSpanId, $context->spanId);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function invalidTraceIdThrows(): void
     {
@@ -46,6 +48,7 @@ final class SpanContextTest extends TestCase
         new SpanContext(traceId: 'invalid', spanId: bin2hex(random_bytes(8)));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function invalidSpanIdThrows(): void
     {
@@ -68,6 +71,7 @@ final class SpanContextTest extends TestCase
         self::assertSame($original->spanId, $restored->spanId);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function fromTraceparentReturnsNullOnInvalid(): void
     {

@@ -15,6 +15,7 @@ use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\ValueObject\LogEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -30,6 +31,7 @@ final class RedactorTest extends TestCase
         }
     }
 
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('namesOfSecrets')]
     public function aValueIsMaskedByItsNameWhateverItHolds(string $name): void
@@ -78,9 +80,9 @@ final class RedactorTest extends TestCase
         yield 'a cut private key' => ["{$fence('BEGIN', '')}\nMIIE", '[PRIVATE_KEY_REDACTED]'];
         yield 'company number' => ['CNPJ 12.345.678/0001-90', 'CNPJ [CNPJ_REDACTED]'];
         yield 'card' => ['paid with 4111 1111 1111 1111', 'paid with [CARD_REDACTED]'];
-        yield 'prose' => ['Unexpected token: } at line 3 of https://example.com/a:b', 'Unexpected token: } at line 3 of https://example.com/a:b'];
     }
 
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('textsWithSecrets')]
     public function secretsInsideTextAreMaskedAndASecondPassChangesNothing(string $text, string $expected): void
@@ -92,6 +94,15 @@ final class RedactorTest extends TestCase
         self::assertSame($expected, $redactor->attribute('note', $text));
     }
 
+    #[Test]
+    public function proseThatOnlyMentionsATokenStays(): void
+    {
+        $text = 'Unexpected token: } at line 3 of https://example.com/a:b';
+
+        self::assertSame($text, new Redactor()->text($text));
+    }
+
+    #[Group('fail-closed')]
     #[Test]
     public function nestedArraysAndPlainObjectsFollowTheSameRule(): void
     {
@@ -125,6 +136,7 @@ final class RedactorTest extends TestCase
         self::assertSame(1.5, $fields['n']);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function aCycleStopsAtTheDepthLimit(): void
     {
@@ -137,6 +149,7 @@ final class RedactorTest extends TestCase
         self::assertSame(32, substr_count($written, '"next"'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function theProcessorMasksTheContextAndKeepsTheRestOfTheEntry(): void
     {
@@ -148,6 +161,7 @@ final class RedactorTest extends TestCase
         self::assertSame([$entry->level, $entry->timestamp, $entry->channel], [$result->level, $result->timestamp, $result->channel]);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function noSecretOfASpanReachesTheExporter(): void
     {

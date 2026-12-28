@@ -24,7 +24,7 @@ Mutation testing needs pcov or Xdebug.
 | `composer complexity` | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4 (`tools/complexity-baseline.json` may only shrink, and is empty) |
 | `composer test` / `composer test-conformance` | green |
 | `composer mutation` | MSI ≥ 80 and covered MSI ≥ 80 |
-| `composer security` | valid manifest, no advisories, no secrets, `fail-closed` group green |
+| `composer security` | valid manifest, no advisories, no secrets, and the tests that inject a fault or a hostile input into a security path (`kcode test --group=fail-closed`) end in a refusal |
 
 Update `docs/quality/QD-V433-COMPLIANCE.md` when a gate result changes.
 

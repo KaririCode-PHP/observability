@@ -15,6 +15,7 @@ use KaririCode\Observability\Core\Security\SecurityEventRecorder;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Exception\InvalidSecurityEventException;
 use KaririCode\Observability\Provider\ObservabilityServiceProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -47,6 +48,7 @@ final class SecurityEventTest extends TestCase
         );
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function argumentsCannotInjectSeparatorsOrLines(): void
     {
@@ -59,6 +61,7 @@ final class SecurityEventTest extends TestCase
         ]);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function anInvalidTypeIsRejected(): void
     {
@@ -66,6 +69,26 @@ final class SecurityEventTest extends TestCase
         $this->expectExceptionCode(8216);
 
         new SecurityEvent('Login Failed', LogLevel::Warning, 'User login failed');
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aTypeWithALineBreakIsRejected(): void
+    {
+        $this->expectException(InvalidSecurityEventException::class);
+
+        new SecurityEvent("authn_login_fail\n", LogLevel::Warning, 'User login failed');
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function everyControlCharacterAndSeparatorOfAnArgumentIsReplaced(): void
+    {
+        $hostile = ':,' . implode('', array_map(chr(...), [...range(0, 31), 127]));
+        $event = new SecurityEvent('input_validation_fail', LogLevel::Warning, 'Submitted data failed validation', $hostile, "bad\xFFbytes", 'last');
+
+        self::assertSame('input_validation_fail:' . str_repeat('_', 35) . ',,last', $event->vocabulary());
+        self::assertSame([str_repeat('_', 35), '', 'last'], $event->arguments);
     }
 
     #[Test]
