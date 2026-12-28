@@ -40,8 +40,10 @@
 
 ## Quality
 
+- [QD-V480 compliance](quality/QD-V480-COMPLIANCE.md) — quality record against Specification 4.8.1
+- [QD-V460 compliance](quality/QD-V460-COMPLIANCE.md) — quality record against Specification 4.6
 - [QD-V433 compliance](quality/QD-V433-COMPLIANCE.md) — gates and rules of Spec V4.3.3, measured
-- [REVIEW-003](quality/REVIEW-003-v433-alignment.md) — V4.3.3 and contract 2.11 alignment (current)
+- [REVIEW-003](quality/REVIEW-003-v433-alignment.md) — V4.3.3 and contract 2.11 alignment (the last review)
 - [REVIEW-002](quality/REVIEW-002-verified-review.md) — verified review (superseded)
 - [REVIEW-001](quality/REVIEW-001-deep-review.md) — static review (superseded)
 
