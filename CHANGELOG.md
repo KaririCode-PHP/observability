@@ -16,6 +16,8 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ### Fixed
 
+- `FileHandler::rotate()` deletes only the files it names for that channel:
+  rotating `app` also deleted the old files of a channel such as `app-http`.
 - `JsonExporter` writes a `LogEntry`, with the level by its name; it threw a
   `JsonException`.
 - A failure of the exporter of a `BufferedLogger` no longer reaches the

@@ -429,7 +429,7 @@ $logger->addProcessor(new FingerprintProcessor());                      // log.f
 $logger->addHandler(new StreamHandler());
 ```
 
-`FileHandler`, in place of `StreamHandler`, writes one file per channel and day; it deletes old files only when a scheduled job calls its `rotate()`. A processor returning `null` drops the entry. Through the provider, redaction is on by default and `logging.redaction = false` is rejected when `environment` is `production` (8215). It masks a value whole when its name announces a secret (`password`, `X-Api-Key`, `Authorization`) and searches the rest for credentials and personal data; spans follow the same rule, always ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)). For custom redaction, pass the patterns: `new RedactionProcessor(['/\bSSN-\d{3}-\d{2}-\d{4}\b/' => '[SSN_REDACTED]'])`.
+`FileHandler`, in place of `StreamHandler`, writes one file per channel and day; it deletes old files only when a scheduled job calls its `rotate()`, which takes one channel and only the files the handler names for it. A processor returning `null` drops the entry. Through the provider, redaction is on by default and `logging.redaction = false` is rejected when `environment` is `production` (8215). It masks a value whole when its name announces a secret (`password`, `X-Api-Key`, `Authorization`) and searches the rest for credentials and personal data; spans follow the same rule, always ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)). For custom redaction, pass the patterns: `new RedactionProcessor(['/\bSSN-\d{3}-\d{2}-\d{4}\b/' => '[SSN_REDACTED]'])`.
 
 ### PSR-3
 

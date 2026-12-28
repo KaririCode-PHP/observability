@@ -17,15 +17,15 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * last change is older than maxDays, and is meant for a scheduled job.
  *
  * Preconditions: basePath is writable, or creatable (the handler creates it
- * with mode 0755); it holds log files only, since rotate() deletes by
- * name pattern.
+ * with mode 0755); every file there named as this handler names one is a
+ * log file, since rotate() deletes by name.
  *
  * Thread-safety: appends with one write per line; several processes may
  * append to the same file.
  *
- * Side effects: opens and appends to the day's file; rotate() deletes
- * every old file named `<channel>-*.log`, so rotating "app" also deletes
- * those of a channel "app-http".
+ * Side effects: opens and appends to the day's file; rotate() deletes the
+ * old files named `<channel>-<Y-m-d>.log` and no other: rotating "app"
+ * keeps those of a channel "app-http".
  *
  * Example:
  *
@@ -86,11 +86,9 @@ final class FileHandler implements LogHandler
 
     public function rotate(string $channel = 'app'): void
     {
-        $pattern = $this->basePath . '/' . $channel . '-*.log';
         $cutoff = strtotime("-{$this->maxDays} days");
 
-        $files = glob($pattern);
-        foreach ($files === false ? [] : $files as $file) {
+        foreach ($this->filesOf($channel) as $file) {
             if (filemtime($file) < $cutoff) {
                 @unlink($file);
             }
@@ -102,6 +100,20 @@ final class FileHandler implements LogHandler
     private function resolveFilePath(string $channel): string
     {
         return $this->basePath . '/' . $channel . '-' . date('Y-m-d') . '.log';
+    }
+
+    /** @return list<string> the paths resolveFilePath() has given for the channel, whatever the day */
+    private function filesOf(string $channel): array
+    {
+        $prefix = $this->basePath . '/' . $channel . '-';
+        $directory = dirname($prefix);
+        $name = '/\A' . preg_quote(basename($prefix), '/') . '\d{4}-\d{2}-\d{2}\.log\z/';
+        $entries = is_dir($directory) ? scandir($directory) : [];
+
+        return array_map(
+            static fn(string $file): string => $directory . '/' . $file,
+            array_values(array_filter($entries === false ? [] : $entries, static fn(string $file): bool => preg_match($name, $file) === 1)),
+        );
     }
 
     /** @return resource */
