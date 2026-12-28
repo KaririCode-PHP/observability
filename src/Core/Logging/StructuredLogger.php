@@ -129,49 +129,49 @@ final class StructuredLogger implements EntryRecorder
     #[\Override]
     public function emergency(string $message, array $context = []): void
     {
-        $this->log(level: LogLevel::Emergency, message: $message, context: $context);
+        $this->record(level: LogLevel::Emergency, message: $message, context: $context);
     }
 
     #[\Override]
     public function alert(string $message, array $context = []): void
     {
-        $this->log(level: LogLevel::Alert, message: $message, context: $context);
+        $this->record(level: LogLevel::Alert, message: $message, context: $context);
     }
 
     #[\Override]
     public function critical(string $message, array $context = []): void
     {
-        $this->log(level: LogLevel::Critical, message: $message, context: $context);
+        $this->record(level: LogLevel::Critical, message: $message, context: $context);
     }
 
     #[\Override]
     public function error(string $message, array $context = []): void
     {
-        $this->log(level: LogLevel::Error, message: $message, context: $context);
+        $this->record(level: LogLevel::Error, message: $message, context: $context);
     }
 
     #[\Override]
     public function warning(string $message, array $context = []): void
     {
-        $this->log(level: LogLevel::Warning, message: $message, context: $context);
+        $this->record(level: LogLevel::Warning, message: $message, context: $context);
     }
 
     #[\Override]
     public function notice(string $message, array $context = []): void
     {
-        $this->log(level: LogLevel::Notice, message: $message, context: $context);
+        $this->record(level: LogLevel::Notice, message: $message, context: $context);
     }
 
     #[\Override]
     public function info(string $message, array $context = []): void
     {
-        $this->log(level: LogLevel::Info, message: $message, context: $context);
+        $this->record(level: LogLevel::Info, message: $message, context: $context);
     }
 
     #[\Override]
     public function debug(string $message, array $context = []): void
     {
-        $this->log(level: LogLevel::Debug, message: $message, context: $context);
+        $this->record(level: LogLevel::Debug, message: $message, context: $context);
     }
 
     // ── Internal ─────────────────────────────────────────────────────────
