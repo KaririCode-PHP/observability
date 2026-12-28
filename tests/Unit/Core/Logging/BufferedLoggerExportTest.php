@@ -18,6 +18,7 @@ use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Core\Logging\WrittenEntry;
 use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\SpanContext;
+use KaririCode\Observability\Core\Tracing\SpanOptions;
 use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
@@ -35,6 +36,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(BufferedLogger::class)]
 #[CoversClass(JsonExporter::class)]
+#[CoversClass(JsonFormatter::class)]
 #[CoversClass(RateLimitedLogger::class)]
 #[CoversClass(StructuredLogger::class)]
 #[CoversClass(WrittenEntry::class)]
@@ -163,7 +165,10 @@ final class BufferedLoggerExportTest extends TestCase
         $entry = new LogEntry(level: LogLevel::Warning, message: 'Payment retried', context: ['attempt' => 2], timestamp: 0.0, channel: 'orders');
 
         try {
-            $span = new Span(new SpanContext(traceId: str_repeat('a', 32), spanId: str_repeat('b', 16)), 'db.query', SpanKind::Client);
+            $context = new SpanContext(traceId: str_repeat('a', 32), spanId: str_repeat('b', 16), parentSpanId: str_repeat('c', 16));
+            $span = new Span($context, 'db.query', SpanKind::Client, new SpanOptions(clock: new FrozenClock(startNanos: 5)));
+            $span->setAttribute('db.system', 'mysql')->addEvent('retry', ['n' => 1]);
+            $span->end();
             $exporter = new JsonExporter($file);
             self::assertTrue($exporter->export([$entry, $span, ['n' => 1]]));
             $exporter->shutdown();
@@ -172,7 +177,12 @@ final class BufferedLoggerExportTest extends TestCase
             self::assertCount(3, $lines);
             self::assertSame(new JsonFormatter()->format($entry), $lines[0]);
             self::assertStringContainsString('"level":"Warning"', $lines[0]);
-            self::assertStringContainsString('"name":"db.query","kind":"Client"', $lines[1]);
+            self::assertSame(
+                '{"trace_id":"' . str_repeat('a', 32) . '","span_id":"' . str_repeat('b', 16) . '","parent_id":"' . str_repeat('c', 16)
+                    . '","name":"db.query","kind":"Client","status":"Unset","start_ns":5,"end_ns":5,"duration_ns":0'
+                    . ',"attributes":{"db.system":"mysql"},"events":[{"name":"retry","timestamp":5,"attributes":{"n":1}}]}',
+                $lines[1],
+            );
             self::assertSame('{"n":1}', $lines[2]);
         } finally {
             @unlink($file);

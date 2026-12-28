@@ -6,6 +6,7 @@ namespace KaririCode\Observability\Tests\Unit\Core\Redaction;
 
 use KaririCode\Observability\Core\Exporter\OtlpJsonExporter;
 use KaririCode\Observability\Core\Logging\Processor\RedactionProcessor;
+use KaririCode\Observability\Core\Redaction\RedactionPass;
 use KaririCode\Observability\Core\Redaction\Redactor;
 use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\SpanContext;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Redactor::class)]
+#[CoversClass(RedactionPass::class)]
 #[CoversClass(RedactionProcessor::class)]
 final class RedactorTest extends TestCase
 {
@@ -149,6 +151,20 @@ final class RedactorTest extends TestCase
         self::assertSame(32, substr_count($written, '"next"'));
     }
 
+    #[Group('fail-closed')]
+    #[Test]
+    public function objectsNestedTooDeepStopAtTheDepthLimit(): void
+    {
+        $node = (object) ['password' => 'hunter2'];
+        foreach (range(1, 40) as $ignored) {
+            $node = (object) ['next' => $node];
+        }
+
+        $written = json_encode(new Redactor()->fields(['node' => $node]), JSON_THROW_ON_ERROR);
+
+        self::assertSame('{"node":' . str_repeat('{"next":', 32) . '"[DEPTH_LIMIT]"' . str_repeat('}', 33), $written);
+    }
+
     /** An order whose items refer to the order: each path through it was another copy of the whole order. */
     #[Group('fail-closed')]
     #[Test]
@@ -240,7 +256,8 @@ final class RedactorTest extends TestCase
         );
 
         $shared = (object) ['list' => range(1, 4_997)];
-        self::assertSame(['a' => $shared, 'b' => $shared, 'c' => 1, 'd' => 2], $redactor->fields(['a' => $shared, 'b' => $shared, 'c' => 1, 'd' => 2]));
+        $whole = ['c' => 1, 'd' => 2, 'a' => $shared, 'b' => $shared];
+        self::assertSame($whole, $redactor->fields($whole), 'ten thousand again, the shared object counted twice');
         self::assertSame(['a' => $shared, 'b' => $shared, 'c' => 1, 'd' => 2, 'e' => '[ITEM_LIMIT]'], $redactor->fields(['a' => $shared, 'b' => $shared, 'c' => 1, 'd' => 2, 'e' => 3]));
         self::assertSame(['a' => $shared, 'x' => [1, 2, 3], 'b' => '[ITEM_LIMIT]', 'c' => '[ITEM_LIMIT]'], $redactor->fields(['a' => $shared, 'x' => [1, 2, 3], 'b' => $shared, 'c' => 1, 'd' => 2]));
     }
