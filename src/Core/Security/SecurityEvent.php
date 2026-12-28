@@ -46,7 +46,7 @@ use KaririCode\Observability\Exception\InvalidSecurityEventException;
  */
 final readonly class SecurityEvent
 {
-    private const string TYPE_PATTERN = '/^[a-z][a-z0-9_]{0,63}$/';
+    private const string TYPE_PATTERN = '/^[a-z][a-z0-9_]{0,63}\z/';
 
     private const int MAX_ARGUMENT_LENGTH = 128;
 

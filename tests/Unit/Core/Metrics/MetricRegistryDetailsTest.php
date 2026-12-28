@@ -8,6 +8,7 @@ use KaririCode\Observability\Core\Metrics\Exemplar;
 use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Exception\InvalidMetricNameException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -37,6 +38,15 @@ final class MetricRegistryDetailsTest extends TestCase
         $this->expectExceptionCode(8220);
 
         $record(new MetricRegistry(), new Exemplar('4bf92f3577b34da6a3ce929d0e0e4736', '00f067aa0ba902b7', 1.0));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aNameWithALineBreakIsRejected(): void
+    {
+        $this->expectException(InvalidMetricNameException::class);
+
+        new MetricRegistry()->increment("jobs_total\n");
     }
 
     #[Test]

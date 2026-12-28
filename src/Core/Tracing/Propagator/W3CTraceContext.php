@@ -16,7 +16,8 @@ use KaririCode\Observability\Core\Tracing\SpanContext;
  * propagated unchanged, as the specification requires of intermediaries.
  *
  * Preconditions: extract() receives untrusted headers; a malformed
- * traceparent yields null, never an exception.
+ * traceparent yields null, never an exception, and a tracestate that is
+ * not printable ASCII is left out.
  *
  * Thread-safety: stateless.
  *
@@ -44,6 +45,9 @@ final class W3CTraceContext implements Propagator
     private const string TRACEPARENT = 'traceparent';
     private const string TRACESTATE = 'tracestate';
 
+    /** Printable ASCII and tabs, all that a tracestate may hold (§3.3.1). */
+    private const string HEADER_TEXT = '/\A[\x20-\x7E\t]+\z/';
+
     #[\Override]
     public function inject(SpanContext $context, array $carrier = []): array
     {
@@ -69,7 +73,7 @@ final class W3CTraceContext implements Propagator
         $context = SpanContext::fromTraceparent($traceparent);
         $traceState = $headers[self::TRACESTATE] ?? $headers['http_tracestate'] ?? '';
 
-        return $context !== null && $traceState !== ''
+        return $context !== null && preg_match(self::HEADER_TEXT, $traceState) === 1
             ? $context->withTraceState($traceState)
             : $context;
     }

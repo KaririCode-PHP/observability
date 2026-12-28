@@ -44,9 +44,9 @@ use KaririCode\Observability\Exception\InvalidTraceIdException;
  */
 final readonly class SpanContext
 {
-    private const string TRACE_ID_PATTERN = '/^[0-9a-f]{32}$/';
-    private const string SPAN_ID_PATTERN = '/^[0-9a-f]{16}$/';
-    private const string HEX_BYTE_PATTERN = '/^[0-9a-f]{2}$/';
+    private const string TRACE_ID_PATTERN = '/^[0-9a-f]{32}\z/';
+    private const string SPAN_ID_PATTERN = '/^[0-9a-f]{16}\z/';
+    private const string HEX_BYTE_PATTERN = '/^[0-9a-f]{2}\z/';
 
     public function __construct(
         public string $traceId,

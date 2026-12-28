@@ -53,7 +53,7 @@ use KaririCode\Observability\Exception\NegativeIncrementException;
  */
 final class MetricRegistry implements MetricCollector
 {
-    private const string NAME_PATTERN = '/^[a-zA-Z_:][a-zA-Z0-9_:.]*$/';
+    private const string NAME_PATTERN = '/^[a-zA-Z_:][a-zA-Z0-9_:.]*\z/';
 
     /** @var array<string, Counter> */
     private array $counters = [];

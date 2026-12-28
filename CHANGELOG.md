@@ -13,6 +13,9 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   application is redacted with the built-in rule. An entry that the wrapped
   logger drops is no longer exported. Update when you use `BufferedLogger`
   with an exporter.
+- Trace headers, an `X-Request-ID`, a metric name and the type of a
+  `SecurityEvent` that end in a line break are refused. A malformed B3 parent
+  id and a `tracestate` with control characters are left out of the context.
 
 ### Fixed
 
@@ -31,6 +34,8 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ### Changed
 
+- The `fail-closed` group also covers redaction, trace headers, the classes the
+  queue worker restores and the arguments of security events.
 - Composer suggests `ext-pdo`, which `DatabaseCheck` needs, and no longer
   `ext-apcu`, which nothing used.
 - Adopt KaririCode DevKit 1.14.0 and its first-party cognitive complexity checks (Specification 4.10.1, E-099), replacing the abandoned external rule. CI PHAR pins and the tool lock are updated; the analysis scope and complexity limits are unchanged.

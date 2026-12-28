@@ -41,7 +41,7 @@ use Random\Randomizer;
  */
 final readonly class RequestId
 {
-    private const string PATTERN = '/^[A-Za-z0-9._-]{1,128}$/';
+    private const string PATTERN = '/^[A-Za-z0-9._-]{1,128}\z/';
 
     private function __construct(
         public string $value,

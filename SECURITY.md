@@ -33,6 +33,8 @@ Security-relevant behaviour of this package (ASVS 5.0 V16 map:
 - queue payloads can be signed with HMAC-SHA-256, with key rotation, and
   are unserialized with an allow-list of classes (ADR-017);
 - a malformed or hostile `X-Request-ID` is replaced, not copied into logs;
+- a malformed `traceparent` or B3 header starts no context, and what is not an
+  identifier in them never reaches a log or an outgoing call;
 - exception messages never repeat a rejected value, and export failures
   never name the endpoint, which may hold credentials (Spec V4.3.3 E-047);
 - security events follow the OWASP Logging Vocabulary and are never rate
@@ -50,8 +52,8 @@ with the application. Requirement texts:
 
 | Requirement | Level | What the package does | Left to the application | Evidence |
 |---|---|---|---|---|
-| V1.5.2 safe deserialization | 2 | `QueueWorker` checks the HMAC before `unserialize()` runs, so an unsigned, altered or foreign payload never reaches it, and then restores only the classes in `allowed_classes` | configure a `PayloadSigner` on producers and workers | `PayloadSigningTest::theWorkerExportsSignedBatchesAndDropsEverythingElse`, `QueueExporterTest::payloadWithDisallowedClassesIsDropped` |
-| V2.2.1 input validation | 1 | an incoming `X-Request-ID` is kept only when it matches `[A-Za-z0-9._-]{1,128}`; otherwise a new one replaces it and, with a recorder, `input_validation_fail` is reported | — | `SettingsTest::requestIdsAcceptOnlySafeCharacters`, `MiddlewareTest::requestIdMiddlewareReplacesAnIdThatCouldInjectLogLines` |
+| V1.5.2 safe deserialization | 2 | `QueueWorker` checks the HMAC before `unserialize()` runs, so an unsigned, altered or foreign payload never reaches it, and then restores only the classes in `allowed_classes` | configure a `PayloadSigner` on producers and workers | `PayloadSigningTest::theWorkerExportsSignedBatchesAndDropsEverythingElse`, `QueueExporterTest::payloadWithDisallowedClassesIsDropped`, `theWorkerRunsNoCodeOfAClassOutsideTheAllowList` |
+| V2.2.1 input validation | 1 | an incoming `X-Request-ID` is kept only when it matches `[A-Za-z0-9._-]{1,128}`; otherwise a new one replaces it and, with a recorder, `input_validation_fail` is reported; trace headers must match the W3C or B3 format | — | `HostileHeadersTest`, `SettingsTest::requestIdsAcceptOnlySafeCharacters`, `MiddlewareTest::requestIdMiddlewareReplacesAnIdThatCouldInjectLogLines` |
 | V11.1.1 key lifecycle | 2 | `PayloadSigner` takes a current key and previous keys, so keys rotate without dropping queued envelopes | write the key management policy and remove a previous key once the queue is drained | `PayloadSigningTest::rotationAcceptsThePreviousKeyUntilItIsDropped` |
 | V11.2.1, V11.4.1 validated implementation, approved hash | 2 | the MAC is `hash_hmac('sha256')` from PHP's hash extension, compared with `hash_equals()` | — | `PayloadSigningTest::aSignedPayloadVerifiesAndAnAlteredOneDoesNot`, `PropertyTest::signedEnvelopesVerifyAndAnySingleByteChangeIsRejected` |
 | V11.2.3 128-bit security | 2 | every accepted key, current or previous, must be at least 32 bytes (8208) | generate keys with a CSPRNG | `PayloadSigningTest::aShortKeyIsRejected`, `everyAcceptedKeyMustBeLongEnough` |
