@@ -167,12 +167,14 @@ final class Span implements SpanContract
     private static function redacted(array $attributes): array
     {
         $redactor = new Redactor();
+        // Not written into $attributes: an element that is a PHP reference is the caller's variable.
+        $redacted = [];
 
         foreach ($attributes as $name => $value) {
-            $attributes[$name] = $redactor->attribute($name, $value);
+            $redacted[$name] = $redactor->attribute($name, $value);
         }
 
-        return $attributes;
+        return $redacted;
     }
 
     /**

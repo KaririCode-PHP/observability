@@ -24,6 +24,9 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 - `MetricsMiddleware` labels a method that is not one of HTTP (RFC 9110, PATCH and
   QUERY) `_OTHER`. Before, each method a client sent added series that a worker
   kept. A dashboard on other methods, such as those of WebDAV, sees them together.
+- Recording an event on a span and adding the request ID to a log entry never change
+  the variables of the caller. Before, both wrote through the PHP references in the
+  array they were given.
 - `BufferedLogger` exports each entry as the wrapped logger wrote it, after
   its processors, redaction included. The copy for a `Logger` of the
   application is redacted with the built-in rule. An entry that the wrapped

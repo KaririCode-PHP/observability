@@ -68,15 +68,15 @@ final class ContextEnrichmentProcessor implements LogProcessor
         $current = $this->contextStorage === null ? null : CurrentContext::of($this->contextStorage);
         $requestId = $this->contextStorage?->find(RequestId::class);
 
-        $context = array_merge($entry->context, ['hostname' => $this->hostname, 'pid' => $this->pid]);
+        $added = ['hostname' => $this->hostname, 'pid' => $this->pid];
         if ($requestId !== null) {
-            $context['request_id'] = $requestId->value;
+            $added['request_id'] = $requestId->value;
         }
 
         return new LogEntry(
             level: $entry->level,
             message: $entry->message,
-            context: $context,
+            context: array_merge($entry->context, $added),
             timestamp: $entry->timestamp,
             traceId: $entry->traceId ?? $current?->traceId,
             spanId: $entry->spanId ?? $current?->spanId,

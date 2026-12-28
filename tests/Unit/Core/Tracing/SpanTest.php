@@ -8,6 +8,7 @@ use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Core\Tracing\SpanOptions;
 use KaririCode\Observability\Enum\SpanKind;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -61,6 +62,18 @@ final class SpanTest extends TestCase
         $span->end();
         $span->setAttribute('key', 'value');
         self::assertSame([], $span->attributes);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function anEventNeverWritesThroughTheReferencesOfTheCaller(): void
+    {
+        $caller = ['password' => 'hunter2'];
+
+        $span = $this->createSpan()->addEvent('login', ['password' => &$caller['password']]);
+
+        self::assertSame(['password' => '[SECRET_REDACTED]'], $span->events[0]['attributes']);
+        self::assertSame('hunter2', implode('', $caller));
     }
 
     #[Test]

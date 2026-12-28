@@ -50,6 +50,19 @@ final class LogProcessorTest extends TestCase
     }
 
     #[Test]
+    public function contextEnrichmentNeverWritesThroughTheReferencesOfTheCaller(): void
+    {
+        $storage = new FiberContextStorage();
+        $storage->store(RequestId::class, RequestId::fromHeader('req-42') ?? RequestId::generate());
+        $caller = ['request_id' => 'mine'];
+
+        $result = new ContextEnrichmentProcessor($storage)->process(LogEntry::create(LogLevel::Info, 'test', ['request_id' => &$caller['request_id']]));
+
+        self::assertSame('req-42', $result->context['request_id']);
+        self::assertSame('mine', implode('', $caller));
+    }
+
+    #[Test]
     public function contextEnrichmentPreservesExistingTraceIds(): void
     {
         $storage = new FiberContextStorage();
