@@ -26,8 +26,19 @@ use KaririCode\Observability\ValueObject\Resource;
  *
  * Example:
  *
- *     $options = new TracerOptions(sampler: new ParentBasedSampler(new TraceIdRatioSampler(0.1)));
- *     $tracer  = new Tracer($exporter, $options);
+ * ```php
+ * use KaririCode\Observability\Configuration\TracerOptions;
+ * use KaririCode\Observability\Core\Sampling\ParentBasedSampler;
+ * use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ *
+ * $options = new TracerOptions(sampler: new ParentBasedSampler(new TraceIdRatioSampler(0.0)));
+ * $tracer = new Tracer(options: $options);
+ *
+ * $span = $tracer->startSpan('GET /health');
+ *
+ * assert(!$span->isRecording() && !$span->spanContext->isSampled());
+ * ```
  *
  * References: ADR-016.
  *

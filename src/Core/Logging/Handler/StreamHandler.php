@@ -23,7 +23,22 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * Side effects: opens the stream once and writes one line per entry.
  *
- * Example: `$logger->addHandler(new StreamHandler('php://stdout'));`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Logging\Handler\StreamHandler;
+ * use KaririCode\Observability\Enum\LogLevel;
+ * use KaririCode\Observability\ValueObject\LogEntry;
+ *
+ * $file = tempnam(sys_get_temp_dir(), 'log');
+ * assert($file !== false);
+ *
+ * $handler = new StreamHandler($file);
+ * $handler->handle(LogEntry::create(LogLevel::Error, 'Payment declined', ['order_id' => 7]));
+ *
+ * assert(str_contains((string) file_get_contents($file), '"level":"Error"'));
+ * unlink($file);
+ * ```
  *
  * References: SPEC-001 §7.
  *

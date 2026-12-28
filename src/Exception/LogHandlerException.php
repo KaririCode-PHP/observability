@@ -20,7 +20,23 @@ use KaririCode\Exception\RuntimeException;
  *
  * Side effects: none.
  *
- * Example: `(new FileHandler('/read-only/app.log'))($entry)` throws failed().
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Logging\Handler\StreamHandler;
+ * use KaririCode\Observability\Enum\LogLevel;
+ * use KaririCode\Observability\Exception\LogHandlerException;
+ * use KaririCode\Observability\ValueObject\LogEntry;
+ *
+ * $handler = new StreamHandler(sys_get_temp_dir() . '/missing-' . getmypid() . '/app.log');
+ *
+ * try {
+ *     $handler->handle(LogEntry::create(LogLevel::Info, 'Order placed'));
+ * } catch (LogHandlerException $refused) {
+ *     assert($refused->handler === 'StreamHandler');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-021; Spec V4.3.3 E-047.
  *

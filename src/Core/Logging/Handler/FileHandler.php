@@ -28,7 +28,21 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * Example:
  *
- *     $logger->addHandler(new FileHandler('/var/log/app', maxDays: 30));
+ * ```php
+ * use KaririCode\Observability\Core\Logging\Handler\FileHandler;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ *
+ * $directory = sys_get_temp_dir() . '/logs-' . getmypid();
+ * $logger = new StructuredLogger(channel: 'orders');
+ * $logger->addHandler(new FileHandler($directory, maxDays: 30));
+ *
+ * $logger->info('Order placed');
+ *
+ * $file = $directory . '/orders-' . date('Y-m-d') . '.log';
+ * assert(str_contains((string) file_get_contents($file), '"message":"Order placed"'));
+ * unlink($file);
+ * rmdir($directory);
+ * ```
  *
  * References: SPEC-001 §7.
  *

@@ -30,9 +30,25 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * Example:
  *
- *     $logger = new StructuredLogger(minimumLevel: LogLevel::Info, tracer: $tracer, channel: 'orders');
- *     $logger->addHandler(new StreamHandler());
- *     $logger->info('Order placed', ['order_id' => 42]);
+ * ```php
+ * use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ * use KaririCode\Observability\Enum\LogLevel;
+ *
+ * $tracer = new Tracer();
+ * $handler = new NullHandler(capture: true);
+ * $logger = new StructuredLogger(LogLevel::Info, tracer: $tracer, channel: 'orders');
+ * $logger->addHandler($handler);
+ *
+ * $span = $tracer->startSpan('checkout');
+ * $logger->debug('not recorded');
+ * $logger->info('Order placed', ['order_id' => 42]);
+ * $span->end();
+ *
+ * assert(count($handler->captured()) === 1);
+ * assert($handler->captured()[0]->traceId === $span->traceId);
+ * ```
  *
  * References: ADR-001, ADR-014; SPEC-001 §7.
  *

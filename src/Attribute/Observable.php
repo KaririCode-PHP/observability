@@ -23,8 +23,22 @@ use KaririCode\Observability\Enum\SpanKind;
  *
  * Example:
  *
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
+ * use KaririCode\Observability\Attribute\Observable;
+ *
+ * final class Gateway
+ * {
  *     #[Observable(spanName: 'payment.charge', metricName: 'payments')]
- *     public function charge(Money $amount): Receipt { ... }
+ *     public function charge(int $cents): void {}
+ * }
+ *
+ * $metadata = (new ServiceInstrumentor())->scan(Gateway::class)['charge'];
+ *
+ * assert($metadata->isTraced() && $metadata->isMetered() && $metadata->isLogged());
+ * assert($metadata->traced?->spanName === 'payment.charge');
+ * assert($metadata->metered?->metricName === 'payments');
+ * ```
  *
  * References: ADR-004; SPEC-001 §10.
  *

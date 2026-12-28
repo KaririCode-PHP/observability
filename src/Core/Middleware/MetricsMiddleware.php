@@ -28,7 +28,30 @@ use Psr\Http\Server\RequestHandlerInterface;
  * Side effects: three metric writes per request (http.server.requests,
  * http.server.responses or http.server.errors, http.server.duration_ms).
  *
- * Example: `$handler->pipe(new MetricsMiddleware($provider->metricCollectorFactory()));`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Core\Middleware\MetricsMiddleware;
+ * use Psr\Http\Message\ResponseInterface;
+ * use Psr\Http\Message\ServerRequestInterface;
+ * use Psr\Http\Server\RequestHandlerInterface;
+ *
+ * $handler = new class implements RequestHandlerInterface {
+ *     public function handle(ServerRequestInterface $request): ResponseInterface
+ *     {
+ *         return new Response(201);
+ *     }
+ * };
+ * $metrics = new MetricRegistry();
+ *
+ * (new MetricsMiddleware($metrics))->process(new ServerRequest('POST', '/orders'), $handler);
+ *
+ * $series = 'http.server.responses{method=POST,route=unmatched,status=201}';
+ * assert($metrics->collect()->counters[$series]->value() === 1.0);
+ * ```
  *
  * References: ADR-014, SPEC-001 §6.
  *

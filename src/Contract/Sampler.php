@@ -25,8 +25,19 @@ use KaririCode\Observability\Enum\SpanKind;
  *
  * Example:
  *
- *     $sampler = new ParentBasedSampler(new TraceIdRatioSampler(0.1));
- *     $result  = $sampler->shouldSample($traceId, 'GET /orders', SpanKind::Server);
+ * ```php
+ * use KaririCode\Observability\Core\Sampling\ParentBasedSampler;
+ * use KaririCode\Observability\Core\Sampling\SamplingDecision;
+ * use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
+ * use KaririCode\Observability\Enum\SpanKind;
+ *
+ * $sampler = new ParentBasedSampler(new TraceIdRatioSampler(1.0));
+ *
+ * $result = $sampler->shouldSample(str_repeat('a', 32), 'GET /orders', SpanKind::Server);
+ *
+ * assert($result->decision === SamplingDecision::RecordAndSample);
+ * assert(str_starts_with($sampler->description(), 'ParentBased'));
+ * ```
  *
  * References: ADR-002; OpenTelemetry trace SDK, sampling; SPEC-001 §5.
  *

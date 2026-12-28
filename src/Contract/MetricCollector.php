@@ -26,9 +26,18 @@ use KaririCode\Observability\Core\Metrics\MetricSnapshot;
  *
  * Example:
  *
- *     $metrics->increment('http_requests_total', labels: ['method' => 'GET']);
- *     $metrics->histogram('http_request_duration_ms', 12.5);
- *     $snapshot = $metrics->collect();
+ * ```php
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ *
+ * $metrics = new MetricRegistry();
+ * $metrics->increment('http_requests_total', labels: ['method' => 'GET']);
+ * $metrics->histogram('http_request_duration_ms', 12.5);
+ * $metrics->gauge('queue_depth', 7);
+ *
+ * $snapshot = $metrics->collect();
+ * assert($snapshot->gauges['queue_depth']->value() === 7.0);
+ * assert($snapshot->histograms['http_request_duration_ms']->count() === 1);
+ * ```
  *
  * References: ADR-001, ADR-010, ADR-016; OpenMetrics 1.0; SPEC-001 §6.
  *

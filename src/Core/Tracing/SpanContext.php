@@ -26,8 +26,17 @@ use KaririCode\Observability\Exception\InvalidTraceIdException;
  *
  * Example:
  *
- *     $context = SpanContext::fromTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
- *     $sampled = $context?->isSampled();   // true
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ *
+ * $context = SpanContext::fromTraceparent(
+ *     '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
+ * );
+ *
+ * assert($context?->isSampled() === true);
+ * assert($context->toTraceparent() === '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
+ * assert(SpanContext::fromTraceparent('not-a-traceparent') === null);
+ * ```
  *
  * References: ADR-002, ADR-011; W3C Trace Context Level 1 §3.2.
  *

@@ -19,7 +19,22 @@ use KaririCode\Observability\Enum\SpanKind;
  *
  * Side effects: none.
  *
- * Example: `$publisher->onSpanStarted($span);   // dispatches a SpanStartedEvent`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ * use KaririCode\Observability\Event\SpanStartedEvent;
+ * use KaririCode\Observability\Integration\ObservabilityEventPublisher;
+ *
+ * $events = [];
+ * $publisher = new ObservabilityEventPublisher(function (object $event) use (&$events): void {
+ *     $events[] = $event;
+ * });
+ *
+ * $publisher->onSpanStarted((new Tracer())->startSpan('orders.checkout'));
+ *
+ * assert($events[0] instanceof SpanStartedEvent && $events[0]->name === 'orders.checkout');
+ * ```
  *
  * References: ADR-007, ADR-011; PSR-14.
  *

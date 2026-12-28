@@ -24,8 +24,22 @@ use KaririCode\Observability\Attribute\Traced;
  *
  * Example:
  *
- *     $metadata = $instrumentor->scan(OrderService::class)['place'];
- *     $metadata->isTraced();   // true when #[Traced] or #[Observable] is present
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
+ * use KaririCode\Observability\Attribute\Traced;
+ *
+ * final class OrderService
+ * {
+ *     #[Traced]
+ *     public function placeOrder(): void {}
+ * }
+ *
+ * $metadata = (new ServiceInstrumentor())->scan(OrderService::class)['placeOrder'];
+ *
+ * assert($metadata->isTraced() && !$metadata->isMetered());
+ * assert($metadata->defaultSpanName === 'order_service.place_order');
+ * assert($metadata->qualifiedName() === 'OrderService::placeOrder');
+ * ```
  *
  * References: ADR-004, ADR-016.
  *

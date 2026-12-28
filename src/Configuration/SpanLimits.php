@@ -20,7 +20,20 @@ namespace KaririCode\Observability\Configuration;
  *
  * Side effects: none.
  *
- * Example: `new TracerOptions(spanLimits: new SpanLimits(maxAttributes: 64))`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Configuration\SpanLimits;
+ * use KaririCode\Observability\Configuration\TracerOptions;
+ * use KaririCode\Observability\Core\Tracing\Span;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ *
+ * $tracer = new Tracer(options: new TracerOptions(spanLimits: new SpanLimits(maxAttributes: 1)));
+ * $span = $tracer->startSpan('import');
+ * $span->setAttribute('file', 'orders.csv')->setAttribute('rows', 120);
+ *
+ * assert($span instanceof Span && $span->attributes === ['file' => 'orders.csv']);
+ * ```
  *
  * References: OpenTelemetry trace SDK, span limits; ADR-016.
  *

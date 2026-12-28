@@ -18,7 +18,17 @@ namespace KaririCode\Observability\Enum;
  *
  * Side effects: none.
  *
- * Example: `$tracer->startSpan('GET /orders', SpanKind::Server)`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ * use KaririCode\Observability\Enum\SpanKind;
+ *
+ * $span = (new Tracer())->startSpan('GET /orders', SpanKind::Server);
+ *
+ * assert($span->kind === SpanKind::Server);
+ * $span->end();
+ * ```
  *
  * References: OpenTelemetry trace API, SpanKind; OTLP trace proto.
  *

@@ -17,7 +17,27 @@ use KaririCode\Observability\Exception\InvalidSettingException;
  *
  * Side effects: none.
  *
- * Example: `new LogRate(perSecond: 500.0, burst: 1000.0)`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Configuration\LogRate;
+ * use KaririCode\Observability\Core\FrozenClock;
+ * use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Integration\RateLimitedLogger;
+ *
+ * $handler = new NullHandler(capture: true);
+ * $structured = new StructuredLogger();
+ * $structured->addHandler($handler);
+ *
+ * $rate = new LogRate(perSecond: 1.0, burst: 2.0);
+ * $logger = new RateLimitedLogger($structured, rate: $rate, clock: new FrozenClock());
+ * foreach (range(1, 5) as $n) {
+ *     $logger->info("cache miss {$n}");
+ * }
+ *
+ * assert(count($handler->captured()) === 2 && $logger->droppedCount === 3);
+ * ```
  *
  * References: ADR-013; token bucket (Turner, 1986).
  *

@@ -32,8 +32,25 @@ use KaririCode\Observability\Enum\LogLevel;
  *
  * Example:
  *
- *     $worker = new QueueWorker($otlp, $queue, new QueueWorkerOptions(batchSize: 500));
- *     $worker->run(static fn(): bool => $stopping);
+ * ```php
+ * use KaririCode\Observability\Contract\TelemetryQueue;
+ * use KaririCode\Observability\Core\Exporter\NullExporter;
+ * use KaririCode\Observability\Integration\QueueExporter;
+ * use KaririCode\Observability\Integration\QueueWorker;
+ *
+ * $queue = new class implements TelemetryQueue {
+ *     public array $pushed = [];
+ *     public function push(string $channel, string $payload): void { $this->pushed[] = $payload; }
+ *     public function pop(string $channel): ?string { return array_shift($this->pushed); }
+ * };
+ * (new QueueExporter(new NullExporter(), $queue))->export(['span-1']);
+ * $backend = new NullExporter();
+ * $worker = new QueueWorker($backend, $queue);
+ *
+ * $worker->run(static fn(): bool => $backend->exportCount() === 1);
+ *
+ * assert($queue->pushed === []);
+ * ```
  *
  * References: ADR-006, ADR-013, ADR-017, ADR-018.
  *

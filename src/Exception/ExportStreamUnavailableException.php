@@ -19,8 +19,22 @@ use KaririCode\Exception\RuntimeException;
  *
  * Side effects: none.
  *
- * Example: a JsonExporter on an unwritable path throws cannotOpen() on its
- * first export.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Exporter\JsonExporter;
+ * use KaririCode\Observability\Exception\ExportStreamUnavailableException;
+ * use KaririCode\Observability\Exception\ObCode;
+ *
+ * $exporter = new JsonExporter(sys_get_temp_dir() . '/missing-' . getmypid() . '/spans.ndjson');
+ *
+ * try {
+ *     $exporter->export([]);
+ * } catch (ExportStreamUnavailableException $refused) {
+ *     assert($refused->errorCode === ObCode::ExportStreamUnavailable);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-005, ADR-021, ADR-024; Specification 4.8.1 E-047.
  *

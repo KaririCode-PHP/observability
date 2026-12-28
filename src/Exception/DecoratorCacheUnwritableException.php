@@ -19,8 +19,20 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Side effects: none.
  *
- * Example: a provider without instrumentation.cache_dir throws
- * notAWritableDirectory() when it decorates.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Exception\DecoratorCacheUnwritableException;
+ * use KaririCode\Observability\Exception\ObCode;
+ * use KaririCode\Observability\Provider\ObservabilityServiceProvider;
+ *
+ * try {
+ *     (new ObservabilityServiceProvider())->decoratorFactory();   // no instrumentation.cache_dir
+ * } catch (DecoratorCacheUnwritableException $refused) {
+ *     assert($refused->errorCode === ObCode::DecoratorCacheUnwritable);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-008, ADR-021, ADR-024; Specification 4.8.1 §8.4.
  *

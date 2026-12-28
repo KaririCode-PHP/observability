@@ -20,7 +20,18 @@ use KaririCode\Observability\Enum\MetricType;
  *
  * Side effects: none.
  *
- * Example: `$point = MetricPoint::gauge('queue_depth', 12.0, ['queue' => 'mail']);`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\FrozenClock;
+ * use KaririCode\Observability\Enum\MetricType;
+ * use KaririCode\Observability\ValueObject\MetricPoint;
+ *
+ * $point = MetricPoint::gauge('queue_depth', 12.0, ['queue' => 'mail'], new FrozenClock());
+ *
+ * assert($point->type === MetricType::Gauge && $point->value === 12.0);
+ * assert($point->timestamp === 1.0);   // the clock's nanotime, in seconds
+ * ```
  *
  * References: ADR-016; OpenMetrics 1.0.
  *

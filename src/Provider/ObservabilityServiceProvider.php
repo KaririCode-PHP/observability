@@ -91,9 +91,22 @@ use Psr\Log\LoggerInterface;
  *
  * Example:
  *
- *     $provider = new ObservabilityServiceProvider(['service_name' => 'checkout']);
- *     $provider->register($container);
- *     $provider->boot();
+ * ```php
+ * use KaririCode\Observability\Provider\ObservabilityServiceProvider;
+ *
+ * $provider = new ObservabilityServiceProvider([
+ *     'service_name' => 'checkout',
+ *     'logging' => ['stream' => 'php://memory'],
+ * ]);
+ * $observability = $provider->observabilityFactory();
+ *
+ * $span = $observability->startSpan('place-order');
+ * $observability->increment('orders_total');
+ * $span->end();
+ *
+ * assert($provider->resourceFactory()->serviceName === 'checkout');
+ * assert($provider->metricCollectorFactory()->collect()->counters['orders_total']->value() === 1.0);
+ * ```
  *
  * References: ADR-012, ADR-013, SPEC-001 §9.
  *

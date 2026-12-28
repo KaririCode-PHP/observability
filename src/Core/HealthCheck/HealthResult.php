@@ -21,7 +21,15 @@ use KaririCode\Observability\Enum\HealthStatus;
  *
  * Side effects: none.
  *
- * Example: `return HealthResult::unhealthy('replica lag above 30 s');`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\HealthCheck\HealthResult;
+ *
+ * $result = HealthResult::unhealthy('replica lag above 30 s')->withDuration(4.2);
+ *
+ * assert(!$result->isHealthy() && $result->durationMs === 4.2);
+ * ```
  *
  * References: SPEC-001 §12; Spec V4.3.3 E-002.
  *

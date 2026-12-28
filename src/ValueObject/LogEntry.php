@@ -21,7 +21,19 @@ use KaririCode\Observability\Enum\LogLevel;
  *
  * Side effects: none.
  *
- * Example: `$entry = LogEntry::create(LogLevel::Info, 'Order placed', ['order_id' => 42]);`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Enum\LogLevel;
+ * use KaririCode\Observability\ValueObject\LogEntry;
+ *
+ * $entry = LogEntry::create(LogLevel::Info, 'Order placed', ['order_id' => 42]);
+ *
+ * $traced = $entry->withTraceContext(str_repeat('a', 32), str_repeat('b', 16));
+ *
+ * assert($traced->traceId === str_repeat('a', 32) && $entry->traceId === null);
+ * assert($traced->context === ['order_id' => 42]);
+ * ```
  *
  * References: ADR-001; SPEC-001 §7.
  *

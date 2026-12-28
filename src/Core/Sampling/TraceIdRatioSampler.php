@@ -25,7 +25,22 @@ use KaririCode\Observability\Exception\InvalidSamplingRatioException;
  *
  * Side effects: none.
  *
- * Example: `new ParentBasedSampler(new TraceIdRatioSampler(0.01))` keeps about 1 % of new traces.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
+ * use KaririCode\Observability\Enum\SpanKind;
+ *
+ * $sampler = new TraceIdRatioSampler(0.5);
+ * $traceId = str_repeat('0', 31) . '1';
+ *
+ * $first = $sampler->shouldSample($traceId, 'GET /orders', SpanKind::Server);
+ * $again = $sampler->shouldSample($traceId, 'db.query', SpanKind::Client);
+ *
+ * assert($first->decision === $again->decision);   // every service decides alike
+ * assert((new TraceIdRatioSampler(0.0))->shouldSample($traceId, 'x', SpanKind::Server)->isSampled()
+ *     === false);
+ * ```
  *
  * References: OpenTelemetry trace SDK, TraceIdRatioBased sampler.
  *

@@ -19,7 +19,20 @@ use KaririCode\Exception\ValidationException;
  *
  * Side effects: none.
  *
- * Example: `$registry->increment('http requests')` throws malformed().
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Exception\InvalidMetricNameException;
+ * use KaririCode\Observability\Exception\ObCode;
+ *
+ * try {
+ *     (new MetricRegistry())->increment('http requests');
+ * } catch (InvalidMetricNameException $refused) {
+ *     assert($refused->errorCode === ObCode::InvalidMetricName);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-021, ADR-024; OpenMetrics 1.0 (metric names).
  *

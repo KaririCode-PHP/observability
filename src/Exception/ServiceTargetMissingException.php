@@ -18,8 +18,40 @@ use KaririCode\Exception\ContainerException;
  *
  * Side effects: none.
  *
- * Example: an instrumented class the container cannot build throws
- * noObjectFor() on first resolution.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Contract\DI\BindableContainer;
+ * use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
+ * use KaririCode\Observability\Attribute\Traced;
+ * use KaririCode\Observability\Exception\ServiceTargetMissingException;
+ * use KaririCode\Observability\Integration\ClassDiscoveryScanner;
+ *
+ * final class Exports
+ * {
+ *     #[Traced]
+ *     public function run(): void {}
+ * }
+ * $container = new class implements BindableContainer {
+ *     private array $bindings = [];
+ *     public function get(string $id): mixed { return ($this->bindings[$id] ?? fn() => null)(); }
+ *     public function has(string $id): bool { return isset($this->bindings[$id]); }
+ *     public function bind(string $abstract, $concrete, bool $singleton = false): void
+ *     {
+ *         $this->bindings[$abstract] = $concrete;
+ *     }
+ *     public function instance(string $abstract, mixed $value): void {}
+ * };
+ * $scanner = new ClassDiscoveryScanner(new ServiceInstrumentor());
+ * $scanner->registerClassesInContainer($container, [Exports::class]);
+ *
+ * try {
+ *     $container->get(ClassDiscoveryScanner::proxyId(Exports::class));
+ * } catch (ServiceTargetMissingException $refused) {
+ *     assert($refused->serviceId === Exports::class);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-008, ADR-021, ADR-024; Specification 4.8.1 §8.4.
  *

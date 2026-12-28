@@ -24,8 +24,21 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * Example:
  *
- *     $span = $tracer->startSpan('health-check');   // a NoopSpan when unsampled
- *     $span->setAttribute('ignored', true)->end();
+ * ```php
+ * use KaririCode\Observability\Configuration\TracerOptions;
+ * use KaririCode\Observability\Core\Sampling\AlwaysOffSampler;
+ * use KaririCode\Observability\Core\Tracing\NoopSpan;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ *
+ * $tracer = new Tracer(options: new TracerOptions(sampler: new AlwaysOffSampler()));
+ *
+ * $span = $tracer->startSpan('health-check');
+ * $span->setAttribute('ignored', true);
+ *
+ * assert($span instanceof NoopSpan && !$span->spanContext->isSampled());
+ * $span->end();
+ * assert($tracer->activeSpan() === null);
+ * ```
  *
  * References: ADR-009, ADR-011; OpenTelemetry trace API (non-recording
  * span).

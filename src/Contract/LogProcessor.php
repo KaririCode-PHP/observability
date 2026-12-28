@@ -22,8 +22,29 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * Example:
  *
- *     $logger->addProcessor(new ContextEnrichmentProcessor($contextStorage));
- *     $logger->addProcessor(new RedactionProcessor());
+ * ```php
+ * use KaririCode\Observability\Contract\LogProcessor;
+ * use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Enum\LogLevel;
+ * use KaririCode\Observability\ValueObject\LogEntry;
+ *
+ * $tenant = new class implements LogProcessor {
+ *     public function process(LogEntry $entry): ?LogEntry
+ *     {
+ *         return $entry->level === LogLevel::Debug ? null : $entry;   // null drops it
+ *     }
+ * };
+ *
+ * $handler = new NullHandler(capture: true);
+ * $logger = new StructuredLogger();
+ * $logger->addProcessor($tenant);
+ * $logger->addHandler($handler);
+ * $logger->debug('cart recalculated');
+ * $logger->info('order placed');
+ *
+ * assert(count($handler->captured()) === 1);
+ * ```
  *
  * References: ADR-001, ADR-017; SPEC-001 §7.
  *

@@ -22,7 +22,19 @@ use KaririCode\Observability\Core\Metrics\Exemplar;
  *
  * Side effects: observe() changes the counts, the sum and the exemplars.
  *
- * Example: `$histogram->observe(0.042);   // in the le="0.05" bucket and above`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Metrics\Metric\Histogram;
+ *
+ * $latency = new Histogram('latency_seconds', boundaries: [0.05, 0.5]);
+ *
+ * $latency->observe(0.042);
+ * $latency->observe(0.3);
+ *
+ * assert($latency->count() === 2);
+ * assert($latency->buckets()['0.05'] === 1 && $latency->buckets()['0.5'] === 2);
+ * ```
  *
  * References: OpenMetrics 1.0, histogram; ADR-010.
  *

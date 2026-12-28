@@ -47,9 +47,23 @@ use KaririCode\Observability\ValueObject\Resource;
  *
  * Example:
  *
- *     $tracer = new Tracer($exporter, new TracerOptions(batchSize: 512), $contextStorage);
- *     $span = $tracer->startSpan('orders.checkout');
- *     try { ... } finally { $span->end(); }
+ * ```php
+ * use KaririCode\Observability\Configuration\TracerOptions;
+ * use KaririCode\Observability\Core\Exporter\NullExporter;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ * use KaririCode\Observability\Enum\SpanKind;
+ *
+ * $exporter = new NullExporter();
+ * $tracer = new Tracer($exporter, new TracerOptions(batchSize: 2));
+ *
+ * $checkout = $tracer->startSpan('orders.checkout');
+ * $charge = $tracer->startSpan('payment.charge', SpanKind::Client);
+ * $charge->end();
+ * $checkout->end();
+ *
+ * assert($charge->traceId === $checkout->traceId && $charge->parentSpanId === $checkout->spanId);
+ * assert($exporter->exportCount() === 1);
+ * ```
  *
  * References: ADR-002, ADR-003, ADR-012, ADR-016, SPEC-001 §5.
  *

@@ -27,8 +27,28 @@ use Psr\Http\Message\StreamFactoryInterface;
  *
  * Example:
  *
- *     $transport = new HttpClientTransport($client, $psr17Factory, $psr17Factory);
- *     $otlp = new OtlpJsonExporter('https://otel.internal:4318/v1/traces')->withTransport($transport(...));
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Observability\Integration\HttpClientTransport;
+ * use Psr\Http\Client\ClientInterface;
+ * use Psr\Http\Message\RequestInterface;
+ * use Psr\Http\Message\ResponseInterface;
+ *
+ * $client = new class implements ClientInterface {
+ *     public ?RequestInterface $sent = null;
+ *     public function sendRequest(RequestInterface $request): ResponseInterface
+ *     {
+ *         $this->sent = $request;
+ *         return new Response(200);
+ *     }
+ * };
+ * $factory = new HttpFactory();
+ * $transport = new HttpClientTransport($client, $factory, $factory);
+ *
+ * assert($transport('https://otel.internal/v1/traces', '{}', ['x-api-key' => 'k1'], 1000));
+ * assert($client->sent?->getMethod() === 'POST' && $client->sent->getHeaderLine('x-api-key') === 'k1');
+ * ```
  *
  * References: ADR-023; PSR-17; PSR-18; OTLP/HTTP
  * (https://opentelemetry.io/docs/specs/otlp/#otlphttp).

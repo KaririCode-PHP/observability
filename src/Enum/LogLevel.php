@@ -19,7 +19,15 @@ namespace KaririCode\Observability\Enum;
  *
  * Side effects: none.
  *
- * Example: `LogLevel::Warning->isAtLeast(LogLevel::Info)   // true`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Enum\LogLevel;
+ *
+ * assert(LogLevel::Warning->isAtLeast(LogLevel::Info));
+ * assert(!LogLevel::Debug->isAtLeast(LogLevel::Info));
+ * assert(LogLevel::Emergency->severity() === 0);   // RFC 5424: lower is more severe
+ * ```
  *
  * References: RFC 5424 §6.2.1; PSR-3; ADR-014.
  *

@@ -19,7 +19,19 @@ use KaririCode\Observability\Enum\SpanKind;
  *
  * Side effects: none.
  *
- * Example: `new TracerOptions(sampler: new AlwaysOnSampler())`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Configuration\TracerOptions;
+ * use KaririCode\Observability\Core\Sampling\AlwaysOnSampler;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ *
+ * $tracer = new Tracer(options: new TracerOptions(sampler: new AlwaysOnSampler()));
+ *
+ * $span = $tracer->startSpan('GET /orders');
+ *
+ * assert($span->isRecording() && $span->spanContext->isSampled());
+ * ```
  *
  * References: OpenTelemetry trace SDK, built-in samplers.
  *

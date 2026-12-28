@@ -24,7 +24,18 @@ use KaririCode\Observability\Core\Tracing\SpanContext;
  *
  * Example:
  *
- *     $headers = (new B3Propagator())->inject($span->spanContext);   // ['b3' => '{trace}-{span}-1']
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\Propagator\B3Propagator;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ *
+ * $b3 = new B3Propagator();
+ * $context = new SpanContext(str_repeat('a', 32), str_repeat('b', 16));
+ *
+ * $headers = $b3->inject($context);
+ *
+ * assert($headers === ['b3' => str_repeat('a', 32) . '-' . str_repeat('b', 16) . '-1']);
+ * assert($b3->extract($headers)?->isSampled() === true);
+ * ```
  *
  * References: ADR-002; openzipkin/b3-propagation.
  *

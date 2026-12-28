@@ -20,10 +20,20 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * Example:
  *
- *     $handler = new NullHandler(capture: true);
- *     $logger->addHandler($handler);
- *     $logger->info('hello');
- *     $handler->captured()[0]->message;   // 'hello'
+ * ```php
+ * use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ *
+ * $handler = new NullHandler(capture: true);
+ * $logger = new StructuredLogger();
+ * $logger->addHandler($handler);
+ *
+ * $logger->info('hello');
+ *
+ * assert($handler->captured()[0]->message === 'hello');
+ * $handler->reset();
+ * assert($handler->captured() === []);
+ * ```
  *
  * References: SPEC-001 §7.
  *

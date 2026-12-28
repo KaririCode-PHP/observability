@@ -35,12 +35,24 @@ use KaririCode\Observability\Core\Telemetry;
  *
  * Example:
  *
- *     $instrumentor = new ServiceInstrumentor($tracer, $metrics, $logger);
- *     $process = $instrumentor->wrapMethod($orderService, 'process');
- *     $receipt = $process($order);               // traced + metered + logged
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
+ * use KaririCode\Observability\Attribute\Metered;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
  *
- *     $proxy = $instrumentor->createProxy($orderService);
- *     $proxy->process($order);                   // same, via ObservabilityProxy
+ * final class Billing
+ * {
+ *     #[Metered(metricName: 'invoice')]
+ *     public function invoice(string $orderId): string { return "INV-{$orderId}"; }
+ * }
+ *
+ * $metrics = new MetricRegistry();
+ * $instrumentor = new ServiceInstrumentor(metrics: $metrics);
+ * $invoice = $instrumentor->wrapMethod(new Billing(), 'invoice');
+ *
+ * assert($invoice !== null && $invoice('42') === 'INV-42');
+ * assert($metrics->collect()->counters['invoice_total']->value() === 1.0);
+ * ```
  *
  * References: ADR-004, ADR-008.
  *

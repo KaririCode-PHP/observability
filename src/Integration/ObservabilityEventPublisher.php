@@ -31,11 +31,29 @@ use KaririCode\Observability\Event\SpanStartedEvent;
  *
  * Example:
  *
- *     $publisher = new ObservabilityEventPublisher($eventDispatcher->dispatch(...));
- *     $eventDispatcher->addListener(
- *         SpanEndedEvent::class,
- *         static fn(SpanEndedEvent $event) => $event->status === SpanStatus::Error && $alerts->trigger($event->name),
- *     );
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\Span;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ * use KaririCode\Observability\Enum\SpanKind;
+ * use KaririCode\Observability\Enum\SpanStatus;
+ * use KaririCode\Observability\Event\SpanEndedEvent;
+ * use KaririCode\Observability\Event\SpanStartedEvent;
+ * use KaririCode\Observability\Integration\ObservabilityEventPublisher;
+ *
+ * $events = [];
+ * $publisher = new ObservabilityEventPublisher(function (object $event) use (&$events): void {
+ *     $events[] = $event;
+ * });
+ * $span = new Span(SpanContext::create(), 'charge', SpanKind::Client);
+ *
+ * $publisher->onSpanStarted($span);
+ * $span->setStatus(SpanStatus::Error, 'payment declined')->end();
+ * $publisher->onSpanEnded($span);
+ *
+ * [$started, $ended] = $events;
+ * assert($started instanceof SpanStartedEvent && $ended instanceof SpanEndedEvent);
+ * assert($ended->status === SpanStatus::Error);
+ * ```
  *
  * References: ADR-007; PSR-14.
  *

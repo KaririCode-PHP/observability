@@ -30,9 +30,26 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * Example:
  *
- *     $telemetry    = new Telemetry(tracer: $tracer, metrics: $metrics);
- *     $instrumented = new InstrumentedCallable($orders->process(...), $metadata, $telemetry);
- *     $receipt      = $instrumented($order);
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\MethodMetadata;
+ * use KaririCode\Observability\Attribute\InstrumentedCallable;
+ * use KaririCode\Observability\Attribute\Metered;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Core\Telemetry;
+ *
+ * $metadata = new MethodMetadata(
+ *     'Cart', 'total', null, new Metered(metricName: 'cart_total'), null, 'cart.total',
+ * );
+ * $metrics = new MetricRegistry();
+ * $total = new InstrumentedCallable(
+ *     static fn(int ...$cents): int => array_sum($cents),
+ *     $metadata,
+ *     new Telemetry(metrics: $metrics),
+ * );
+ *
+ * assert($total(250, 750) === 1000);
+ * assert($metrics->collect()->counters['cart_total_total']->value() === 1.0);
+ * ```
  *
  * References: ADR-004, ADR-016.
  *

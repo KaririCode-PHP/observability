@@ -35,8 +35,24 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * Example:
  *
- *     $span = new Span($context, 'db.query', SpanKind::Client, new SpanOptions(clock: $clock));
- *     $span->setAttribute('db.system', 'postgresql')->end();
+ * ```php
+ * use KaririCode\Observability\Core\FrozenClock;
+ * use KaririCode\Observability\Core\Tracing\Span;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ * use KaririCode\Observability\Core\Tracing\SpanOptions;
+ * use KaririCode\Observability\Enum\SpanKind;
+ *
+ * $clock = new FrozenClock();
+ * $options = new SpanOptions(clock: $clock);
+ * $span = new Span(SpanContext::create(), 'db.query', SpanKind::Client, $options);
+ *
+ * $span->setAttribute('db.system', 'postgresql');
+ * $span->recordException(new \RuntimeException('deadlock'));
+ * $clock->advanceNanos(2_000_000);
+ * $span->end();
+ *
+ * assert($span->events[0]['name'] === 'exception' && $span->durationNanoseconds() === 2_000_000);
+ * ```
  *
  * References: ADR-009, ADR-011, ADR-016, ADR-025; OpenTelemetry trace SDK (span
  * limits).

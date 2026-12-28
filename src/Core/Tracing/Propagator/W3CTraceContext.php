@@ -24,7 +24,16 @@ use KaririCode\Observability\Core\Tracing\SpanContext;
  *
  * Example:
  *
- *     $parent = (new W3CTraceContext())->extract($_SERVER);
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\Propagator\W3CTraceContext;
+ *
+ * $parent = (new W3CTraceContext())->extract([
+ *     'traceparent' => '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
+ * ]);
+ *
+ * assert($parent?->traceId === '4bf92f3577b34da6a3ce929d0e0e4736');
+ * assert($parent->spanId === '00f067aa0ba902b7' && $parent->isSampled());
+ * ```
  *
  * References: ADR-002; W3C Trace Context Level 1; RFC 9110 §5.1.
  *

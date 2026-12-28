@@ -22,7 +22,17 @@ use KaririCode\Contract\Configuration\ConfigProvider;
  *
  * Side effects: none.
  *
- * Example: `$builder->withProvider(new ObservabilityConfigProvider());`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Configuration\ObservabilityConfigProvider;
+ *
+ * $config = new ObservabilityConfigProvider();
+ *
+ * assert($config->namespace() === 'observability');
+ * assert($config->defaults()['logging.redaction'] === true);
+ * assert($config->schema()['tracing.sample_rate'] === 'float');
+ * ```
  *
  * References: Configurator ADR-007, ADR-012.
  *

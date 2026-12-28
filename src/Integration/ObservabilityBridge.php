@@ -30,9 +30,26 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * Example:
  *
- *     $bridge->onRequestStart('GET', '/orders/42', ['traceparent' => $header]);
- *     $bridge->onRouteMatched('/orders/{id}');
- *     $bridge->onRequestEnd(200, 12.5);
+ * ```php
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Core\ObservabilityFacade;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ * use KaririCode\Observability\Integration\ObservabilityBridge;
+ *
+ * $metrics = new MetricRegistry();
+ * $tracer = new Tracer();
+ * $bridge = new ObservabilityBridge(
+ *     new ObservabilityFacade(new StructuredLogger(), $metrics, $tracer),
+ * );
+ *
+ * $bridge->onRequestStart('GET', '/orders/42');
+ * $bridge->onRouteMatched('/orders/{id}');
+ * $bridge->onRequestEnd(200, 12.5);
+ *
+ * assert($tracer->activeSpan() === null);
+ * assert(isset($metrics->collect()->counters['http.responses{status=200}']));
+ * ```
  *
  * References: ADR-002, ADR-007; OpenTelemetry HTTP semantic conventions;
  * ARFA 1.3 P4.

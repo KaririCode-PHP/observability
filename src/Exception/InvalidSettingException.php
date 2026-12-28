@@ -21,7 +21,19 @@ use KaririCode\Observability\Enum\LogLevel;
  *
  * Side effects: none.
  *
- * Example: `new LogRate(perSecond: 0)` throws outOfRange('log rate').
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Configuration\LogRate;
+ * use KaririCode\Observability\Exception\InvalidSettingException;
+ *
+ * try {
+ *     new LogRate(perSecond: 0);
+ * } catch (InvalidSettingException $refused) {
+ *     assert($refused->setting === 'log rate');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-021, ADR-023, ADR-024; Specification 4.8.1 §8.4, E-047.
  *

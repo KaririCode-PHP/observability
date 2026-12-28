@@ -23,10 +23,17 @@ use KaririCode\Observability\Contract\Clock;
  *
  * Example:
  *
- *     $clock = new FrozenClock();
- *     $span = $tracer->startSpan('work');
- *     $clock->advanceNanos(5_000_000);
- *     $span->end();   // 5 ms
+ * ```php
+ * use KaririCode\Observability\Core\FrozenClock;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ *
+ * $clock = new FrozenClock();
+ * $span = (new Tracer(clock: $clock))->startSpan('resize-image');
+ * $clock->advanceNanos(5_000_000);
+ * $span->end();
+ *
+ * assert($span->durationNanoseconds() === 5_000_000);
+ * ```
  *
  * References: Spec V4.3.3 §19.2; PSR-20.
  *

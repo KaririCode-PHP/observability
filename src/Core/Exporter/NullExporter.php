@@ -21,8 +21,18 @@ use KaririCode\Observability\Contract\Exporter;
  *
  * Example:
  *
- *     $exporter = new NullExporter();
- *     $tracer = new Tracer(exporter: $exporter);
+ * ```php
+ * use KaririCode\Observability\Core\Exporter\NullExporter;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ *
+ * $exporter = new NullExporter();
+ * $tracer = new Tracer($exporter);
+ *
+ * $tracer->startSpan('nightly-report')->end();
+ * $tracer->flush();
+ *
+ * assert($exporter->exportCount() === 1);
+ * ```
  *
  * References: ADR-003.
  *

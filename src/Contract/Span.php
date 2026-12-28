@@ -27,9 +27,18 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * Example:
  *
- *     $span = $tracer->startSpan('charge-card', SpanKind::Client);
- *     $span->setAttribute('payment.provider', 'acme')->setStatus(SpanStatus::Ok);
- *     $span->end();
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ * use KaririCode\Observability\Enum\SpanKind;
+ * use KaririCode\Observability\Enum\SpanStatus;
+ *
+ * $span = (new Tracer())->startSpan('charge-card', SpanKind::Client);
+ * $span->setAttribute('payment.provider', 'acme')->setStatus(SpanStatus::Ok);
+ * assert($span->isRecording());
+ *
+ * $span->end();
+ * assert(!$span->isRecording() && $span->durationNanoseconds() >= 0);
+ * ```
  *
  * References: ADR-009, ADR-011; OpenTelemetry trace API; SPEC-001 §5.
  *

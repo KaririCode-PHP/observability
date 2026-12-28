@@ -32,8 +32,22 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * Example:
  *
- *     $telemetry = new Telemetry(tracer: $tracer, metrics: $metrics);
- *     $observed  = ObservabilityProcessor::decorate($telemetry, $sanitizer, 'sanitize');
+ * ```php
+ * use KaririCode\Contract\Processor\Processor;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Core\Telemetry;
+ * use KaririCode\Observability\Integration\ProcessorPipeline\ObservabilityProcessor;
+ *
+ * $trim = new class implements Processor {
+ *     public function process(mixed $input): mixed { return trim($input); }
+ * };
+ * $metrics = new MetricRegistry();
+ *
+ * $observed = ObservabilityProcessor::decorate(new Telemetry(metrics: $metrics), $trim, 'sanitize');
+ *
+ * assert($observed->process('  Ana ') === 'Ana');
+ * assert(isset($metrics->collect()->histograms['sanitize_duration_ms']));
+ * ```
  *
  * References: kariricode/contract Processor\Processor; ADR-016.
  *

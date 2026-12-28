@@ -23,7 +23,19 @@ use KaririCode\Observability\Contract\Clock;
  *
  * Side effects: reads the system clocks.
  *
- * Example: `$start = (new SystemClock())->nanotime();`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\SystemClock;
+ *
+ * $clock = new SystemClock();
+ *
+ * $start = $clock->nanotime();
+ * $elapsed = $clock->nanotime() - $start;
+ *
+ * assert($elapsed >= 0);
+ * assert(abs($start / 1e9 - $clock->now()->getTimestamp()) < 5);   // Unix epoch nanoseconds
+ * ```
  *
  * References: ADR-010; OTLP common (time_unix_nano); PSR-20.
  *

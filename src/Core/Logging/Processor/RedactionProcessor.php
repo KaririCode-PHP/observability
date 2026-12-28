@@ -28,7 +28,23 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * Example:
  *
- *     $logger->addProcessor(new RedactionProcessor(['/\bACCT-\d{8}\b/' => '[ACCOUNT_REDACTED]']));
+ * ```php
+ * use KaririCode\Observability\Core\Logging\Processor\RedactionProcessor;
+ * use KaririCode\Observability\Enum\LogLevel;
+ * use KaririCode\Observability\ValueObject\LogEntry;
+ *
+ * $processor = new RedactionProcessor(['/\bACCT-\d{8}\b/' => '[ACCOUNT_REDACTED]']);
+ *
+ * $entry = $processor->process(LogEntry::create(
+ *     LogLevel::Info,
+ *     'Refund to ACCT-12345678 for ana@example.com',
+ *     ['password' => 'hunter2'],
+ * ));
+ *
+ * assert(str_contains($entry->message, '[ACCOUNT_REDACTED]'));
+ * assert(!str_contains($entry->message, 'ana@example.com'));
+ * assert($entry->context['password'] !== 'hunter2');
+ * ```
  *
  * References: ADR-017, ADR-025; OWASP Logging Cheat Sheet (data to
  * exclude); LGPD art. 46.

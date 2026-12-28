@@ -20,8 +20,21 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Side effects: none.
  *
- * Example: decorating a class whose method returns by reference throws
- * methodReturnsByReference().
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\DecoratorSourceGenerator;
+ * use KaririCode\Observability\Exception\DecoratorUnsupportedException;
+ *
+ * final class ReportService {}
+ *
+ * try {
+ *     (new DecoratorSourceGenerator())->generate(ReportService::class, ReportService::class, []);
+ * } catch (DecoratorUnsupportedException $refused) {
+ *     assert($refused->interface === ReportService::class);   // not an interface
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-008, ADR-021, ADR-024; Specification 4.8.1 §8.4.
  *

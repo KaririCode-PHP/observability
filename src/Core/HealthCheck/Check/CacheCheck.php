@@ -26,7 +26,21 @@ use KaririCode\Observability\Core\HealthCheck\HealthResult;
  *
  * Example:
  *
- *     $checker->register('cache', new CacheCheck($cache->set(...), $cache->get(...), $cache->delete(...)));
+ * ```php
+ * use KaririCode\Observability\Core\HealthCheck\Check\CacheCheck;
+ *
+ * $items = [];
+ * $check = new CacheCheck(
+ *     function (string $key, string $value, int $ttl) use (&$items): bool {
+ *         $items[$key] = $value;
+ *         return true;
+ *     },
+ *     function (string $key) use (&$items): ?string { return $items[$key] ?? null; },
+ *     function (string $key) use (&$items): void { unset($items[$key]); },
+ * );
+ *
+ * assert($check->check()->isHealthy() && $items === []);
+ * ```
  *
  * References: PSR-16; SPEC-001 §12.
  *

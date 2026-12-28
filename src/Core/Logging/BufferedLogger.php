@@ -27,7 +27,25 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * Example:
  *
- *     $logger = new BufferedLogger($structured, new JsonExporter('/var/log/app/batch.ndjson'), batchSize: 200);
+ * ```php
+ * use KaririCode\Observability\Contract\Exporter;
+ * use KaririCode\Observability\Core\Logging\BufferedLogger;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ *
+ * $bulk = new class implements Exporter {
+ *     public array $batches = [];
+ *     public function export(array $items): bool { $this->batches[] = $items; return true; }
+ *     public function flush(): bool { return true; }
+ *     public function shutdown(): void {}
+ * };
+ *
+ * $logger = new BufferedLogger(new StructuredLogger(), $bulk, batchSize: 2);
+ * $logger->info('Order placed');
+ * assert($bulk->batches === []);   // the copy is still in the buffer
+ * $logger->info('Order paid');
+ *
+ * assert(count($bulk->batches[0]) === 2);
+ * ```
  *
  * References: ADR-003; SPEC-001 §7.
  *

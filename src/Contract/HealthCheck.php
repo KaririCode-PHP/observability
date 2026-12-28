@@ -25,15 +25,25 @@ use KaririCode\Observability\Core\HealthCheck\HealthResult;
  *
  * Example:
  *
- *     final class DatabaseCheck implements HealthCheck
+ * ```php
+ * use KaririCode\Observability\Contract\HealthCheck;
+ * use KaririCode\Observability\Core\HealthCheck\HealthChecker;
+ * use KaririCode\Observability\Core\HealthCheck\HealthResult;
+ *
+ * $disk = new class implements HealthCheck {
+ *     public function check(): HealthResult
  *     {
- *         public function __construct(private \PDO $pdo) {}
- *         public function check(): HealthResult
- *         {
- *             $this->pdo->query('SELECT 1');
- *             return HealthResult::healthy('database reachable');
- *         }
+ *         return is_writable(sys_get_temp_dir())
+ *             ? HealthResult::healthy('spool writable')
+ *             : HealthResult::unhealthy('spool read-only');
  *     }
+ * };
+ *
+ * $checker = new HealthChecker();
+ * $checker->register('spool', $disk);
+ *
+ * assert($checker->run()->checks['spool']->message === 'spool writable');
+ * ```
  *
  * References: SPEC-001 §12.
  *

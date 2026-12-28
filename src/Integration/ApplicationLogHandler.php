@@ -32,7 +32,25 @@ use Psr\Log\LogLevel as PsrLogLevel;
  *
  * Example:
  *
- *     $logger->addHandler(new ApplicationLogHandler($channelLogger));
+ * ```php
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Integration\ApplicationLogHandler;
+ * use Psr\Log\AbstractLogger;
+ *
+ * $application = new class extends AbstractLogger {   // the application's own PSR-3 logger
+ *     public array $records = [];
+ *     public function log($level, string|\Stringable $message, array $context = []): void
+ *     {
+ *         $this->records[] = [$level, (string) $message];
+ *     }
+ * };
+ *
+ * $logger = new StructuredLogger();
+ * $logger->addHandler(new ApplicationLogHandler($application));
+ * $logger->warning('Stock below threshold');
+ *
+ * assert($application->records === [['warning', 'Stock below threshold']]);
+ * ```
  *
  * References: ADR-023; PSR-3; OpenTelemetry, Trace Context in non-OTLP
  * Log Formats (https://opentelemetry.io/docs/specs/otel/compatibility/logging_trace_context/).

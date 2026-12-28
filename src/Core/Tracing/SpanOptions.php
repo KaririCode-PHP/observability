@@ -25,7 +25,25 @@ use KaririCode\Observability\Core\SystemClock;
  *
  * Example:
  *
- *     new Span($context, 'db.query', SpanKind::Client, new SpanOptions(clock: $frozenClock));
+ * ```php
+ * use KaririCode\Observability\Configuration\SpanLimits;
+ * use KaririCode\Observability\Core\Tracing\Span;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ * use KaririCode\Observability\Core\Tracing\SpanOptions;
+ * use KaririCode\Observability\Enum\SpanKind;
+ *
+ * $ended = [];
+ * $options = new SpanOptions(
+ *     limits: new SpanLimits(maxEvents: 1),
+ *     onEnd: function (Span $span) use (&$ended): void { $ended[] = $span->name; },
+ * );
+ * $span = new Span(SpanContext::create(), 'export', SpanKind::Internal, $options);
+ * $span->addEvent('started')->addEvent('dropped');
+ * $span->end();
+ * $span->end();
+ *
+ * assert($ended === ['export'] && count($span->events) === 1);
+ * ```
  *
  * References: ADR-016.
  *

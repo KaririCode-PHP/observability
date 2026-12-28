@@ -26,8 +26,23 @@ use KaririCode\Observability\Exception\ExportStreamUnavailableException;
  *
  * Example:
  *
- *     $exporter = new JsonExporter('/var/log/app/spans.ndjson');
- *     $exporter->export([$span]);
+ * ```php
+ * use KaririCode\Observability\Core\Exporter\JsonExporter;
+ * use KaririCode\Observability\Core\Tracing\Span;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ * use KaririCode\Observability\Enum\SpanKind;
+ *
+ * $file = sys_get_temp_dir() . '/spans-' . getmypid() . '.ndjson';
+ * $span = new Span(SpanContext::create(), 'db.query', SpanKind::Client);
+ * $span->end();
+ *
+ * $exporter = new JsonExporter($file);
+ * $exporter->export([$span]);
+ * $exporter->shutdown();
+ *
+ * assert(json_decode((string) file_get_contents($file), true)['name'] === 'db.query');
+ * unlink($file);
+ * ```
  *
  * References: ADR-003; JSON Lines (jsonlines.org).
  *

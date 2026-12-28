@@ -27,9 +27,21 @@ use KaririCode\Observability\Core\Tracing\Propagator\W3CTraceContext;
  *
  * Example:
  *
- *     $carrier = new ContextCarrier($storage);
- *     $envelopeHeaders = $carrier->capture();   // at dispatch
- *     $carrier->restore($envelopeHeaders);      // in the worker, before the job
+ * ```php
+ * use KaririCode\Observability\Core\FiberContextStorage;
+ * use KaririCode\Observability\Core\Tracing\ContextCarrier;
+ * use KaririCode\Observability\Core\Tracing\CurrentContext;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ *
+ * $web = new FiberContextStorage();
+ * $web->store(SpanContext::class, SpanContext::create());
+ * $headers = (new ContextCarrier($web))->capture();   // travels with the queued job
+ *
+ * $worker = new FiberContextStorage();
+ * (new ContextCarrier($worker))->restore($headers);
+ *
+ * assert(CurrentContext::of($worker)?->traceId === CurrentContext::of($web)?->traceId);
+ * ```
  *
  * References: ADR-012, Queue ADR-016, W3C Trace Context.
  *

@@ -26,9 +26,20 @@ use KaririCode\Observability\Provider\ObservabilityServiceProvider;
  *
  * Example:
  *
- *     $observability = ConfiguratorBridge::createFromConfigReader(
- *         static fn(string $key, mixed $default): mixed => $configurator->get($key, $default),
- *     );
+ * ```php
+ * use KaririCode\Observability\Integration\ConfiguratorBridge;
+ *
+ * $settings = [
+ *     'observability.service_name' => 'checkout',
+ *     'observability.logging.level' => 'warning',
+ * ];
+ *
+ * $provider = ConfiguratorBridge::providerFromConfigReader(
+ *     static fn(string $key, mixed $default): mixed => $settings[$key] ?? $default,
+ * );
+ *
+ * assert($provider->resourceFactory()->serviceName === 'checkout');
+ * ```
  *
  * References: Configurator ADR-007, ADR-012.
  *

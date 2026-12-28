@@ -28,7 +28,17 @@ use KaririCode\Observability\Exception\InvalidSecurityEventException;
  *
  * Side effects: none.
  *
- * Example: `SecurityEvent::authnLoginFail($userId)` renders `authn_login_fail:joebob1`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Security\SecurityEvent;
+ * use KaririCode\Observability\Enum\LogLevel;
+ *
+ * $event = SecurityEvent::authzFail('joebob1', 'orders/42');
+ *
+ * assert($event->vocabulary() === 'authz_fail:joebob1,orders/42');
+ * assert($event->level === LogLevel::Critical);
+ * ```
  *
  * References: OWASP Application Logging Vocabulary Cheat Sheet; ASVS 5.0 V16.3; ADR-018.
  *

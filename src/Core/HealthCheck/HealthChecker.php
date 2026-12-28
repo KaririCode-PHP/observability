@@ -24,9 +24,21 @@ use KaririCode\Observability\Core\SystemClock;
  *
  * Example:
  *
- *     $checker = new HealthChecker();
- *     $checker->register('database', new DatabaseCheck($pdo));
- *     $report = $checker->run();
+ * ```php
+ * use KaririCode\Observability\Core\HealthCheck\Check\DatabaseCheck;
+ * use KaririCode\Observability\Core\HealthCheck\HealthChecker;
+ * use KaririCode\Observability\Core\HealthCheck\HealthResult;
+ * use KaririCode\Observability\Enum\HealthStatus;
+ *
+ * $checker = new HealthChecker();
+ * $checker->register('database', new DatabaseCheck(new \PDO('sqlite::memory:')));
+ * $checker->register('queue', static fn() => HealthResult::unhealthy('12000 jobs waiting'));
+ *
+ * $report = $checker->run();
+ *
+ * assert($report->status === HealthStatus::Unhealthy);
+ * assert(array_keys($report->failures()) === ['queue']);
+ * ```
  *
  * References: SPEC-001 §12.
  *

@@ -26,7 +26,21 @@ use KaririCode\Observability\Exception\ContextSlotException;
  *
  * Side effects: store() and clear() change the current fiber's slots only.
  *
- * Example: `$storage->store(SpanContext::class, $remoteParent);`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\FiberContextStorage;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ *
+ * $storage = new FiberContextStorage();
+ * $storage->store(SpanContext::class, SpanContext::create());
+ *
+ * $fiber = new \Fiber(static fn() => $storage->find(SpanContext::class));
+ * $fiber->start();
+ *
+ * assert($fiber->getReturn() === null);   // each fiber has its own slots
+ * assert($storage->find(SpanContext::class) !== null);
+ * ```
  *
  * References: ADR-012; Spec V4.3.3 §12.
  *

@@ -26,9 +26,26 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * Example:
  *
- *     $registry->register('observability', 'tracing', new TracingProcessor($tracer));
- *     $traced = TracingProcessor::decorate($tracer, $emailValidator, 'validate.email');
- *     $result = $traced->process($input);
+ * ```php
+ * use KaririCode\Contract\Processor\Processor;
+ * use KaririCode\Observability\Core\Exporter\JsonExporter;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ * use KaririCode\Observability\Integration\ProcessorPipeline\TracingProcessor;
+ *
+ * $validate = new class implements Processor {
+ *     public function process(mixed $input): mixed { return filter_var($input, FILTER_VALIDATE_EMAIL); }
+ * };
+ * $exporter = new JsonExporter('php://output');
+ * $tracer = new Tracer($exporter);
+ * $traced = TracingProcessor::decorate($tracer, $validate, 'validate.email');
+ *
+ * ob_start();
+ * $result = $traced->process('ana@example.com');
+ * $tracer->flush();
+ *
+ * assert($result === 'ana@example.com');
+ * assert(str_contains((string) ob_get_clean(), '"name":"validate.email"'));
+ * ```
  *
  * References: kariricode/contract Processor\Processor; ADR-007.
  *

@@ -17,7 +17,19 @@ use KaririCode\Exception\ValidationException;
  *
  * Side effects: none.
  *
- * Example: `$registry->increment('jobs', -1.0)` throws onCounter('jobs').
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Exception\NegativeIncrementException;
+ *
+ * try {
+ *     (new MetricRegistry())->increment('jobs', -1.0);
+ * } catch (NegativeIncrementException $refused) {
+ *     assert($refused->metric === 'jobs');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-021, ADR-024; OpenMetrics 1.0 (counters).
  *

@@ -17,7 +17,22 @@ use KaririCode\Exception\RuntimeException;
  *
  * Side effects: none.
  *
- * Example: `$storage->store(SpanContext::class, new \stdClass())` throws typeMismatch().
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\FiberContextStorage;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ * use KaririCode\Observability\Exception\ContextSlotException;
+ *
+ * $storage = new FiberContextStorage();
+ *
+ * try {
+ *     $storage->store(SpanContext::class, new \stdClass());
+ * } catch (ContextSlotException $refused) {
+ *     assert($refused->type === SpanContext::class);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-012, ADR-021; Spec V4.3.3 §8.4.
  *

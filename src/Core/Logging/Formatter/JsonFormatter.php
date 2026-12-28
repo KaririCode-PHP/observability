@@ -21,7 +21,20 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * Side effects: none.
  *
- * Example: `echo (new JsonFormatter())->format($entry);   // {"@timestamp":"…","level":"Info",…}`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Logging\Formatter\JsonFormatter;
+ * use KaririCode\Observability\Enum\LogLevel;
+ * use KaririCode\Observability\ValueObject\LogEntry;
+ *
+ * $entry = new LogEntry(LogLevel::Info, 'Order placed', ['order_id' => 42], timestamp: 0.0);
+ *
+ * $line = (new JsonFormatter())->format($entry);
+ *
+ * assert(str_starts_with($line, '{"@timestamp":"1970-01-01T00:00:00.000000Z","level":"Info"'));
+ * assert(json_decode($line, true)['context'] === ['order_id' => 42]);
+ * ```
  *
  * References: Elastic Common Schema; RFC 8259.
  *

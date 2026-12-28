@@ -25,7 +25,16 @@ use KaririCode\Observability\Core\Metrics\AggregationTemporality;
  *
  * Example:
  *
- *     $registry->addView(new MetricView('http.*', allowedLabels: ['method', 'status']));
+ * ```php
+ * use KaririCode\Observability\Configuration\MetricView;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ *
+ * $registry = new MetricRegistry();
+ * $registry->addView(new MetricView('http.*', allowedLabels: ['method']));
+ * $registry->increment('http.requests', labels: ['method' => 'GET', 'user_id' => '981']);
+ *
+ * assert(array_keys($registry->collect()->counters) === ['http.requests{method=GET}']);
+ * ```
  *
  * References: OpenTelemetry metrics SDK, views; ADR-010.
  *

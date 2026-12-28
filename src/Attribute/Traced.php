@@ -23,8 +23,27 @@ use KaririCode\Observability\Enum\SpanKind;
  *
  * Example:
  *
- *     #[Traced(spanName: 'orders.place', kind: SpanKind::Internal)]
- *     public function place(Order $order): Receipt { ... }
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
+ * use KaririCode\Observability\Attribute\Traced;
+ * use KaririCode\Observability\Core\Exporter\JsonExporter;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ *
+ * final class Inventory
+ * {
+ *     #[Traced(spanName: 'stock.reserve', attributes: ['warehouse' => 'north'])]
+ *     public function reserve(): void {}
+ * }
+ *
+ * $exporter = new JsonExporter('php://output');
+ * $tracer = new Tracer($exporter);
+ * ob_start();
+ * (new ServiceInstrumentor($tracer))->createProxy(new Inventory())->reserve();
+ * $tracer->flush();
+ * $line = (string) ob_get_clean();
+ *
+ * assert(str_contains($line, '"name":"stock.reserve"') && str_contains($line, '"north"'));
+ * ```
  *
  * References: ADR-004, ADR-009; OpenTelemetry trace API, Set Status.
  *

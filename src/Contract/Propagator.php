@@ -24,8 +24,18 @@ use KaririCode\Observability\Core\Tracing\SpanContext;
  *
  * Example:
  *
- *     $headers = $propagator->inject($span->spanContext, $headers);
- *     $parent  = $propagator->extract(['traceparent' => $request->getHeaderLine('traceparent')]);
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\Propagator\W3CTraceContext;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ *
+ * $propagator = new W3CTraceContext();
+ * $context = SpanContext::create();
+ *
+ * $headers = $propagator->inject($context, ['accept' => 'application/json']);
+ * $parent = $propagator->extract($headers);
+ *
+ * assert($headers['accept'] === 'application/json' && $parent?->traceId === $context->traceId);
+ * ```
  *
  * References: ADR-002; W3C Trace Context Level 1; B3 Propagation.
  *

@@ -43,12 +43,19 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     try {
- *         new TraceIdRatioSampler(1.5);
- *     } catch (InvalidSamplingRatioException $e) {
- *         $e->errorCode;     // ObCode::InvalidSamplingRatio
- *         $e->getMessage();  // "[OB_8203] Sampling ratio must be within [0.0, 1.0]."
- *     }
+ * ```php
+ * use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
+ * use KaririCode\Observability\Exception\InvalidSamplingRatioException;
+ * use KaririCode\Observability\Exception\ObCode;
+ *
+ * try {
+ *     new TraceIdRatioSampler(1.5);
+ * } catch (InvalidSamplingRatioException $refused) {
+ *     assert($refused->errorCode === ObCode::InvalidSamplingRatio);
+ *     assert(str_starts_with($refused->getMessage(), '[OB_8203]'));
+ * }
+ * assert(isset($refused) && ObCode::prefix() === 'OB');
+ * ```
  *
  * References: Spec V4.3.3 §8.4; kariricode/exception ErrorCode and
  * CODE-BLOCKS.md; ADR-021.

@@ -20,7 +20,18 @@ namespace KaririCode\Observability\ValueObject;
  *
  * Side effects: detect() reads the host name.
  *
- * Example: `$resource = Resource::detect('checkout', '2.3.1', 'staging');`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\ValueObject\Resource;
+ *
+ * $resource = Resource::detect('checkout', '2.3.1', 'staging');
+ *
+ * $attributes = $resource->toAttributes();
+ *
+ * assert($attributes['service.name'] === 'checkout');
+ * assert($attributes['deployment.environment'] === 'staging');
+ * ```
  *
  * References: OpenTelemetry resource semantic conventions; ADR-003.
  *

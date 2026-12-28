@@ -27,10 +27,24 @@ use KaririCode\Observability\Enum\SpanKind;
  *
  * Example:
  *
- *     $span = $observability->startSpan('checkout', SpanKind::Server);
- *     $observability->increment('checkout_total');
- *     $observability->log(LogLevel::Info, 'Checkout started');
- *     $span->end();
+ * ```php
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Core\ObservabilityFacade;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ * use KaririCode\Observability\Enum\SpanKind;
+ *
+ * $metrics = new MetricRegistry();
+ * $observability = new ObservabilityFacade(new StructuredLogger(), $metrics, new Tracer());
+ *
+ * $span = $observability->startSpan('checkout', SpanKind::Server);
+ * $observability->increment('checkout_total');
+ * assert($observability->activeSpan() === $span);
+ * $span->end();
+ *
+ * assert($observability->activeSpan() === null);
+ * assert($metrics->collect()->counters['checkout_total']->value() === 1.0);
+ * ```
  *
  * References: ADR-001, ADR-012; ARFA 1.3 P5; SPEC-001 §2.
  *

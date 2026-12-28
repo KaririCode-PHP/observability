@@ -34,8 +34,17 @@ use KaririCode\Observability\Exception\NegativeIncrementException;
  *
  * Example:
  *
- *     $registry = new MetricRegistry(defaultBuckets: [5, 10, 25, 50, 100, 250, 500, 1000]);
- *     $registry->histogram('http_request_duration_ms', 37.0, ['route' => '/orders']);
+ * ```php
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ *
+ * $registry = new MetricRegistry(defaultBuckets: [25, 50, 100]);
+ *
+ * $registry->histogram('http_request_duration_ms', 37.0, ['route' => '/orders']);
+ *
+ * $series = 'http_request_duration_ms{route=/orders}';
+ * $duration = $registry->collect()->histograms[$series];
+ * assert($duration->buckets()['25'] === 0 && $duration->buckets()['50'] === 1);
+ * ```
  *
  * References: ADR-010, ADR-016; OpenMetrics 1.0; SPEC-001 §6.
  *

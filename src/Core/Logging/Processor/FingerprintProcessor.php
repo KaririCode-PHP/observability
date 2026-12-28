@@ -19,7 +19,20 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * Side effects: none; it returns a new LogEntry.
  *
- * Example: `$logger->addProcessor(new FingerprintProcessor());`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Logging\Processor\FingerprintProcessor;
+ * use KaririCode\Observability\Enum\LogLevel;
+ * use KaririCode\Observability\ValueObject\LogEntry;
+ *
+ * $processor = new FingerprintProcessor();
+ *
+ * $first = $processor->process(LogEntry::create(LogLevel::Error, 'Order 1001 failed'));
+ * $second = $processor->process(LogEntry::create(LogLevel::Error, 'Order 2002 failed'));
+ *
+ * assert($first->context['log.fingerprint'] === $second->context['log.fingerprint']);
+ * ```
  *
  * References: SPEC-001 §7.
  *

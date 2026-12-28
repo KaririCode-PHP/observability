@@ -16,7 +16,18 @@ namespace KaririCode\Observability\Enum;
  *
  * Side effects: none.
  *
- * Example: `CircuitState::Open` after the failure threshold is reached.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Exporter\NullExporter;
+ * use KaririCode\Observability\Enum\CircuitState;
+ * use KaririCode\Observability\Integration\CircuitBreakingExporter;
+ *
+ * $backend = new NullExporter();
+ * $exporter = new CircuitBreakingExporter($backend);
+ *
+ * assert($exporter->state === CircuitState::Closed);
+ * ```
  *
  * References: ADR-005; Nygard, Release It! (circuit breaker).
  *

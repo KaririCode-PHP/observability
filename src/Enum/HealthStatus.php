@@ -16,7 +16,18 @@ namespace KaririCode\Observability\Enum;
  *
  * Side effects: none.
  *
- * Example: `$report->status === HealthStatus::Healthy ? 200 : 503`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\HealthCheck\HealthChecker;
+ * use KaririCode\Observability\Enum\HealthStatus;
+ *
+ * $report = (new HealthChecker())->run();
+ *
+ * $code = $report->status === HealthStatus::Healthy ? 200 : 503;
+ *
+ * assert($code === 200);
+ * ```
  *
  * References: SPEC-001 §12; Spec V4.3.3 E-003.
  *
