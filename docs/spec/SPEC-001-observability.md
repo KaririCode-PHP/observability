@@ -1,6 +1,6 @@
-# SPEC-001: KaririCode\Observability 4.0
+# SPEC-001: KaririCode\Observability
 
-**Status:** Draft for release 4.0.0 (blocked on the publication of `kariricode/contract` 2.11, see §15)
+**Status:** Describes the released 7.x; the figures of §15 carry their own dates
 **Revision:** 2026-10-01 — aligned with Spec V4.3.3 and kariricode/contract 2.11 (REVIEW-003)
 **Standards:** ARFA 1.3 (Level 1) · ASVS 5.0 (Level 2, declared) · KaririCode Spec V4.3.3 · PHP 8.4
 
@@ -184,9 +184,9 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 
 `ObservabilityServiceProvider` implements contract `DI\ServiceProvider`:
 
-- **`register(BindableContainer)`** binds eleven singleton definitions and never resolves:
+- **`register(BindableContainer)`** binds twelve singleton definitions and never resolves:
   - `Clock`, `ContextStorage`, `Resource`, `Sampler`, `MetricCollector`, `Exporter`, `Tracer`;
-  - `Logger`, `LoggerInterface`, `Propagator`, `Observability`, `SecurityEventRecorder` (twelve in total).
+  - `Logger`, `LoggerInterface`, `Propagator`, `Observability`, `SecurityEventRecorder`.
 
   A `ContextStorage` or `LoggerInterface` already bound is kept.
 - **`boot()`** builds the facade and binds instrumentation proxies and decorators. Before `register()` it throws `ProviderNotRegisteredException` (8207). A failing instrumentation step is logged as a warning, and boot continues.
@@ -214,7 +214,7 @@ The shape is the `ProviderConfig` PHPStan type.
 
 **Configurator integration** has two halves:
 - `ObservabilityConfigProvider` declares the scalar defaults and their types to the configurator (contract `ConfigProvider`);
-- `fromConfigReader(\Closure)` reads `observability.*` back and falls back to defaults on wrong types.
+- `fromConfigReader(\Closure)` reads `observability.*` back: a missing key takes its default, a value of the wrong type throws (8208), and a failure of the reader passes through.
 
 ## 10. Instrumentation
 
@@ -306,7 +306,6 @@ Every exception extends the kariricode/exception base of its family and keeps a 
 
 **Known deviations**, tracked in QD-V433:
 - no profiles signal (E-038);
-- ASVS chapters other than V16 not mapped;
 - `#[Metered(buckets: …)]` is not applied, and the default histogram buckets are in seconds while the instrumentation records milliseconds;
 - MetricView applies only its label filter;
 - the stock health checks put the driver's exception message in their result.
