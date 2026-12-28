@@ -39,6 +39,10 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ### Fixed
 
+- Two label sets that hold `,` or `=` in a name or a value stay two series. Before,
+  `{a="b,c=d"}` and `{a="b", c="d"}` were added up in one counter, gauge or
+  histogram. The key of such a series in a snapshot is escaped; other keys and the
+  exported labels are unchanged.
 - `FileHandler::rotate()` deletes only the files it names for that channel:
   rotating `app` also deleted the old files of a channel such as `app-http`.
 - `JsonExporter` writes a `LogEntry`, with the level by its name; it threw a
