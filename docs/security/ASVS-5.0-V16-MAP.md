@@ -26,7 +26,7 @@
 | 16.2.1 | Each entry has when, where, who and what | Supported | when: Clock timestamp; where: hostname, PID, service resource, channel; what: message or vocabulary event. Who: the caller passes the user ID to `SecurityEvent`, since the package cannot know the actor |
 | 16.2.2 | Synchronized time sources; UTC or an explicit offset | Met for timestamps | JSON output renders UTC with `Z`; OTLP uses epoch nanoseconds. Clock synchronization (NTP) belongs to the host |
 | 16.2.3 | Logs go only to documented destinations | Supported | Nothing is sent unless configured. Defaults are `StreamHandler` (`php://stderr`) and `NullExporter` for spans |
-| 16.2.4 | A common format the log processor can read and correlate | Met | NDJSON, OTLP/HTTP JSON, Prometheus/OpenMetrics; `trace_id`, `span_id` and `request_id` on every line; security events use the OWASP Logging Vocabulary |
+| 16.2.4 | A common format the log processor can read and correlate | Met | NDJSON, OTLP/HTTP JSON, Prometheus/OpenMetrics; `trace.id` and `span.id` on each line written inside a span, and `request_id` in its context after `RequestIdMiddleware`; security events use the OWASP Logging Vocabulary |
 | 16.2.5 | Sensitive data logged according to its protection level | Met for built-in categories | `RedactionProcessor` masks e-mails, CPF, CNPJ, card numbers, tokens and API keys. It cannot be disabled in production (8215). Exception messages never carry rejected values (E-047). Application-specific data needs its own patterns |
 
 ## V16.3 Security events
@@ -62,7 +62,7 @@ What this package can emit, for the application's 16.1.1 inventory:
 
 | Signal | Producer | Format | Default destination | Contains |
 |---|---|---|---|---|
-| Logs | `StructuredLogger` handlers | NDJSON (`JsonFormatter`) | `php://stderr` | level, message, context (redacted), timestamp (UTC), channel, hostname, PID, `trace_id`, `span_id`, `request_id` |
+| Logs | `StructuredLogger` handlers | NDJSON (`JsonFormatter`) | `php://stderr` | level, message, context (redacted; hostname, PID and `request_id` are in it), timestamp (UTC), channel, `trace.id`, `span.id` |
 | Security events | `SecurityEventRecorder` | NDJSON, channel `security` | same as logs | vocabulary event, level, description, `request_id`, trace IDs; never rate limited |
 | Traces | `Tracer` → exporters | OTLP/HTTP JSON | none (`NullExporter`) until configured | span names, attributes, events, status (exception class only) |
 | Core\Metrics | `MetricRegistry` → `PrometheusExporter` | Prometheus text 0.0.4 / OpenMetrics 1.0 | pull endpoint provided by the application | names, label sets (route, method, status; never raw paths), values |

@@ -145,6 +145,7 @@ No readonly class declares hooks.
 - handlers: `StreamHandler`, `FileHandler`, `NullHandler`, and `ApplicationLogHandler`, which hands each entry to a PSR-3 logger with `trace_id` and `span_id` in the context (ADR-023).
 
 Entries are stamped by the injected `Clock`. Redaction is on by default, and the provider refuses to switch it off when `environment` is `production` (8215, ADR-017).
+
 **Limits of redaction.** `RedactionPass` reads each object of an entry once and writes at most 10,000 items, arrays and objects at every level together:
 - `[ITEM_LIMIT]` marks the cut, `[DEPTH_LIMIT]` what is nested deeper than 32 levels;
 - `[CIRCULAR <class>]` stands for an object found again below itself;
