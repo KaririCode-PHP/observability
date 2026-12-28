@@ -49,7 +49,7 @@
         "kariricode/dependency-injection": "ServiceProvider auto-registration with DI container",
         "kariricode/cache": "Cache hit/miss observability via CacheBridge",
         "kariricode/configurator": "Config-driven observability setup via ConfiguratorBridge",
-        "ext-apcu": "Shared-memory metric storage for PHP-FPM workers",
+        "ext-pdo": "DatabaseCheck: the health check of a PDO connection",
         "kariricode/logging": "ApplicationLogHandler and CurrentTraceparent: this package logs through kariricode/logging channels, and the application logs carry the active trace",
         "psr/http-client": "HttpClientTransport: send OTLP through the application's PSR-18 client, such as the HttpClient of kariricode/http (needs psr/http-factory)"
     },

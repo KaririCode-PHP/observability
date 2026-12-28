@@ -31,6 +31,8 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ### Changed
 
+- Composer suggests `ext-pdo`, which `DatabaseCheck` needs, and no longer
+  `ext-apcu`, which nothing used.
 - Adopt KaririCode DevKit 1.14.0 and its first-party cognitive complexity checks (Specification 4.10.1, E-099), replacing the abandoned external rule. CI PHAR pins and the tool lock are updated; the analysis scope and complexity limits are unchanged.
 - Refresh the instruction baseline from untouched main `e08d18f` using the existing workload and PHP 8.4.28/Valgrind 3.24.0. Same-path repeated measurements of signed v6.1.1, main and the migration candidate reproduce the historical baseline drift without a material candidate regression. OPcache/JIT modes and the 1% tolerance are unchanged.
 
