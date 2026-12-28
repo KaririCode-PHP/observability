@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\ValueObject;
 
+use KaririCode\Observability\Core\PackageVersion;
+
 /**
  * The entity that produces the telemetry — service, version,
  * environment, host, runtime — attached to everything exported so
@@ -49,7 +51,7 @@ final readonly class Resource
         public string $hostName = '',
         public string $osType = '',
         public string $sdkName = 'kariricode-observability',
-        public string $sdkVersion = '4.0.0',
+        public string $sdkVersion = PackageVersion::CURRENT,
         public array $attributes = [],
     ) {}
 

@@ -22,6 +22,8 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   `JsonException`.
 - A failure of the exporter of a `BufferedLogger` no longer reaches the
   logging call or the destructor; the batch is dropped, as with spans.
+- The SDK and scope versions in telemetry are those of the package; they said
+  4.0.0.
 
 ### Changed
 

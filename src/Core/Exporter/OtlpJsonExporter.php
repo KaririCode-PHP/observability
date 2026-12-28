@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Core\Exporter;
 
 use KaririCode\Observability\Contract\Exporter;
+use KaririCode\Observability\Core\PackageVersion;
 use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
@@ -140,7 +141,7 @@ final class OtlpJsonExporter implements Exporter
             'resourceSpans' => [[
                 'resource'   => ['attributes' => self::mapAttributes($this->resource?->toAttributes() ?? [])],
                 'scopeSpans' => [[
-                    'scope' => ['name' => 'kariricode-observability', 'version' => '4.0.0'],
+                    'scope' => ['name' => 'kariricode-observability', 'version' => PackageVersion::CURRENT],
                     'spans' => $spans,
                 ]],
             ]],

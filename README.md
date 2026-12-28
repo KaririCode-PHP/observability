@@ -703,7 +703,7 @@ src/
 ├── Attribute/       Traced, Metered, Logged, Observable, InstrumentedCallable, Handler/
 ├── Configuration/   SpanLimits, MetricView, TracerOptions, LogRate, BreakerThresholds, QueueWorkerOptions, ObservabilityConfigProvider
 ├── Contract/        13 interfaces (Observability, Tracer, Span, Exporter, Clock, TelemetryQueue, ...)
-├── Core/            ObservabilityFacade, Telemetry, SystemClock, FrozenClock, FiberContextStorage
+├── Core/            ObservabilityFacade, Telemetry, PackageVersion, SystemClock, FrozenClock, FiberContextStorage
 │   ├── Exporter/    OtlpJson, Json, Prometheus (+ ExpositionWriter), Batch, AsyncBatch, Null, ExponentialBackoffPolicy, ExportRetrier
 │   ├── HealthCheck/ HealthChecker, HealthResult, HealthReport, Check/
 │   ├── Logging/     StructuredLogger, BufferedLogger, LoggerAdapter, Formatter/, Handler/, Processor/
@@ -902,7 +902,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 143 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). The 6 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 143 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). The 7 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
