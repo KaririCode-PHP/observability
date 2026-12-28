@@ -17,6 +17,9 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   `[REDACTION_FAILED]`, and an object that throws while it is read by
   `[UNREADABLE <class>]`. Before, the text was written as it was. Check your own
   patterns with the `u` modifier: they cannot search text that is not UTF-8.
+- Redaction masks the elements of an `ArrayObject`, `ArrayIterator` or `SplFixedArray`
+  in a log entry. Before, they were written as they were, a password under its own
+  name included (CWE-532). Update if your application logs such collections.
 - An exception from a log processor no longer reaches the code that logs. The entry
   is written without its message and context, and names the processor.
 - Bytes that are not UTF-8 no longer keep a log entry or a span out of the log, or

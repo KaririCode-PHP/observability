@@ -10,7 +10,8 @@ use KaririCode\Observability\ValueObject\LogEntry;
 
 /**
  * Masks personal and secret data in log messages and in the context, nested
- * arrays and the public properties of plain objects included.
+ * arrays, the public properties of plain objects and the elements of
+ * ArrayObject, ArrayIterator and SplFixedArray included.
  *
  * A context value is masked whole when its key names a secret (`password`,
  * `X-Api-Key`, `Authorization`, `private_key`). The other strings, and the

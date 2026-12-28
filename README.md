@@ -684,7 +684,7 @@ echo json_encode([
 - Queue payloads are signed only when you pass a `PayloadSigner` to both sides, and the worker unserializes what it reads. A batch that the worker cannot export is lost ([ADR-017](docs/adr/ADR-017-telemetry-integrity.md)).
 - A tracer without an exporter keeps nothing ([ADR-003](docs/adr/ADR-003-batched-export.md)).
 - The built-in export circuit breaker keeps no state across processes, so under PHP-FPM it starts again on every request ([ADR-005](docs/adr/ADR-005-circuit-breaking-export.md)).
-- Redaction knows names and shapes: a secret under an unrelated name, with no known shape, is written. Metric labels are not redacted; keep them to small, known sets ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)).
+- Redaction knows names and shapes: a secret under an unrelated name, with no known shape, is written. It does not look inside a `JsonSerializable` object, an exception or a date: log an array of their data instead. An object changed after the log call and before a `BufferedLogger` exports it is exported as changed, without a second redaction. Metric labels are not redacted; keep them to small, known sets ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)).
 - A check that throws leaves the message of its exception in the result, and `DatabaseCheck` and `CacheCheck` do the same with the driver's: do not show it on a public endpoint.
 
 ## Architecture

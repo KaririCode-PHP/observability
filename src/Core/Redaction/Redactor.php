@@ -14,9 +14,10 @@ namespace KaririCode\Observability\Core\Redaction;
  * case and without separators; `auth`, `pin` and `rg` match whole. Text
  * under any other name is searched for email addresses, CPF and CNPJ
  * numbers, card numbers, credentials in URLs and headers, private keys and
- * `password=…` assignments. The public properties of a plain object follow
- * the rule of names; an object with nothing to mask passes unchanged
- * (RedactionPass holds the limits of one entry).
+ * `password=…` assignments. The public properties of a plain object and the
+ * elements of an ArrayObject, ArrayIterator or SplFixedArray follow the rule
+ * of names; an object with nothing to mask passes unchanged (RedactionPass
+ * holds the limits of one entry).
  *
  * Preconditions: extra patterns are valid PCRE. A text that a pattern cannot
  * search (preg_replace() returns null: an invalid pattern, or a byte that is

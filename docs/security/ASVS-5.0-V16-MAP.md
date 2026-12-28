@@ -27,7 +27,7 @@
 | 16.2.2 | Synchronized time sources; UTC or an explicit offset | Met for timestamps | JSON output renders UTC with `Z`; OTLP uses epoch nanoseconds. Clock synchronization (NTP) belongs to the host |
 | 16.2.3 | Logs go only to documented destinations | Supported | Nothing is sent unless configured. Defaults are `StreamHandler` (`php://stderr`) and `NullExporter` for spans |
 | 16.2.4 | A common format the log processor can read and correlate | Met | NDJSON, OTLP/HTTP JSON, Prometheus/OpenMetrics; `trace.id` and `span.id` on each line written inside a span, and `request_id` in its context after `RequestIdMiddleware`; security events use the OWASP Logging Vocabulary |
-| 16.2.5 | Sensitive data logged according to its protection level | Met for built-in categories | `RedactionProcessor` masks e-mails, CPF, CNPJ, card numbers, tokens and API keys. It cannot be disabled in production (8215). Exception messages never carry rejected values (E-047). Application-specific data needs its own patterns |
+| 16.2.5 | Sensitive data logged according to its protection level | Met for built-in categories | `RedactionProcessor` masks e-mails, CPF, CNPJ, card numbers, tokens and API keys. It cannot be disabled in production (8215). It does not look inside `JsonSerializable` objects, exceptions and dates. Exception messages never carry rejected values (E-047). Application-specific data needs its own patterns |
 
 ## V16.3 Security events
 

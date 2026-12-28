@@ -9,7 +9,8 @@ namespace KaririCode\Observability\Core\Redaction;
  * remembers the objects it saw: an object is read once, one found again
  * below itself is written as `[CIRCULAR <class>]`, and one found again
  * elsewhere as it was the first time. An object that throws while it is
- * read is written as `[UNREADABLE <class>]`.
+ * read is written as `[UNREADABLE <class>]`. The elements of ArrayObject,
+ * ArrayIterator and SplFixedArray follow the rule of properties.
  *
  * It writes at most 10,000 items, the elements of arrays and the properties
  * of objects at every level, an object counted each time it is written;
@@ -93,7 +94,7 @@ final class RedactionPass
     /** @return object|array<array-key, mixed>|string the object itself when there is nothing to replace in it */
     private function object(object $value, int $depth): object|array|string
     {
-        if ($value instanceof \Throwable || $value instanceof \JsonSerializable || $value instanceof \DateTimeInterface || $value instanceof \UnitEnum) {
+        if (self::hasItsOwnForm($value)) {
             return $value;
         }
 
@@ -118,7 +119,7 @@ final class RedactionPass
     private function properties(object $value, int $depth): object|array|string
     {
         try {
-            $properties = get_object_vars($value);
+            $properties = self::written($value);
         } catch (\Throwable) {
             // A property hook failed: what the object holds is unknown.
             return '[UNREADABLE ' . get_debug_type($value) . ']';
@@ -127,5 +128,30 @@ final class RedactionPass
         $redacted = $this->fields($properties, $depth);
 
         return $redacted === $properties ? $value : $redacted;
+    }
+
+    /** Whether the object is left as it is; json_encode() writes the form it gives itself. */
+    private static function hasItsOwnForm(object $value): bool
+    {
+        return $value instanceof \Throwable
+            || $value instanceof \DateTimeInterface
+            || $value instanceof \UnitEnum
+            || ($value instanceof \JsonSerializable && !$value instanceof \SplFixedArray);
+    }
+
+    /** @return array<array-key, mixed> what json_encode() would write for the object */
+    private static function written(object $value): array
+    {
+        return match (true) {
+            // get_object_vars() does not show their elements. The cast does, and runs no getArrayCopy() that a class may
+            // override; it also shows what a wrapped object keeps private, under names that start with a null byte.
+            $value instanceof \ArrayObject, $value instanceof \ArrayIterator => array_filter(
+                array: (array) $value,
+                callback: static fn(int|string $name): bool => !str_starts_with((string) $name, "\0"),
+                mode: \ARRAY_FILTER_USE_KEY,
+            ),
+            $value instanceof \SplFixedArray => $value->jsonSerialize(),
+            default => get_object_vars($value),
+        };
     }
 }

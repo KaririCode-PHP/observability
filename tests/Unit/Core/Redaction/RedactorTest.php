@@ -138,6 +138,75 @@ final class RedactorTest extends TestCase
         self::assertSame(1.5, $fields['n']);
     }
 
+    /** @return iterable<string, array{object, string}> */
+    public static function collections(): iterable
+    {
+        $secrets = ['id' => 7, 'password' => 'hunter2', 'mail' => 'ana@example.com', 'deep' => new \ArrayObject(['token' => 'hunter2'])];
+        $masked = '{"id":7,"password":"[SECRET_REDACTED]","mail":"[EMAIL_REDACTED]","deep":{"token":"[SECRET_REDACTED]"}}';
+
+        yield 'ArrayObject' => [new \ArrayObject($secrets), $masked];
+        yield 'ArrayIterator' => [new \ArrayIterator($secrets), $masked];
+        yield 'RecursiveArrayIterator' => [new \RecursiveArrayIterator($secrets), $masked];
+        yield 'a class that hides its elements from getArrayCopy()' => [
+            new class ($secrets) extends \ArrayObject {
+                public string $note = 'json_encode() does not write it';
+
+                #[\Override]
+                public function getArrayCopy(): array
+                {
+                    return [];
+                }
+            },
+            $masked,
+        ];
+        yield 'an ArrayObject that shows its properties' => [
+            new class (['id' => 7], \ArrayObject::STD_PROP_LIST) extends \ArrayObject {
+                public string $password = 'hunter2';
+            },
+            '{"password":"[SECRET_REDACTED]"}',
+        ];
+        yield 'an ArrayObject around an object' => [
+            new \ArrayObject(new class {
+                public string $password = 'hunter2';
+                protected string $host = 'hunter2';
+            }),
+            '{"password":"[SECRET_REDACTED]"}',
+        ];
+        yield 'SplFixedArray' => [\SplFixedArray::fromArray([7, ['password' => 'hunter2'], 'ana@example.com']), '[7,{"password":"[SECRET_REDACTED]"},"[EMAIL_REDACTED]"]'];
+    }
+
+    #[DataProvider('collections')]
+    #[Group('fail-closed')]
+    #[Test]
+    public function theElementsOfACollectionFollowTheRuleOfNames(object $collection, string $expected): void
+    {
+        $fields = new Redactor()->fields(['v' => $collection]);
+
+        self::assertSame('{"v":' . $expected . '}', json_encode($fields, JSON_THROW_ON_ERROR));
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aCollectionCannotCarryTheObjectThatHoldsItOut(): void
+    {
+        $order = (object) ['id' => 7, 'token' => 'hunter2'];
+        $order->items = new \ArrayObject([['order' => $order]]);
+
+        self::assertSame(
+            ['order' => ['id' => 7, 'token' => '[SECRET_REDACTED]', 'items' => [['order' => '[CIRCULAR stdClass]']]]],
+            new Redactor()->fields(['order' => $order]),
+        );
+        self::assertCount(1, $order->items, 'the collection of the caller is not changed');
+    }
+
+    #[Test]
+    public function aCollectionWithNothingToMaskIsKept(): void
+    {
+        $fields = ['a' => new \ArrayObject(['id' => 7]), 'b' => new \ArrayIterator([1, 2]), 'c' => \SplFixedArray::fromArray([1])];
+
+        self::assertSame($fields, new Redactor()->fields($fields));
+    }
+
     #[Group('fail-closed')]
     #[Test]
     public function anArrayThatHoldsItselfStopsAtTheDepthLimit(): void
