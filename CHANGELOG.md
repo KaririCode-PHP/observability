@@ -13,9 +13,10 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   application is redacted with the built-in rule. An entry that the wrapped
   logger drops is no longer exported. Update when you use `BufferedLogger`
   with an exporter.
-- Trace headers, an `X-Request-ID`, a metric name and the type of a
-  `SecurityEvent` that end in a line break are refused. A malformed B3 parent
-  id and a `tracestate` with control characters are left out of the context.
+- A trace or span id, an `X-Request-ID`, a metric name and the type of a
+  `SecurityEvent` are refused when they end in a line break. A malformed B3
+  parent id and a `tracestate` with control characters are left out of the
+  context.
 
 ### Fixed
 
