@@ -15,8 +15,12 @@ use KaririCode\Observability\Core\Logging\Processor\ContextEnrichmentProcessor;
 use KaririCode\Observability\Core\Logging\Processor\RedactionProcessor;
 use KaririCode\Observability\Core\Logging\Processor\SamplingProcessor;
 use KaririCode\Observability\Core\Logging\StructuredLogger;
+use KaririCode\Observability\Core\Logging\WrittenEntry;
+use KaririCode\Observability\Core\Tracing\Span;
+use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\LogLevel;
+use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Integration\RateLimitedLogger;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use KaririCode\Observability\ValueObject\LogEntry;
@@ -33,6 +37,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(JsonExporter::class)]
 #[CoversClass(RateLimitedLogger::class)]
 #[CoversClass(StructuredLogger::class)]
+#[CoversClass(WrittenEntry::class)]
 final class BufferedLoggerExportTest extends TestCase
 {
     /** @return iterable<string, array{\Closure(Logger): Logger}> */
@@ -72,6 +77,7 @@ final class BufferedLoggerExportTest extends TestCase
     {
         $logger = new StructuredLogger(clock: new FrozenClock());
         $logger->addProcessor(new SamplingProcessor(maxPerSecond: 1.0, clock: new FrozenClock()));
+        $logger->addProcessor(new RedactionProcessor());
         $exporter = new SpyExporter();
         $buffered = new BufferedLogger($logger, $exporter);
 
@@ -80,6 +86,9 @@ final class BufferedLoggerExportTest extends TestCase
         $buffered->flush();
 
         self::assertCount(1, $this->entries($exporter));
+
+        $buffered->flush();
+        self::assertSame(1, $exporter->exportCalls, 'an empty buffer is not exported');
     }
 
     #[Test]
@@ -154,12 +163,17 @@ final class BufferedLoggerExportTest extends TestCase
         $entry = new LogEntry(level: LogLevel::Warning, message: 'Payment retried', context: ['attempt' => 2], timestamp: 0.0, channel: 'orders');
 
         try {
+            $span = new Span(new SpanContext(traceId: str_repeat('a', 32), spanId: str_repeat('b', 16)), 'db.query', SpanKind::Client);
             $exporter = new JsonExporter($file);
-            self::assertTrue($exporter->export([$entry]));
+            self::assertTrue($exporter->export([$entry, $span, ['n' => 1]]));
             $exporter->shutdown();
 
-            self::assertSame(new JsonFormatter()->format($entry) . "\n", (string) file_get_contents($file));
-            self::assertStringContainsString('"level":"Warning"', (string) file_get_contents($file));
+            $lines = file($file, FILE_IGNORE_NEW_LINES) ?: [];
+            self::assertCount(3, $lines);
+            self::assertSame(new JsonFormatter()->format($entry), $lines[0]);
+            self::assertStringContainsString('"level":"Warning"', $lines[0]);
+            self::assertStringContainsString('"name":"db.query","kind":"Client"', $lines[1]);
+            self::assertSame('{"n":1}', $lines[2]);
         } finally {
             @unlink($file);
         }

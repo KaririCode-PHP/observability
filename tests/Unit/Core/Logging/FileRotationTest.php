@@ -61,6 +61,7 @@ final class FileRotationTest extends TestCase
         $handler->rotate();
 
         self::assertSame(['app-2026-01-02.log', 'app-' . date('Y-m-d') . '.log'], $this->files());
+        self::assertStringEndsWith("\"message\":\"today\",\"channel\":\"app\"}\n", (string) file_get_contents($this->directory . '/app-' . date('Y-m-d') . '.log'));
     }
 
     #[Test]
