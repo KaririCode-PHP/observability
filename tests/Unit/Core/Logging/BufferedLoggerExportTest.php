@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Observability\Tests\Unit\Core\Logging;
+
+use KaririCode\Observability\Configuration\LogRate;
+use KaririCode\Observability\Contract\Logger;
+use KaririCode\Observability\Core\FrozenClock;
+use KaririCode\Observability\Core\Logging\BufferedLogger;
+use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+use KaririCode\Observability\Core\Logging\Processor\ContextEnrichmentProcessor;
+use KaririCode\Observability\Core\Logging\Processor\RedactionProcessor;
+use KaririCode\Observability\Core\Logging\Processor\SamplingProcessor;
+use KaririCode\Observability\Core\Logging\StructuredLogger;
+use KaririCode\Observability\Core\Tracing\Tracer;
+use KaririCode\Observability\Enum\LogLevel;
+use KaririCode\Observability\Integration\RateLimitedLogger;
+use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
+use KaririCode\Observability\ValueObject\LogEntry;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+// What BufferedLogger hands to its exporter is what the wrapped logger kept
+// after its processors, never the message and context of the caller.
+
+#[CoversClass(BufferedLogger::class)]
+#[CoversClass(RateLimitedLogger::class)]
+#[CoversClass(StructuredLogger::class)]
+final class BufferedLoggerExportTest extends TestCase
+{
+    /** @return iterable<string, array{\Closure(Logger): Logger}> */
+    public static function delegates(): iterable
+    {
+        yield 'the logger' => [static fn(Logger $logger): Logger => $logger];
+        yield 'a rate limited logger' => [static fn(Logger $logger): Logger => new RateLimitedLogger($logger)];
+        yield 'another buffer' => [static fn(Logger $logger): Logger => new BufferedLogger($logger)];
+        yield 'a logger of the application' => [self::foreign(...)];
+        yield 'a rate limited logger of the application' => [static fn(Logger $logger): Logger => new RateLimitedLogger(self::foreign($logger))];
+    }
+
+    /** @param \Closure(Logger): Logger $wrap */
+    #[Test]
+    #[DataProvider('delegates')]
+    #[Group('fail-closed')]
+    public function noSecretOfAnEntryReachesTheExporter(\Closure $wrap): void
+    {
+        $logger = new StructuredLogger(channel: 'orders');
+        $logger->addProcessor(new RedactionProcessor());
+        $exporter = new SpyExporter();
+        $buffered = new BufferedLogger($wrap($logger), $exporter);
+
+        $buffered->info('login password=hunter2', ['password' => 'hunter2', 'nested' => ['api_key' => 'hunter2'], 'id' => 7]);
+        $buffered->emergency('token=hunter2', ['authorization' => 'hunter2']);
+
+        $entries = $this->entries($exporter);
+        self::assertCount(2, $entries);
+        self::assertStringNotContainsString('hunter2', serialize($entries));
+        self::assertSame(['password' => '[SECRET_REDACTED]', 'nested' => ['api_key' => '[SECRET_REDACTED]'], 'id' => 7], $entries[0]->context);
+        self::assertSame([LogLevel::Info, LogLevel::Emergency], [$entries[0]->level, $entries[1]->level]);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function anEntryThatAProcessorDropsIsNotExported(): void
+    {
+        $logger = new StructuredLogger(clock: new FrozenClock());
+        $logger->addProcessor(new SamplingProcessor(maxPerSecond: 1.0, clock: new FrozenClock()));
+        $exporter = new SpyExporter();
+        $buffered = new BufferedLogger($logger, $exporter);
+
+        $buffered->info('retry');
+        $buffered->info('retry');
+        $buffered->flush();
+
+        self::assertCount(1, $this->entries($exporter));
+    }
+
+    #[Test]
+    public function entriesBelowTheMinimumLevelOrOverTheRateAreNotExported(): void
+    {
+        $exporter = new SpyExporter();
+        $rate = new LogRate(perSecond: 1.0, burst: 1.0);
+        $limited = new RateLimitedLogger(new StructuredLogger(LogLevel::Info), rate: $rate, clock: new FrozenClock());
+        $buffered = new BufferedLogger($limited, $exporter);
+
+        $buffered->info('first');
+        $buffered->info('over the rate');
+        $buffered->error('always passes');
+        $buffered->flush();
+
+        self::assertSame(['first', 'always passes'], array_map(static fn(LogEntry $entry): string => $entry->message, $this->entries($exporter)));
+
+        $strict = new SpyExporter();
+        new BufferedLogger(new StructuredLogger(LogLevel::Error), $strict)->info('below the level');
+
+        self::assertSame(0, $strict->exportedCount);
+    }
+
+    #[Test]
+    public function theExportedEntryIsTheOneTheHandlersReceived(): void
+    {
+        $tracer = new Tracer();
+        $handler = new NullHandler(capture: true);
+        $logger = new StructuredLogger(tracer: $tracer, channel: 'orders');
+        $logger->addProcessor(new ContextEnrichmentProcessor());
+        $logger->addHandler($handler);
+        $exporter = new SpyExporter();
+        $buffered = new BufferedLogger($logger, $exporter);
+
+        $span = $tracer->startSpan('checkout');
+        $buffered->info('Order placed', ['order_id' => 42]);
+        $span->end();
+        $buffered->flush();
+
+        self::assertSame($handler->captured(), $this->entries($exporter));
+        self::assertSame(['orders', $span->traceId], [$this->entries($exporter)[0]->channel, $this->entries($exporter)[0]->traceId]);
+    }
+
+    /** A Logger the library does not know: it says nothing about the entry it wrote. */
+    private static function foreign(Logger $logger): Logger
+    {
+        return new class ($logger) implements Logger {
+            public function __construct(private readonly Logger $logger) {}
+
+            #[\Override]
+            public function log(LogLevel $level, string $message, array $context = []): void
+            {
+                $this->logger->log(level: $level, message: $message, context: $context);
+            }
+
+            #[\Override]
+            public function emergency(string $message, array $context = []): void
+            {
+                $this->logger->emergency($message, $context);
+            }
+
+            #[\Override]
+            public function alert(string $message, array $context = []): void
+            {
+                $this->logger->alert($message, $context);
+            }
+
+            #[\Override]
+            public function critical(string $message, array $context = []): void
+            {
+                $this->logger->critical($message, $context);
+            }
+
+            #[\Override]
+            public function error(string $message, array $context = []): void
+            {
+                $this->logger->error($message, $context);
+            }
+
+            #[\Override]
+            public function warning(string $message, array $context = []): void
+            {
+                $this->logger->warning($message, $context);
+            }
+
+            #[\Override]
+            public function notice(string $message, array $context = []): void
+            {
+                $this->logger->notice($message, $context);
+            }
+
+            #[\Override]
+            public function info(string $message, array $context = []): void
+            {
+                $this->logger->info($message, $context);
+            }
+
+            #[\Override]
+            public function debug(string $message, array $context = []): void
+            {
+                $this->logger->debug($message, $context);
+            }
+        };
+    }
+
+    /** @return list<LogEntry> */
+    private function entries(SpyExporter $exporter): array
+    {
+        $entries = [];
+        foreach (array_merge(...$exporter->batches) as $item) {
+            self::assertInstanceOf(LogEntry::class, $item);
+            $entries[] = $item;
+        }
+
+        return $entries;
+    }
+}

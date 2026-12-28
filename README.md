@@ -474,7 +474,7 @@ Arguments are cleaned of separators and control characters. Every event also inc
 
 ### Buffered logging
 
-`BufferedLogger` logs immediately and also batches entries to an exporter. It flushes on batch size, on Critical and above, or on destruction. The exporter receives `LogEntry` items as the caller wrote them: no processor has run on the copy, so it is not redacted. An exception of the exporter leaves the log call or the destructor. `JsonExporter` cannot encode a `LogEntry`; give an exporter of your own that redacts what it sends and does not throw:
+`BufferedLogger` logs immediately and also batches entries to an exporter. It flushes on batch size, on Critical and above, or on destruction. The exporter receives `LogEntry` items after the processors of the wrapped logger, so they are redacted when it has a `RedactionProcessor`, as the logger of the provider does; what the logger drops is not exported. When the wrapped logger is a `Logger` of your own, its copy goes through the built-in redaction. An exception of the exporter leaves the log call or the destructor. `JsonExporter` cannot encode a `LogEntry`; give an exporter of your own that does not throw:
 
 ```php
 // illustrative — $logger comes from your application or an earlier example
@@ -682,7 +682,7 @@ echo json_encode([
 - Queue payloads are signed only when you pass a `PayloadSigner` to both sides, and the worker unserializes what it reads. A batch that the worker cannot export is lost ([ADR-017](docs/adr/ADR-017-telemetry-integrity.md)).
 - A tracer without an exporter keeps nothing ([ADR-003](docs/adr/ADR-003-batched-export.md)).
 - The built-in export circuit breaker keeps no state across processes, so under PHP-FPM it starts again on every request ([ADR-005](docs/adr/ADR-005-circuit-breaking-export.md)).
-- Redaction knows names and shapes: a secret under an unrelated name, with no known shape, is written. Metric labels are not redacted; keep them to small, known sets ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)). The entries that `BufferedLogger` exports are not redacted either ([Buffered logging](#buffered-logging)).
+- Redaction knows names and shapes: a secret under an unrelated name, with no known shape, is written. Metric labels are not redacted; keep them to small, known sets ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)).
 - A check that throws leaves the message of its exception in the result, and `DatabaseCheck` and `CacheCheck` do the same with the driver's: do not show it on a public endpoint.
 
 ## Architecture
@@ -901,7 +901,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 143 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). The 4 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 143 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). The 6 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 

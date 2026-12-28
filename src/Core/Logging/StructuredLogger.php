@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Core\Logging;
 
 use KaririCode\Observability\Contract\Clock;
-use KaririCode\Observability\Contract\Logger;
 use KaririCode\Observability\Contract\LogProcessor;
 use KaririCode\Observability\Contract\Tracer;
 use KaririCode\Observability\Core\SystemClock;
@@ -54,7 +53,7 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * @api
  */
-final class StructuredLogger implements Logger
+final class StructuredLogger implements EntryRecorder
 {
     /** @var list<LogProcessor> */
     private array $processors = [];
@@ -83,8 +82,17 @@ final class StructuredLogger implements Logger
     #[\Override]
     public function log(LogLevel $level, string $message, array $context = []): void
     {
+        $this->record(level: $level, message: $message, context: $context);
+    }
+
+    /**
+     * @internal
+     */
+    #[\Override]
+    public function record(LogLevel $level, string $message, array $context = []): ?LogEntry
+    {
         if (!$level->isAtLeast($this->minimumLevel)) {
-            return;
+            return null;
         }
 
         $entry = $this->buildEntry(level: $level, message: $message, context: $context);
@@ -93,7 +101,7 @@ final class StructuredLogger implements Logger
         foreach ($this->processors as $processor) {
             $entry = $processor->process($entry);
             if ($entry === null) {
-                return;
+                return null;
             }
         }
 
@@ -104,6 +112,8 @@ final class StructuredLogger implements Logger
                 // Logging must never throw — graceful degradation
             }
         }
+
+        return $entry;
     }
 
     #[\Override]

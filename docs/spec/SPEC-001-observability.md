@@ -155,6 +155,8 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 
 **Rate limiting.** `RateLimitedLogger` asks a contract `RateLimiter` (key `observability.log`) or applies a token bucket (`LogRate`). Error and above always pass, and a failing limiter lets lines through.
 
+**Buffered export.** `BufferedLogger` logs at once and exports in batches the entry that the wrapped logger wrote, after its processors; a dropped entry is not exported. The copy for a `Logger` of the application is redacted with the rule of `RedactionProcessor`.
+
 **Security events** (ADR-018). `SecurityEventRecorder` writes OWASP Logging Vocabulary events (`authn_login_fail:joebob1`) to a `security` channel that accepts Info and above and is never rate limited, and counts them in `security_events_total{event}`. With a recorder configured, `RequestIdMiddleware` reports a replaced header and `QueueWorker` a failed signature check.
 
 **PSR-3.** `LoggerAdapter` exposes the logger as `Psr\Log\LoggerInterface`:

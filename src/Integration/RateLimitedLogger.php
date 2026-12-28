@@ -8,8 +8,11 @@ use KaririCode\Contract\Resilience\RateLimiter;
 use KaririCode\Observability\Configuration\LogRate;
 use KaririCode\Observability\Contract\Clock;
 use KaririCode\Observability\Contract\Logger;
+use KaririCode\Observability\Core\Logging\EntryRecorder;
+use KaririCode\Observability\Core\Logging\WrittenEntry;
 use KaririCode\Observability\Core\SystemClock;
 use KaririCode\Observability\Enum\LogLevel;
+use KaririCode\Observability\ValueObject\LogEntry;
 
 /**
  * Caps the volume of lines below Error, so a log storm cannot saturate the
@@ -55,7 +58,7 @@ use KaririCode\Observability\Enum\LogLevel;
  *
  * @api
  */
-final class RateLimitedLogger implements Logger
+final class RateLimitedLogger implements EntryRecorder
 {
     public const string LIMITER_KEY = 'observability.log';
 
@@ -84,9 +87,20 @@ final class RateLimitedLogger implements Logger
     #[\Override]
     public function log(LogLevel $level, string $message, array $context = []): void
     {
-        if ($level->severity() <= LogLevel::Error->severity() || $this->acquire()) {
+        if ($this->passes($level)) {
             $this->delegate->log(level: $level, message: $message, context: $context);
         }
+    }
+
+    /**
+     * @internal
+     */
+    #[\Override]
+    public function record(LogLevel $level, string $message, array $context = []): ?LogEntry
+    {
+        return $this->passes($level)
+            ? WrittenEntry::by(logger: $this->delegate, level: $level, message: $message, context: $context)
+            : null;
     }
 
     #[\Override]
@@ -138,6 +152,11 @@ final class RateLimitedLogger implements Logger
     }
 
     // ── Internal ─────────────────────────────────────────────────────────
+
+    private function passes(LogLevel $level): bool
+    {
+        return $level->severity() <= LogLevel::Error->severity() || $this->acquire();
+    }
 
     private function acquire(): bool
     {

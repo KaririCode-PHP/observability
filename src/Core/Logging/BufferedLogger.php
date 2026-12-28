@@ -10,17 +10,24 @@ use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\ValueObject\LogEntry;
 
 /**
- * Forwards every entry to the wrapped logger at once and batches a copy for
- * an Exporter, so the same lines can also be shipped in bulk.
+ * Forwards every entry to the wrapped logger at once and batches what that
+ * logger wrote for an Exporter, so the same lines can also be shipped in
+ * bulk.
+ *
+ * The exporter receives the entry after the processors of the wrapped
+ * logger, redaction included; an entry below its minimum level, dropped by
+ * a processor or over the rate limit is not exported. A Logger of the
+ * application does not tell what it wrote: its copy is redacted here with
+ * the built-in rule of RedactionProcessor.
  *
  * The batch goes to the exporter when it reaches batchSize, as soon as an
  * entry at or above immediateFlushLevel arrives (Critical by default, so a
  * crash loses as little as possible), on flush() and at destruction.
- * Without an exporter the copies are discarded on flush.
+ * Without an exporter the entries are discarded on flush.
  *
  * Preconditions: batchSize ≥ 1; the exporter accepts LogEntry items, which
- * JsonExporter does not, and redacts them itself: a copy is taken before
- * any processor runs, so it holds secrets as the caller wrote them.
+ * JsonExporter does not; a StructuredLogger redacts only when it has a
+ * RedactionProcessor, which the provider adds.
  *
  * Thread-safety: one buffer per instance, not synchronized.
  *
@@ -44,17 +51,17 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * $logger = new BufferedLogger(new StructuredLogger(), $bulk, batchSize: 2);
  * $logger->info('Order placed');
- * assert($bulk->batches === []);   // the copy is still in the buffer
+ * assert($bulk->batches === []);   // the entry is still in the buffer
  * $logger->info('Order paid');
  *
  * assert(count($bulk->batches[0]) === 2);
  * ```
  *
- * References: ADR-003; SPEC-001 §7.
+ * References: ADR-003, ADR-025; SPEC-001 §7.
  *
  * @api
  */
-final class BufferedLogger implements Logger
+final class BufferedLogger implements EntryRecorder
 {
     /** @var list<LogEntry> */
     private array $buffer = [];
@@ -69,16 +76,26 @@ final class BufferedLogger implements Logger
     #[\Override]
     public function log(LogLevel $level, string $message, array $context = []): void
     {
-        $entry = LogEntry::create(level: $level, message: $message, context: $context);
-        $this->buffer[] = $entry;
+        $this->record(level: $level, message: $message, context: $context);
+    }
 
-        // Always delegate to the inner logger
-        $this->delegate->log(level: $level, message: $message, context: $context);
+    /**
+     * @internal
+     */
+    #[\Override]
+    public function record(LogLevel $level, string $message, array $context = []): ?LogEntry
+    {
+        $entry = WrittenEntry::by(logger: $this->delegate, level: $level, message: $message, context: $context);
+        if ($entry !== null) {
+            $this->buffer[] = $entry;
+        }
 
         // Flush on critical+ or batch threshold
         if ($level->isAtLeast($this->immediateFlushLevel) || count($this->buffer) >= $this->batchSize) {
             $this->flush();
         }
+
+        return $entry;
     }
 
     #[\Override]
