@@ -8,7 +8,7 @@
 
 Three-pillar observability — traces, metrics, structured logs — for KaririCode applications.
 
-**Runtime dependencies:** `kariricode/contract ^2.11` and the PSR-3, PSR-7, PSR-15 and PSR-20 interfaces.
+**Runtime dependencies:** ext-mbstring, `kariricode/contract ^2.11`, `kariricode/exception ^3.0` and the PSR-3, PSR-7, PSR-15 and PSR-20 interfaces.
 
 **Integration:** ecosystem packages plug in through contract ports, a local port or typed closures. All are optional, and each has a built-in fallback (ADR-012, ADR-013).
 
@@ -44,7 +44,7 @@ The facade never throws into application code: every pillar call is wrapped. Req
 | `Resilience\RateLimiter`, `RateLimitDecision`, `RetryPolicy` | 2.10 | `RateLimitedLogger`, batch exporters, `ExponentialBackoffPolicy` |
 | `Processor\Processor` | 2.8 | processor-pipeline decorators |
 
-From kariricode/exception 2.0: the family bases `ValidationException`, `ConfigurationException`, `RuntimeException` and `ContainerException`, which every exception extends, and `ErrorCode` with `CodeBlock`, which `ObCode` implements (§13, ADR-021).
+From kariricode/exception (^3.0): the family bases `ValidationException`, `ConfigurationException`, `RuntimeException` and `ContainerException`, which every exception extends, and `ErrorCode` with `CodeBlock`, which `ObCode` implements (§13, ADR-021).
 
 ### 3.2 From PHP-FIG
 

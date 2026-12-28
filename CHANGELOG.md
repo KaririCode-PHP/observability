@@ -27,8 +27,8 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 - Bytes that are not UTF-8 no longer keep a log entry or a span out of the log, or
   the rest of a batch out of `JsonExporter`: they are written as U+FFFD.
 - `MetricsMiddleware` labels a method that is not one of HTTP (RFC 9110, PATCH and
-  QUERY) `_OTHER`. Before, each method a client sent added series that a worker
-  kept. A dashboard on other methods, such as those of WebDAV, sees them together.
+  QUERY) `_OTHER`, so the number of series has a limit (CWE-770). A dashboard on
+  other methods, such as those of WebDAV, sees them together.
 - Recording an event on a span and adding the request ID to a log entry never change
   the variables of the caller. Before, both wrote through the PHP references in the
   array they were given.
@@ -71,6 +71,8 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
   built by a named constructor. See its
   [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
+  The other KaririCode packages of the application must accept Exception 3 too: `kariricode/logging` does
+  from 5.3 on, `kariricode/configurator` from 7.1 on.
 - The `fail-closed` group also covers redaction, trace headers, the classes the
   queue worker restores and the arguments of security events.
 - Composer suggests `ext-pdo`, which `DatabaseCheck` needs, and no longer
