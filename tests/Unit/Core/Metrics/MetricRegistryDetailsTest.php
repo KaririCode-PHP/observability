@@ -142,6 +142,18 @@ final class MetricRegistryDetailsTest extends TestCase
     }
 
     #[Test]
+    public function valueThatIsNotAStringIsRecordedBesideOneThatHoldsASeparator(): void
+    {
+        /** @var array<string, string> $labels An application without static analysis passes the status as an integer. */
+        $labels = ['status' => 200, 'route' => '/a,b'];
+
+        $registry = new MetricRegistry();
+        $registry->increment('requests', labels: $labels);
+
+        self::assertSame(['requests[route=/a%2Cb,status=200]'], self::sortedKeys($registry->collect()->counters));
+    }
+
+    #[Test]
     public function unambiguousPercentageTextRetainsItsExistingSeriesKey(): void
     {
         $registry = new MetricRegistry();

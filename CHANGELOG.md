@@ -19,7 +19,9 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   patterns with the `u` modifier: they cannot search text that is not UTF-8.
 - Redaction masks the elements of an `ArrayObject`, `ArrayIterator` or `SplFixedArray`
   in a log entry. Before, they were written as they were, a password under its own
-  name included (CWE-532). Update if your application logs such collections.
+  name included (CWE-532). A collection with something to mask is written as an array
+  of its elements, so one with list keys becomes a JSON list instead of an object.
+  Update if your application logs such collections.
 - An exception from a log processor no longer reaches the code that logs. The entry
   is written without its message and context, and names the processor.
 - Bytes that are not UTF-8 no longer keep a log entry or a span out of the log, or
@@ -44,8 +46,9 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 - Two label sets that hold `,` or `=` in a name or a value stay two series. Before,
   `{a="b,c=d"}` and `{a="b", c="d"}` were added up in one counter, gauge or
-  histogram. The key of such a series in a snapshot is escaped; other keys and the
-  exported labels are unchanged.
+  histogram. In a snapshot, the key of a series with such labels is now escaped and in
+  square brackets, as in `requests[a=b%2Cc%3Dd]`; other keys and the exported labels are
+  unchanged.
 - `FileHandler::rotate()` deletes only the files it names for that channel:
   rotating `app` also deleted the old files of a channel such as `app-http`.
 - `JsonExporter` writes a `LogEntry`, with the level by its name; it threw a

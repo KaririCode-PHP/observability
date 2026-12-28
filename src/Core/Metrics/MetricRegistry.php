@@ -264,7 +264,9 @@ final class MetricRegistry implements MetricCollector
     {
         $parts = [];
         foreach ($labels as $k => $v) {
-            $parts[] = strtr((string) $k, self::LABEL_KEY_ESCAPES) . '=' . strtr($v, self::LABEL_KEY_ESCAPES);
+            // Interpolated as in labelKey(): a value that is not a string, against
+            // the documented type, gets a key in both forms or in neither.
+            $parts[] = strtr("{$k}", self::LABEL_KEY_ESCAPES) . '=' . strtr("{$v}", self::LABEL_KEY_ESCAPES);
         }
 
         return $name . '[' . implode(',', $parts) . ']';
