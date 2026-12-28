@@ -21,6 +21,9 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   is written without its message and context, and names the processor.
 - Bytes that are not UTF-8 no longer keep a log entry or a span out of the log, or
   the rest of a batch out of `JsonExporter`: they are written as U+FFFD.
+- `MetricsMiddleware` labels a method that is not one of HTTP (RFC 9110, PATCH and
+  QUERY) `_OTHER`. Before, each method a client sent added series that a worker
+  kept. A dashboard on other methods, such as those of WebDAV, sees them together.
 - `BufferedLogger` exports each entry as the wrapped logger wrote it, after
   its processors, redaction included. The copy for a `Logger` of the
   application is redacted with the built-in rule. An entry that the wrapped

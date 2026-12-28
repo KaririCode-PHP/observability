@@ -136,7 +136,7 @@ No readonly class declares hooks.
 - **Names:** must match `[a-zA-Z_:][a-zA-Z0-9_:.]*` (8220); dots are allowed internally and sanitized at exposition.
 - **Labels:** sorted before storage. Cardinality has no hard per-metric limit: `MetricView` allow-lists label keys; its other fields have no effect (§14).
 - **Collection:** `collect()` returns a `MetricSnapshot` of clones, so a scrape renders consistent values while requests keep recording.
-- **HTTP labels:** method plus the matched route from the request attribute, never the raw path; unmatched requests are labelled `unmatched`.
+- **HTTP labels:** method plus the matched route from the request attribute, never the raw path; unmatched requests are labelled `unmatched`, and a method outside RFC 9110, PATCH and QUERY is labelled `_OTHER`.
 
 ## 7. Logging
 

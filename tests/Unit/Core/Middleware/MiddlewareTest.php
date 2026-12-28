@@ -151,6 +151,27 @@ final class MiddlewareTest extends TestCase
         self::assertStringNotContainsString('/orders/42', $this->prometheusText($metrics), 'Raw paths must never become labels');
     }
 
+    /** The method is what the client sent: each invented one would add series that a worker keeps for ever. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function metricsMiddlewareCountsUnknownMethodsAsOne(): void
+    {
+        $metrics = new MetricRegistry();
+        $middleware = new MetricsMiddleware($metrics);
+
+        foreach (['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'CONNECT', 'OPTIONS', 'TRACE', 'QUERY', 'BREW', 'PROPFIND', 'get', 'X1', 'X2'] as $method) {
+            $middleware->process($this->http->createServerRequest($method, '/'), $this->respondWith(200));
+        }
+
+        $requests = [];
+        foreach ($metrics->collect()->counters as $counter) {
+            if ($counter->name === 'http.server.requests') {
+                $requests[$counter->labels['method']] = $counter->value();
+            }
+        }
+        self::assertSame(['GET' => 1.0, 'HEAD' => 1.0, 'POST' => 1.0, 'PUT' => 1.0, 'PATCH' => 1.0, 'DELETE' => 1.0, 'CONNECT' => 1.0, 'OPTIONS' => 1.0, 'TRACE' => 1.0, 'QUERY' => 1.0, '_OTHER' => 5.0], $requests);
+    }
+
     #[Test]
     public function metricsMiddlewareCountsErrorsAndLabelsUnmatchedRequests(): void
     {

@@ -554,7 +554,7 @@ $handler->pipe(new MetricsMiddleware($provider->metricCollectorFactory()));
 **`MetricsMiddleware`:**
 - records `http.server.requests`, `http.server.responses`, `http.server.errors` and `http.server.duration_ms`;
 - records the duration in milliseconds: with the default buckets every request over 10 ms falls in `+Inf`, so set `metrics.buckets` in milliseconds;
-- labels them with the method and the route — `unmatched` when routing did not match — never with the raw path.
+- labels them with the method and the route, never with the raw path: the route is `unmatched` when routing did not match, and a method that is not one of HTTP is `_OTHER`.
 
 ## Auto-instrumentation
 
