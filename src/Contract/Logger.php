@@ -25,8 +25,21 @@ use KaririCode\Observability\Enum\LogLevel;
  *
  * Example:
  *
- *     $logger->info('Order placed', ['order_id' => $orderId]);
- *     $logger->log(LogLevel::Warning, 'Retrying payment', ['attempt' => 2]);
+ * ```php
+ * use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Enum\LogLevel;
+ *
+ * $handler = new NullHandler(capture: true);
+ * $logger = new StructuredLogger(channel: 'orders');
+ * $logger->addHandler($handler);
+ *
+ * $logger->info('Order placed', ['order_id' => 42]);
+ * $logger->log(LogLevel::Warning, 'Retrying payment', ['attempt' => 2]);
+ *
+ * [$placed, $retry] = $handler->captured();
+ * assert($placed->context === ['order_id' => 42] && $retry->level === LogLevel::Warning);
+ * ```
  *
  * References: ADR-001, ADR-014; RFC 5424 §6.2.1; SPEC-001 §7.
  *

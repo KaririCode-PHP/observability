@@ -8,8 +8,11 @@ use KaririCode\Contract\Resilience\RateLimiter;
 use KaririCode\Observability\Configuration\LogRate;
 use KaririCode\Observability\Contract\Clock;
 use KaririCode\Observability\Contract\Logger;
+use KaririCode\Observability\Core\Logging\EntryRecorder;
+use KaririCode\Observability\Core\Logging\WrittenEntry;
 use KaririCode\Observability\Core\SystemClock;
 use KaririCode\Observability\Enum\LogLevel;
+use KaririCode\Observability\ValueObject\LogEntry;
 
 /**
  * Caps the volume of lines below Error, so a log storm cannot saturate the
@@ -31,14 +34,31 @@ use KaririCode\Observability\Enum\LogLevel;
  *
  * Example:
  *
- *     $logger = new RateLimitedLogger($structured, $rateLimiter);
- *     $logger = new RateLimitedLogger($structured, rate: new LogRate(perSecond: 500.0));
+ * ```php
+ * use KaririCode\Observability\Configuration\LogRate;
+ * use KaririCode\Observability\Core\FrozenClock;
+ * use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Integration\RateLimitedLogger;
+ *
+ * $handler = new NullHandler(capture: true);
+ * $structured = new StructuredLogger();
+ * $structured->addHandler($handler);
+ * $rate = new LogRate(perSecond: 1.0, burst: 1.0);
+ * $logger = new RateLimitedLogger($structured, rate: $rate, clock: new FrozenClock());
+ *
+ * $logger->info('retry 1');
+ * $logger->info('retry 2');          // over the rate: dropped
+ * $logger->error('retries exhausted');   // Error and above always pass
+ *
+ * assert(count($handler->captured()) === 2 && $logger->droppedCount === 1);
+ * ```
  *
  * References: ADR-013; kariricode/contract 2.10 SPEC §8.4.
  *
  * @api
  */
-final class RateLimitedLogger implements Logger
+final class RateLimitedLogger implements EntryRecorder
 {
     public const string LIMITER_KEY = 'observability.log';
 
@@ -67,9 +87,20 @@ final class RateLimitedLogger implements Logger
     #[\Override]
     public function log(LogLevel $level, string $message, array $context = []): void
     {
-        if ($level->severity() <= LogLevel::Error->severity() || $this->acquire()) {
+        if ($this->passes($level)) {
             $this->delegate->log(level: $level, message: $message, context: $context);
         }
+    }
+
+    /**
+     * @internal
+     */
+    #[\Override]
+    public function record(LogLevel $level, string $message, array $context = []): ?LogEntry
+    {
+        return $this->passes($level)
+            ? WrittenEntry::by(logger: $this->delegate, level: $level, message: $message, context: $context)
+            : null;
     }
 
     #[\Override]
@@ -121,6 +152,11 @@ final class RateLimitedLogger implements Logger
     }
 
     // ── Internal ─────────────────────────────────────────────────────────
+
+    private function passes(LogLevel $level): bool
+    {
+        return $level->severity() <= LogLevel::Error->severity() || $this->acquire();
+    }
 
     private function acquire(): bool
     {

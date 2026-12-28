@@ -30,9 +30,38 @@ use Psr\Http\Server\RequestHandlerInterface;
  * Thread-safety: stateless; the span is the active span of the fiber that
  * serves the request.
  *
- * Side effects: starts and ends one span per request.
+ * Side effects: starts and ends one span per request. An exception is
+ * recorded on it with its class and message, known secrets masked, and
+ * thrown again.
  *
- * Example: `$handler->pipe(new TracingMiddleware($provider->tracerFactory()));`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Observability\Core\Exporter\JsonExporter;
+ * use KaririCode\Observability\Core\Middleware\TracingMiddleware;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ * use Psr\Http\Message\ResponseInterface;
+ * use Psr\Http\Message\ServerRequestInterface;
+ * use Psr\Http\Server\RequestHandlerInterface;
+ *
+ * $handler = new class implements RequestHandlerInterface {
+ *     public function handle(ServerRequestInterface $request): ResponseInterface
+ *     {
+ *         return new Response(200);
+ *     }
+ * };
+ * $exporter = new JsonExporter('php://output');
+ * $tracer = new Tracer($exporter);
+ * $request = (new ServerRequest('GET', '/orders/42'))->withAttribute('_route', '/orders/{id}');
+ *
+ * ob_start();
+ * (new TracingMiddleware($tracer))->process($request, $handler);
+ * $tracer->flush();
+ *
+ * assert(str_contains((string) ob_get_clean(), '"name":"GET /orders/{id}"'));
+ * ```
  *
  * References: OpenTelemetry HTTP semantic conventions, W3C Trace Context, ADR-014.
  *

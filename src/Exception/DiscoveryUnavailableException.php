@@ -19,8 +19,21 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Side effects: none.
  *
- * Example: `(new ClassDiscoveryScanner())->scanDirectory('src')` throws
- * classFinderMissing().
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
+ * use KaririCode\Observability\Exception\DiscoveryUnavailableException;
+ * use KaririCode\Observability\Exception\ObCode;
+ * use KaririCode\Observability\Integration\ClassDiscoveryScanner;
+ *
+ * try {
+ *     (new ClassDiscoveryScanner(new ServiceInstrumentor()))->scan(['src']);
+ * } catch (DiscoveryUnavailableException $refused) {
+ *     assert($refused->errorCode === ObCode::DiscoveryUnavailable);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-008, ADR-021, ADR-024; Specification 4.8.1 §8.4.
  *

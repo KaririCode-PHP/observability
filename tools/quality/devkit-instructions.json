@@ -3,11 +3,11 @@
     "php_version": "8.4.28",
     "lanes": {
         "observability/jit": {
-            "instructions": 30427162,
+            "instructions": 30781224,
             "ratio": null
         },
         "observability/opcache": {
-            "instructions": 41302222,
+            "instructions": 42140400,
             "ratio": null
         }
     }

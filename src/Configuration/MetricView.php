@@ -14,8 +14,8 @@ use KaririCode\Observability\Core\Metrics\AggregationTemporality;
  * `prefix.`, anything else one exact name. MetricRegistry applies the
  * label filter of every matching view before it picks the series. The
  * rename, description, unit and temporality fields are declared for the
- * OpenTelemetry view model but not applied yet: the registry keeps the
- * instrument's name and cumulative totals.
+ * OpenTelemetry view model and have no effect: the registry keeps the
+ * instrument's name, and no exporter applies Delta.
  *
  * Preconditions: allowedLabels lists label names; null keeps every label.
  *
@@ -25,7 +25,16 @@ use KaririCode\Observability\Core\Metrics\AggregationTemporality;
  *
  * Example:
  *
- *     $registry->addView(new MetricView('http.*', allowedLabels: ['method', 'status']));
+ * ```php
+ * use KaririCode\Observability\Configuration\MetricView;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ *
+ * $registry = new MetricRegistry();
+ * $registry->addView(new MetricView('http.*', allowedLabels: ['method']));
+ * $registry->increment('http.requests', labels: ['method' => 'GET', 'user_id' => '981']);
+ *
+ * assert(array_keys($registry->collect()->counters) === ['http.requests{method=GET}']);
+ * ```
  *
  * References: OpenTelemetry metrics SDK, views; ADR-010.
  *

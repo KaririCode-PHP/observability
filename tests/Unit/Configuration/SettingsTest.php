@@ -11,6 +11,7 @@ use KaririCode\Observability\Configuration\QueueWorkerOptions;
 use KaririCode\Observability\Exception\InvalidSettingException;
 use KaririCode\Observability\ValueObject\RequestId;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
@@ -49,6 +50,7 @@ final class SettingsTest extends TestCase
         $build();
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function requestIdsAcceptOnlySafeCharacters(): void
     {
@@ -56,6 +58,7 @@ final class SettingsTest extends TestCase
         self::assertNull(RequestId::fromHeader(''));
         self::assertNull(RequestId::fromHeader(str_repeat('a', 129)));
         self::assertNull(RequestId::fromHeader("id\nforged=1"));
+        self::assertNull(RequestId::fromHeader("id\n"));
         self::assertSame(
             RequestId::generate(new Randomizer(new Mt19937(3)))->value,
             RequestId::generate(new Randomizer(new Mt19937(3)))->value,

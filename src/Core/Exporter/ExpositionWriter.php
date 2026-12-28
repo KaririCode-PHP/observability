@@ -22,9 +22,15 @@ use KaririCode\Observability\Core\Metrics\MetricDescriptor;
  *
  * Example:
  *
- *     $writer->family('http_requests', 'counter', 'http.requests');
- *     $writer->sample('http_requests_total 3');
- *     $body = $writer->text();
+ * ```php
+ * use KaririCode\Observability\Core\Exporter\ExpositionWriter;
+ *
+ * $writer = new ExpositionWriter(openMetrics: false);
+ * $writer->family('http_requests_total', 'counter', 'http.requests');
+ * $writer->sample('http_requests_total 3');
+ *
+ * assert($writer->text() === "# TYPE http_requests_total counter\nhttp_requests_total 3\n");
+ * ```
  *
  * References: Prometheus exposition formats; OpenMetrics 1.0 §4.1; ADR-010.
  *

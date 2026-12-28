@@ -12,6 +12,8 @@ use KaririCode\Observability\Integration\QueueExporter;
 use KaririCode\Observability\Integration\QueueWorker;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use KaririCode\Observability\Tests\Fixture\Queue\InMemoryQueue;
+use KaririCode\Observability\Tests\Fixture\Queue\WakingObject;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -84,6 +86,7 @@ final class QueueExporterTest extends TestCase
         self::assertSame('checkout', $span->name);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function payloadWithDisallowedClassesIsDropped(): void
     {
@@ -94,6 +97,26 @@ final class QueueExporterTest extends TestCase
         $this->runWorker($delegate, $queue, cycles: 1);
 
         self::assertSame(0, $delegate->exportedCount);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function theWorkerRunsNoCodeOfAClassOutsideTheAllowList(): void
+    {
+        $queue = new InMemoryQueue();
+        $payload = serialize([$this->finishedSpan('kept'), new WakingObject(), [new WakingObject()]]);
+        $queue->push(self::CHANNEL, $payload);
+        $queue->push(self::CHANNEL, serialize(new WakingObject()));
+        $queue->push(self::CHANNEL, substr($payload, 0, -5));
+
+        WakingObject::$woken = 0;
+        $delegate = new SpyExporter();
+        $this->runWorker($delegate, $queue, cycles: 1);
+
+        self::assertSame(0, WakingObject::$woken);
+        self::assertCount(1, $delegate->batches);
+        self::assertInstanceOf(Span::class, $delegate->batches[0][0] ?? null);
+        self::assertStringNotContainsString(WakingObject::class . '::', var_export($delegate->batches[0][1] ?? null, true));
     }
 
     #[Test]

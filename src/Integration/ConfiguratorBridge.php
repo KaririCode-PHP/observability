@@ -16,9 +16,9 @@ use KaririCode\Observability\Provider\ObservabilityServiceProvider;
  * through a typed closure, so no duck typing is involved (Spec V4.3.3 §31).
  *
  * Preconditions: the reader returns the value of an `observability.*` key,
- * or the default it is given; a value of another type takes the default,
- * and one out of range raises the provider's own failure, such as
- * InvalidSettingException or InvalidSamplingRatioException.
+ * or the default it is given; a value of another type raises
+ * InvalidSettingException, and one out of range the provider's own failure,
+ * such as InvalidSettingException or InvalidSamplingRatioException.
  *
  * Thread-safety: stateless.
  *
@@ -26,9 +26,20 @@ use KaririCode\Observability\Provider\ObservabilityServiceProvider;
  *
  * Example:
  *
- *     $observability = ConfiguratorBridge::createFromConfigReader(
- *         static fn(string $key, mixed $default): mixed => $configurator->get($key, $default),
- *     );
+ * ```php
+ * use KaririCode\Observability\Integration\ConfiguratorBridge;
+ *
+ * $settings = [
+ *     'observability.service_name' => 'checkout',
+ *     'observability.logging.level' => 'warning',
+ * ];
+ *
+ * $provider = ConfiguratorBridge::providerFromConfigReader(
+ *     static fn(string $key, mixed $default): mixed => $settings[$key] ?? $default,
+ * );
+ *
+ * assert($provider->resourceFactory()->serviceName === 'checkout');
+ * ```
  *
  * References: Configurator ADR-007, ADR-012.
  *

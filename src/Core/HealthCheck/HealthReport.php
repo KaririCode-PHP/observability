@@ -22,8 +22,19 @@ use KaririCode\Observability\Enum\HealthStatus;
  *
  * Example:
  *
- *     http_response_code($report->isHealthy() ? 200 : 503);
- *     $failed = array_keys($report->failures());
+ * ```php
+ * use KaririCode\Observability\Core\HealthCheck\HealthReport;
+ * use KaririCode\Observability\Core\HealthCheck\HealthResult;
+ *
+ * $report = new HealthReport([
+ *     'database' => HealthResult::healthy(),
+ *     'search' => HealthResult::unhealthy('index missing'),
+ * ]);
+ *
+ * $status = $report->isHealthy() ? 200 : 503;
+ *
+ * assert($status === 503 && array_keys($report->failures()) === ['search']);
+ * ```
  *
  * References: SPEC-001 §12; Spec V4.3.3 E-004.
  *

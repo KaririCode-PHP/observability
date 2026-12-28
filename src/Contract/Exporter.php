@@ -24,10 +24,24 @@ namespace KaririCode\Observability\Contract;
  *
  * Example:
  *
- *     $otlp     = new OtlpJsonExporter('https://collector:4318/v1/traces');
- *     $exporter = new BatchExporter($otlp, batchSize: 512);
- *     $exporter->export([$span]);   // buffered
- *     $exporter->flush();           // sent
+ * ```php
+ * use KaririCode\Observability\Contract\Exporter;
+ * use KaririCode\Observability\Core\Exporter\BatchExporter;
+ *
+ * $backend = new class implements Exporter {
+ *     public array $received = [];
+ *     public function export(array $items): bool { array_push($this->received, ...$items); return true; }
+ *     public function flush(): bool { return true; }
+ *     public function shutdown(): void {}
+ * };
+ *
+ * $exporter = new BatchExporter($backend, batchSize: 100);
+ * $exporter->export(['span-1', 'span-2']);
+ * assert($backend->received === []);   // still buffered
+ *
+ * $exporter->flush();
+ * assert($backend->received === ['span-1', 'span-2']);
+ * ```
  *
  * References: ADR-003, ADR-005, ADR-006, ADR-010; SPEC-001 §8.
  *

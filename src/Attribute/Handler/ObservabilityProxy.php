@@ -7,8 +7,8 @@ namespace KaririCode\Observability\Attribute\Handler;
 use KaririCode\Observability\Attribute\InstrumentedCallable;
 
 /**
- * Explicit proxy: annotated methods run through {@see InstrumentedCallable},
- * every other call goes straight to the wrapped service.
+ * Stands in for a service so that its annotated methods are instrumented and
+ * every other call reaches it unchanged.
  *
  * It is NOT a subtype of the wrapped service. PHP cannot intercept calls on
  * a `final` class without generating code, and KaririCode classes are final
@@ -31,8 +31,27 @@ use KaririCode\Observability\Attribute\InstrumentedCallable;
  *
  * Example:
  *
- *     $proxy = $instrumentor->createProxy($orderService);
- *     $proxy->place($order);   // traced, metered, logged
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\ObservabilityProxy;
+ * use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
+ * use KaririCode\Observability\Attribute\Metered;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ *
+ * final class Payments
+ * {
+ *     #[Metered(metricName: 'charge')]
+ *     public function charge(int $cents): string { return "charged {$cents}"; }
+ *
+ *     public function currency(): string { return 'EUR'; }
+ * }
+ *
+ * $metrics = new MetricRegistry();
+ * $payments = (new ServiceInstrumentor(metrics: $metrics))->createProxy(new Payments());
+ *
+ * assert($payments instanceof ObservabilityProxy && $payments->unwrap() instanceof Payments);
+ * assert($payments->charge(500) === 'charged 500' && $payments->currency() === 'EUR');
+ * assert(array_keys($metrics->collect()->counters) === ['charge_total']);
+ * ```
  *
  * References: ADR-008; GoF, Proxy.
  *

@@ -21,7 +21,19 @@ namespace KaririCode\Observability\Enum;
  *
  * Side effects: none.
  *
- * Example: `$span->setStatus(SpanStatus::Error, 'payment declined')`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\Span;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ * use KaririCode\Observability\Enum\SpanKind;
+ * use KaririCode\Observability\Enum\SpanStatus;
+ *
+ * $span = new Span(SpanContext::create(), 'charge', SpanKind::Client);
+ * $span->setStatus(SpanStatus::Error, 'payment declined');
+ *
+ * assert($span->status === SpanStatus::Error && $span->statusDescription === 'payment declined');
+ * ```
  *
  * References: ADR-009; OpenTelemetry trace API, Set Status.
  *

@@ -124,7 +124,7 @@ final class ArfaConformanceTest extends TestCase
 
         self::assertSame(1, self::path($declared, 'arfa', 'level'), 'E-009, §29 G4');
         self::assertContains(self::path($declared, 'asvs', 'level'), [1, 2, 3], '§29 G4');
-        self::assertSame('4.8.1', self::path($declared, 'spec'), 'E-044');
+        self::assertSame('4.11.0', self::path($declared, 'spec'), 'E-044');
     }
 
     // ── Code Quality Directive V4.0 ──────────────────────────────────────
@@ -284,11 +284,16 @@ final class ArfaConformanceTest extends TestCase
 
         $tools = $devkit['tools'] ?? null;
         self::assertIsArray($tools);
-        foreach (['phpunit', 'phpstan', 'psalm', 'php-cs-fixer', 'infection/infection', 'tomasvotruba/cognitive-complexity'] as $tool) {
+        foreach (['phpunit', 'phpstan', 'psalm', 'php-cs-fixer', 'infection/infection'] as $tool) {
             self::assertArrayHasKey($tool, $tools);
             self::assertIsString($tools[$tool]);
             self::assertMatchesRegularExpression('/\A\d+\.\d+\.\d+\z/', $tools[$tool], "§32: {$tool} is pinned to one version");
         }
+
+        self::assertArrayNotHasKey('tomasvotruba/cognitive-complexity', $tools);
+        self::assertStringNotContainsString('"tomasvotruba/cognitive-complexity"', $this->read(self::ROOT . '/devkit.lock'));
+        self::assertStringContainsString('.kcode/cognitive/extension.neon', $this->read(self::ROOT . '/phpstan.neon'));
+        self::assertFileExists(self::ROOT . '/.kcode/cognitive/extension.neon');
 
         $development = self::path($this->composer(), 'require-dev');
         self::assertIsArray($development);

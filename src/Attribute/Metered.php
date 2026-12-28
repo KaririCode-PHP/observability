@@ -22,8 +22,24 @@ namespace KaririCode\Observability\Attribute;
  *
  * Example:
  *
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
+ * use KaririCode\Observability\Attribute\Metered;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ *
+ * final class Shop
+ * {
  *     #[Metered(metricName: 'orders_place', labels: ['channel' => 'web'])]
- *     public function place(Order $order): Receipt { ... }
+ *     public function place(): void {}
+ * }
+ *
+ * $metrics = new MetricRegistry();
+ * (new ServiceInstrumentor(metrics: $metrics))->createProxy(new Shop())->place();
+ *
+ * $snapshot = $metrics->collect();
+ * assert(isset($snapshot->counters['orders_place_total{channel=web}']));
+ * assert(isset($snapshot->histograms['orders_place_duration_ms{channel=web}']));
+ * ```
  *
  * References: ADR-004; SPEC-001 §10.
  *

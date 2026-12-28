@@ -25,7 +25,23 @@ use KaririCode\Observability\ValueObject\RequestId;
  *
  * Side effects: none; it returns a new LogEntry.
  *
- * Example: `$logger->addProcessor(new ContextEnrichmentProcessor($storage));`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\FiberContextStorage;
+ * use KaririCode\Observability\Core\Logging\Processor\ContextEnrichmentProcessor;
+ * use KaririCode\Observability\Enum\LogLevel;
+ * use KaririCode\Observability\ValueObject\LogEntry;
+ * use KaririCode\Observability\ValueObject\RequestId;
+ *
+ * $storage = new FiberContextStorage();
+ * $storage->store(RequestId::class, RequestId::fromHeader('req-8f31') ?? RequestId::generate());
+ *
+ * $processor = new ContextEnrichmentProcessor($storage);
+ * $entry = $processor->process(LogEntry::create(LogLevel::Info, 'Order placed'));
+ *
+ * assert($entry->context['request_id'] === 'req-8f31' && isset($entry->context['pid']));
+ * ```
  *
  * References: ADR-012, SPEC-001 §6.
  *
@@ -52,15 +68,15 @@ final class ContextEnrichmentProcessor implements LogProcessor
         $current = $this->contextStorage === null ? null : CurrentContext::of($this->contextStorage);
         $requestId = $this->contextStorage?->find(RequestId::class);
 
-        $context = array_merge($entry->context, ['hostname' => $this->hostname, 'pid' => $this->pid]);
+        $added = ['hostname' => $this->hostname, 'pid' => $this->pid];
         if ($requestId !== null) {
-            $context['request_id'] = $requestId->value;
+            $added['request_id'] = $requestId->value;
         }
 
         return new LogEntry(
             level: $entry->level,
             message: $entry->message,
-            context: $context,
+            context: array_merge($entry->context, $added),
             timestamp: $entry->timestamp,
             traceId: $entry->traceId ?? $current?->traceId,
             spanId: $entry->spanId ?? $current?->spanId,

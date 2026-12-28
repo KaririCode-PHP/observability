@@ -13,9 +13,10 @@ use KaririCode\Observability\Exception\InvalidMetricNameException;
 use KaririCode\Observability\Exception\NegativeIncrementException;
 
 /**
- * In-memory MetricCollector: counters, gauges and histograms per name and
- * label set, with descriptors for the exposition, label filtering views
- * and optional exemplars.
+ * Keeps the counters, gauges and histograms of one process in memory until
+ * a scrape or an export reads them: one series for each name and label set,
+ * with descriptors for the exposition, views that drop labels and optional
+ * exemplars.
  *
  * Labels are sorted before a series is chosen, so the same labels in any
  * order are one series. summary() records into a histogram: there is no
@@ -34,8 +35,17 @@ use KaririCode\Observability\Exception\NegativeIncrementException;
  *
  * Example:
  *
- *     $registry = new MetricRegistry(defaultBuckets: [5, 10, 25, 50, 100, 250, 500, 1000]);
- *     $registry->histogram('http_request_duration_ms', 37.0, ['route' => '/orders']);
+ * ```php
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ *
+ * $registry = new MetricRegistry(defaultBuckets: [25, 50, 100]);
+ *
+ * $registry->histogram('http_request_duration_ms', 37.0, ['route' => '/orders']);
+ *
+ * $series = 'http_request_duration_ms{route=/orders}';
+ * $duration = $registry->collect()->histograms[$series];
+ * assert($duration->buckets()['25'] === 0 && $duration->buckets()['50'] === 1);
+ * ```
  *
  * References: ADR-010, ADR-016; OpenMetrics 1.0; SPEC-001 §6.
  *
@@ -43,7 +53,10 @@ use KaririCode\Observability\Exception\NegativeIncrementException;
  */
 final class MetricRegistry implements MetricCollector
 {
-    private const string NAME_PATTERN = '/^[a-zA-Z_:][a-zA-Z0-9_:.]*$/';
+    private const string NAME_PATTERN = '/^[a-zA-Z_:][a-zA-Z0-9_:.]*\z/';
+
+    /** The series-key separator and escape bytes; label data remains unchanged. */
+    private const array LABEL_KEY_ESCAPES = ['%' => '%25', ',' => '%2C', '=' => '%3D'];
 
     /** @var array<string, Counter> */
     private array $counters = [];
@@ -228,12 +241,34 @@ final class MetricRegistry implements MetricCollector
             return $name;
         }
 
-        ksort($labels);
+        // applyViews() has already sorted the label set. Keep the original
+        // representation when exactly the expected delimiters occur.
         $parts = [];
         foreach ($labels as $k => $v) {
             $parts[] = "{$k}={$v}";
         }
 
-        return $name . '{' . implode(',', $parts) . '}';
+        $joined = implode(',', $parts);
+        $count = count($labels);
+        if (substr_count($joined, '=') === $count && substr_count($joined, ',') === $count - 1) {
+            return $name . '{' . $joined . '}';
+        }
+
+        // An escaped form with a distinct opening separator cannot collide
+        // either with an ordinary key or with another escaped label set.
+        return $this->escapedLabelKey($name, $labels);
+    }
+
+    /** @param array<array-key, string> $labels PHP may cast numeric label keys to integers. */
+    private function escapedLabelKey(string $name, array $labels): string
+    {
+        $parts = [];
+        foreach ($labels as $k => $v) {
+            // Interpolated as in labelKey(): a value that is not a string, against
+            // the documented type, gets a key in both forms or in neither.
+            $parts[] = strtr("{$k}", self::LABEL_KEY_ESCAPES) . '=' . strtr("{$v}", self::LABEL_KEY_ESCAPES);
+        }
+
+        return $name . '[' . implode(',', $parts) . ']';
     }
 }

@@ -16,7 +16,20 @@ namespace KaririCode\Observability\Attribute\Handler;
  *
  * Side effects: none.
  *
- * Example: `file_put_contents($path, $generated->source)`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\GeneratedDecorator;
+ *
+ * $generated = new GeneratedDecorator('App\Generated\MailerDecorator', "<?php\n// ...\n");
+ *
+ * $file = tempnam(sys_get_temp_dir(), 'decorator');
+ * assert($file !== false);
+ * file_put_contents($file, $generated->source);
+ *
+ * assert(file_get_contents($file) === $generated->source);
+ * unlink($file);
+ * ```
  *
  * References: ADR-008.
  *

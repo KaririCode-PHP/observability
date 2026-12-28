@@ -22,7 +22,28 @@ use KaririCode\Observability\Integration\PayloadSigner;
  *
  * Side effects: none.
  *
- * Example: `new QueueWorkerOptions(batchSize: 500, pollIntervalMs: 50, signer: $signer)`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Configuration\QueueWorkerOptions;
+ * use KaririCode\Observability\Contract\TelemetryQueue;
+ * use KaririCode\Observability\Core\Exporter\NullExporter;
+ * use KaririCode\Observability\Integration\QueueWorker;
+ *
+ * $options = new QueueWorkerOptions(batchSize: 500, pollIntervalMs: 50);
+ *
+ * $queue = new class implements TelemetryQueue {
+ *     public function push(string $channel, string $payload): void {}
+ *     public function pop(string $channel): ?string { return null; }
+ * };
+ * $waited = [];
+ * $worker = new QueueWorker(new NullExporter(), $queue, $options, function (int $ms) use (&$waited) {
+ *     $waited[] = $ms;
+ * });
+ * $worker->run(function () use (&$waited): bool { return $waited !== []; });
+ *
+ * assert($waited === [50]);
+ * ```
  *
  * References: ADR-006, ADR-017, ADR-018.
  *

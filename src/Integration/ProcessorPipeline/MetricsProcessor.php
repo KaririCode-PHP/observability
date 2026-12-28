@@ -28,8 +28,21 @@ use KaririCode\Observability\Core\SystemClock;
  *
  * Example:
  *
- *     $metered = MetricsProcessor::decorate($metrics, $emailValidator, 'validate_email');
- *     $result = $metered->process($input);
+ * ```php
+ * use KaririCode\Contract\Processor\Processor;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Integration\ProcessorPipeline\MetricsProcessor;
+ *
+ * $upper = new class implements Processor {
+ *     public function process(mixed $input): mixed { return strtoupper($input); }
+ * };
+ * $metrics = new MetricRegistry();
+ *
+ * $metered = MetricsProcessor::decorate($metrics, $upper, 'normalize_sku');
+ *
+ * assert($metered->process('ab-1') === 'AB-1');
+ * assert($metrics->collect()->counters['normalize_sku_total']->value() === 1.0);
+ * ```
  *
  * References: kariricode/contract Processor\Processor; ADR-016.
  *

@@ -26,7 +26,22 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * Example:
  *
- *     $logger->addHandler(new StreamHandler('php://stderr', new JsonFormatter()));
+ * ```php
+ * use KaririCode\Observability\Contract\LogHandler;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\ValueObject\LogEntry;
+ *
+ * $alerts = new class implements LogHandler {
+ *     public array $messages = [];
+ *     public function handle(LogEntry $entry): void { $this->messages[] = $entry->message; }
+ * };
+ *
+ * $logger = new StructuredLogger();
+ * $logger->addHandler($alerts->handle(...));   // addHandler() takes a callable
+ * $logger->error('Payment gateway unreachable');
+ *
+ * assert($alerts->messages === ['Payment gateway unreachable']);
+ * ```
  *
  * References: ADR-001, ADR-014; SPEC-001 §7.
  *

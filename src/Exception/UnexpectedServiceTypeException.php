@@ -18,8 +18,30 @@ use KaririCode\Exception\ContainerException;
  *
  * Side effects: none.
  *
- * Example: a container whose LoggerInterface entry is a string throws
- * entryOfAnotherType().
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Contract\Context\ContextStorage;
+ * use KaririCode\Contract\DI\BindableContainer;
+ * use KaririCode\Observability\Exception\UnexpectedServiceTypeException;
+ * use KaririCode\Observability\Provider\ObservabilityServiceProvider;
+ *
+ * $container = new class implements BindableContainer {
+ *     public function get(string $id): mixed { return 'not an object'; }
+ *     public function has(string $id): bool { return $id === ContextStorage::class; }
+ *     public function bind(string $abstract, $concrete, bool $singleton = false): void {}
+ *     public function instance(string $abstract, mixed $value): void {}
+ * };
+ * $provider = new ObservabilityServiceProvider();
+ * $provider->register($container);
+ *
+ * try {
+ *     $provider->contextStorageFactory();
+ * } catch (UnexpectedServiceTypeException $refused) {
+ *     assert($refused->serviceId === ContextStorage::class);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-011, ADR-021, ADR-023, ADR-024; Specification 4.8.1 §8.4.
  *

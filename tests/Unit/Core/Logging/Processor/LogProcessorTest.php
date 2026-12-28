@@ -13,6 +13,7 @@ use KaririCode\Observability\Core\Tracing\SpanContext;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\ValueObject\LogEntry;
 use KaririCode\Observability\ValueObject\RequestId;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -46,6 +47,19 @@ final class LogProcessorTest extends TestCase
         $this->assertSame(str_repeat('ab', 16), $result->traceId);
         $this->assertSame(str_repeat('cd', 8), $result->spanId);
         $this->assertSame('req-42', $result->context['request_id'] ?? null);
+    }
+
+    #[Test]
+    public function contextEnrichmentNeverWritesThroughTheReferencesOfTheCaller(): void
+    {
+        $storage = new FiberContextStorage();
+        $storage->store(RequestId::class, RequestId::fromHeader('req-42') ?? RequestId::generate());
+        $caller = ['request_id' => 'mine'];
+
+        $result = new ContextEnrichmentProcessor($storage)->process(LogEntry::create(LogLevel::Info, 'test', ['request_id' => &$caller['request_id']]));
+
+        self::assertSame('req-42', $result->context['request_id']);
+        self::assertSame('mine', implode('', $caller));
     }
 
     #[Test]
@@ -89,6 +103,7 @@ final class LogProcessorTest extends TestCase
 
     // ── RedactionProcessor ───────────────────────────────────────────────
 
+    #[Group('fail-closed')]
     #[Test]
     public function redactionMasksEmail(): void
     {
@@ -100,6 +115,7 @@ final class LogProcessorTest extends TestCase
         $this->assertStringContainsString('[EMAIL_REDACTED]', $result->message);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function redactionMasksCpf(): void
     {
@@ -110,6 +126,7 @@ final class LogProcessorTest extends TestCase
         $this->assertStringContainsString('[CPF_REDACTED]', $result->message);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function redactionMasksBearerToken(): void
     {
@@ -120,6 +137,7 @@ final class LogProcessorTest extends TestCase
         $this->assertStringContainsString('[TOKEN_REDACTED]', $result->message);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function redactionMasksContextValues(): void
     {
@@ -130,6 +148,7 @@ final class LogProcessorTest extends TestCase
         $this->assertSame('[EMAIL_REDACTED]', $result->context['email']);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function redactionCustomPatterns(): void
     {

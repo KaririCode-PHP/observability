@@ -21,7 +21,22 @@ use KaririCode\Observability\Enum\MetricType;
  *
  * Example:
  *
- *     $registry->describe(new MetricDescriptor('http_requests', MetricType::Counter, 'HTTP requests served'));
+ * ```php
+ * use KaririCode\Observability\Core\Exporter\PrometheusExporter;
+ * use KaririCode\Observability\Core\Metrics\MetricDescriptor;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Enum\MetricType;
+ *
+ * $metrics = new MetricRegistry();
+ * $metrics->describe(
+ *     new MetricDescriptor('http_requests', MetricType::Counter, 'HTTP requests served'),
+ * );
+ * $metrics->increment('http_requests');
+ *
+ * $text = (new PrometheusExporter($metrics))->render();
+ *
+ * assert(str_contains($text, '# HELP http_requests HTTP requests served'));
+ * ```
  *
  * References: OpenMetrics 1.0 §4.1 (metric families); ADR-010.
  *

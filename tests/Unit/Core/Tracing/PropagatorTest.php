@@ -7,6 +7,7 @@ namespace KaririCode\Observability\Tests\Unit\Core\Tracing;
 use KaririCode\Observability\Core\Tracing\Propagator\B3Propagator;
 use KaririCode\Observability\Core\Tracing\Propagator\W3CTraceContext;
 use KaririCode\Observability\Core\Tracing\SpanContext;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -135,6 +136,7 @@ final class PropagatorTest extends TestCase
         $this->assertNull($propagator->extract([]));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function b3ExtractReturnsNullOnInvalidSingleHeader(): void
     {

@@ -38,9 +38,29 @@ use KaririCode\Observability\Exception\ServiceTargetMissingException;
  *
  * Example:
  *
- *     $scanner = new ClassDiscoveryScanner($instrumentor);
- *     $count = $scanner->registerInContainer($container, [__DIR__ . '/src/Service']);
- *     $orders = $container->get(ClassDiscoveryScanner::proxyId(OrderService::class));
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
+ * use KaririCode\Observability\Attribute\Metered;
+ * use KaririCode\Observability\Attribute\Traced;
+ * use KaririCode\Observability\Integration\ClassDiscoveryScanner;
+ *
+ * final class ShippingService
+ * {
+ *     #[Traced]
+ *     public function quote(): void {}
+ *
+ *     #[Metered]
+ *     public function ship(): void {}
+ * }
+ *
+ * $classFinder = static fn(string $attribute, array $directories) => [ShippingService::class];
+ * $scanner = new ClassDiscoveryScanner(new ServiceInstrumentor(), $classFinder);
+ *
+ * $summary = $scanner->summary([__DIR__]);
+ *
+ * assert($summary['classes'] === 1 && $summary['methods'] === 2);
+ * assert($summary['traced'] === 1 && $summary['metered'] === 1);
+ * ```
  *
  * References: ADR-004, ADR-007, ADR-008.
  *

@@ -16,7 +16,33 @@ namespace KaririCode\Observability\Core\Sampling;
  *
  * Example:
  *
- *     return new SamplingResult(SamplingDecision::RecordAndSample, ['sampler.rule' => 'checkout']);
+ * ```php
+ * use KaririCode\Observability\Configuration\TracerOptions;
+ * use KaririCode\Observability\Contract\Sampler;
+ * use KaririCode\Observability\Core\Sampling\SamplingDecision;
+ * use KaririCode\Observability\Core\Sampling\SamplingResult;
+ * use KaririCode\Observability\Core\Tracing\Span;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ * use KaririCode\Observability\Enum\SpanKind;
+ *
+ * $checkoutOnly = new class implements Sampler {
+ *     public function shouldSample(
+ *         string $traceId,
+ *         string $name,
+ *         SpanKind $kind,
+ *         ?SpanContext $parentContext = null,
+ *     ): SamplingResult {
+ *         return $name === 'checkout'
+ *             ? new SamplingResult(SamplingDecision::RecordAndSample, ['sampler.rule' => $name])
+ *             : SamplingResult::drop();
+ *     }
+ *     public function description(): string { return 'CheckoutOnly'; }
+ * };
+ * $span = (new Tracer(options: new TracerOptions(sampler: $checkoutOnly)))->startSpan('checkout');
+ *
+ * assert($span instanceof Span && $span->attributes === ['sampler.rule' => 'checkout']);
+ * ```
  *
  * References: OpenTelemetry trace SDK, SamplingResult.
  *

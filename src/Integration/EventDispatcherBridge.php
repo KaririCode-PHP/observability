@@ -28,9 +28,19 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * Example:
  *
- *     $bridge->beforeDispatch(OrderPlaced::class);
- *     $listeners = $dispatcher->dispatch($event);
- *     $bridge->afterDispatch(OrderPlaced::class, $listeners);
+ * ```php
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Integration\EventDispatcherBridge;
+ *
+ * $metrics = new MetricRegistry();
+ * $bridge = new EventDispatcherBridge($metrics);
+ *
+ * $bridge->beforeDispatch('order.placed');
+ * $bridge->afterDispatch('order.placed', listenerCount: 3);
+ *
+ * $gauge = $metrics->collect()->gauges['events.listener_count{event=order.placed}'];
+ * assert($gauge->value() === 3.0);
+ * ```
  *
  * References: ADR-007; SPEC-001 §11.
  *

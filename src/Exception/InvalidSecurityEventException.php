@@ -16,7 +16,21 @@ use KaririCode\Exception\ValidationException;
  *
  * Side effects: none.
  *
- * Example: `new SecurityEvent('Login Failed', LogLevel::Warning, '...')` throws invalidType().
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Security\SecurityEvent;
+ * use KaririCode\Observability\Enum\LogLevel;
+ * use KaririCode\Observability\Exception\InvalidSecurityEventException;
+ * use KaririCode\Observability\Exception\ObCode;
+ *
+ * try {
+ *     new SecurityEvent('Login Failed', LogLevel::Warning, 'User login failed');
+ * } catch (InvalidSecurityEventException $refused) {
+ *     assert($refused->errorCode === ObCode::InvalidSecurityEventType);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-018, ADR-021; OWASP Logging Vocabulary Cheat Sheet.
  *

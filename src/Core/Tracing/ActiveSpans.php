@@ -21,7 +21,18 @@ use KaririCode\Observability\Contract\Span as SpanContract;
  *
  * Example:
  *
- *     $current = $storage->find(ActiveSpans::class)?->current();
+ * ```php
+ * use KaririCode\Observability\Core\FiberContextStorage;
+ * use KaririCode\Observability\Core\Tracing\ActiveSpans;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ *
+ * $storage = new FiberContextStorage();
+ * $span = (new Tracer(contextStorage: $storage))->startSpan('import-orders');
+ *
+ * assert($storage->find(ActiveSpans::class)?->current() === $span);
+ * $span->end();
+ * assert($storage->find(ActiveSpans::class)?->current() === null);
+ * ```
  *
  * References: ADR-012.
  *

@@ -26,7 +26,23 @@ use KaririCode\Observability\ValueObject\LogEntry;
  *
  * Side effects: updates the buckets; returns null for a dropped entry.
  *
- * Example: `$logger->addProcessor(new SamplingProcessor(maxPerSecond: 5.0));`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\FrozenClock;
+ * use KaririCode\Observability\Core\Logging\Processor\SamplingProcessor;
+ * use KaririCode\Observability\Enum\LogLevel;
+ * use KaririCode\Observability\ValueObject\LogEntry;
+ *
+ * $processor = new SamplingProcessor(maxPerSecond: 1.0, clock: new FrozenClock());
+ * $entry = LogEntry::create(LogLevel::Info, 'cache miss');
+ *
+ * assert($processor->process($entry) === $entry);
+ * assert($processor->process($entry) === null);   // same message, no token left
+ *
+ * $error = LogEntry::create(LogLevel::Error, 'cache miss');
+ * assert($processor->process($error) === $error);
+ * ```
  *
  * References: token bucket (Turner, 1986); SPEC-001 §7.
  *

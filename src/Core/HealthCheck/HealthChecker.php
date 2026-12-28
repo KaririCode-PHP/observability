@@ -16,7 +16,8 @@ use KaririCode\Observability\Core\SystemClock;
  * endpoint that serves it. Every result carries its measured duration.
  *
  * Preconditions: each check bounds its own time; run() calls them one
- * after the other.
+ * after the other. The message of an exception becomes the message of the
+ * result, so the report is for operators only.
  *
  * Thread-safety: register at boot; run() keeps no state between calls.
  *
@@ -24,9 +25,21 @@ use KaririCode\Observability\Core\SystemClock;
  *
  * Example:
  *
- *     $checker = new HealthChecker();
- *     $checker->register('database', new DatabaseCheck($pdo));
- *     $report = $checker->run();
+ * ```php
+ * use KaririCode\Observability\Core\HealthCheck\Check\DatabaseCheck;
+ * use KaririCode\Observability\Core\HealthCheck\HealthChecker;
+ * use KaririCode\Observability\Core\HealthCheck\HealthResult;
+ * use KaririCode\Observability\Enum\HealthStatus;
+ *
+ * $checker = new HealthChecker();
+ * $checker->register('database', new DatabaseCheck(new \PDO('sqlite::memory:')));
+ * $checker->register('queue', static fn() => HealthResult::unhealthy('12000 jobs waiting'));
+ *
+ * $report = $checker->run();
+ *
+ * assert($report->status === HealthStatus::Unhealthy);
+ * assert(array_keys($report->failures()) === ['queue']);
+ * ```
  *
  * References: SPEC-001 §12.
  *

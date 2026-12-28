@@ -33,8 +33,20 @@ use KaririCode\Observability\Exception\DecoratorUnsupportedException;
  *
  * Example:
  *
- *     $generated = (new DecoratorSourceGenerator())->generate(OrderService::class, DbOrderService::class, ['place']);
- *     $generated->className;   // the class the source declares
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\DecoratorSourceGenerator;
+ *
+ * interface Mailer { public function send(string $to): void; }
+ * final class SmtpMailer implements Mailer
+ * {
+ *     public function send(string $to): void {}
+ * }
+ *
+ * $generated = (new DecoratorSourceGenerator())->generate(Mailer::class, SmtpMailer::class, ['send']);
+ *
+ * assert(str_contains($generated->source, 'implements \Mailer'));
+ * assert(str_contains($generated->className, 'MailerDecorator_'));
+ * ```
  *
  * References: ADR-004, ADR-008.
  *

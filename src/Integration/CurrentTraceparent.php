@@ -24,10 +24,18 @@ use KaririCode\Observability\Contract\Tracer;
  *
  * Example:
  *
- *     $traceparent = new CurrentTraceparent($tracer);
- *     $processor = new TraceContextProcessor(
- *         traceProvider: static fn(): ?TraceContext => ($header = $traceparent()) === null ? null : TraceContext::fromTraceparent($header),
- *     );
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ * use KaririCode\Observability\Integration\CurrentTraceparent;
+ *
+ * $tracer = new Tracer();
+ * $traceparent = new CurrentTraceparent($tracer);
+ * assert($traceparent() === null);
+ *
+ * $span = $tracer->startSpan('GET /orders');
+ *
+ * assert($traceparent() === "00-{$span->traceId}-{$span->spanId}-01");
+ * ```
  *
  * References: ADR-002, ADR-023; W3C Trace Context, section 3.2
  * (https://www.w3.org/TR/trace-context/#traceparent-header).

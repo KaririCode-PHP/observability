@@ -31,7 +31,30 @@ use Random\Randomizer;
  * Side effects: writes the RequestId slot of the current context; with a
  * recorder, reports a replaced header as `input_validation_fail` (ADR-018).
  *
- * Example: `$handler->pipe(new RequestIdMiddleware($contextStorage));`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Observability\Core\FiberContextStorage;
+ * use KaririCode\Observability\Core\Middleware\RequestIdMiddleware;
+ * use Psr\Http\Message\ResponseInterface;
+ * use Psr\Http\Message\ServerRequestInterface;
+ * use Psr\Http\Server\RequestHandlerInterface;
+ *
+ * $handler = new class implements RequestHandlerInterface {
+ *     public function handle(ServerRequestInterface $request): ResponseInterface
+ *     {
+ *         return new Response(200);
+ *     }
+ * };
+ * $middleware = new RequestIdMiddleware(new FiberContextStorage());
+ * $request = new ServerRequest('GET', '/orders', ['X-Request-ID' => 'req-8f31']);
+ *
+ * $response = $middleware->process($request, $handler);
+ *
+ * assert($response->getHeaderLine('X-Request-ID') === 'req-8f31');
+ * ```
  *
  * References: ADR-012, ADR-014, ADR-018.
  *

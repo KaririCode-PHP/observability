@@ -21,7 +21,27 @@ use KaririCode\Exception\RuntimeException;
  *
  * Side effects: none.
  *
- * Example: `ExportFailedException::reportedBy(OtlpJsonExporter::class)`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Contract\Resilience\RetryPolicy;
+ * use KaririCode\Observability\Core\Exporter\ExportRetrier;
+ * use KaririCode\Observability\Exception\ExportFailedException;
+ *
+ * $policy = new class implements RetryPolicy {
+ *     public ?\Throwable $seen = null;
+ *     public function shouldRetry(\Throwable $error, int $attempt): bool
+ *     {
+ *         $this->seen = $error;
+ *         return false;
+ *     }
+ *     public function delayMilliseconds(\Throwable $error, int $attempt): int { return 0; }
+ * };
+ *
+ * (new ExportRetrier($policy, static fn() => null))->run(static fn() => false, 'otlp');
+ *
+ * assert($policy->seen instanceof ExportFailedException && $policy->seen->exporter === 'otlp');
+ * ```
  *
  * References: ADR-005, ADR-013, ADR-021, ADR-024; Specification 4.8.1 E-047.
  *

@@ -23,8 +23,19 @@ use Random\Randomizer;
  *
  * Example:
  *
- *     $ids = new IdGenerator(new Randomizer(new Mt19937(42)));
- *     $traceId = $ids->traceId();   // 32 lowercase hex characters
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\IdGenerator;
+ * use Random\Engine\Mt19937;
+ * use Random\Randomizer;
+ *
+ * $ids = new IdGenerator(new Randomizer(new Mt19937(42)));
+ * $same = new IdGenerator(new Randomizer(new Mt19937(42)));
+ *
+ * $traceId = $ids->traceId();
+ *
+ * assert(strlen($traceId) === 32 && $traceId === $same->traceId());
+ * assert(strlen($ids->spanId()) === 16);
+ * ```
  *
  * References: W3C Trace Context Level 1 §3.2.2.3 (trace-id), §3.2.2.4
  * (parent-id).

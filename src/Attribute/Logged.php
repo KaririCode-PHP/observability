@@ -23,8 +23,27 @@ use KaririCode\Observability\Enum\LogLevel;
  *
  * Example:
  *
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
+ * use KaririCode\Observability\Attribute\Logged;
+ * use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Enum\LogLevel;
+ *
+ * final class Orders
+ * {
  *     #[Logged(entryLevel: LogLevel::Info, logArgs: true)]
- *     public function cancel(string $orderId): void { ... }
+ *     public function cancel(string $orderId): void {}
+ * }
+ *
+ * $handler = new NullHandler(capture: true);
+ * $logger = new StructuredLogger();
+ * $logger->addHandler($handler);
+ * (new ServiceInstrumentor(logger: $logger))->createProxy(new Orders())->cancel('A-17');
+ *
+ * $entry = $handler->captured()[0];
+ * assert($entry->level === LogLevel::Info && $entry->context['args'] === ['A-17']);
+ * ```
  *
  * References: ADR-004; SPEC-001 §10.
  *

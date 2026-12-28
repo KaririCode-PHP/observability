@@ -23,7 +23,19 @@ use KaririCode\Observability\Exception\NegativeIncrementException;
  *
  * Side effects: add() changes the value and the stored exemplar.
  *
- * Example: `$counter->add(1.0, Exemplar::fromContext($traceId, $spanId, 1.0));`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Metrics\Exemplar;
+ * use KaririCode\Observability\Core\Metrics\Metric\Counter;
+ *
+ * $served = new Counter('requests_served', ['route' => '/orders']);
+ *
+ * $served->add(1.0);
+ * $served->add(2.0, new Exemplar(str_repeat('a', 32), str_repeat('b', 16), 2.0));
+ *
+ * assert($served->value() === 3.0 && $served->exemplar()?->value === 2.0);
+ * ```
  *
  * References: OpenMetrics 1.0, counter; ADR-010.
  *

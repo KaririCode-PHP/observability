@@ -34,8 +34,30 @@ use KaririCode\Observability\Exception\ExportFailedException;
  *
  * Example:
  *
- *     $exporter = new CircuitBreakingExporter($otlp, $circuitBreaker);
- *     $exporter = new CircuitBreakingExporter($otlp, thresholds: new BreakerThresholds(cooldownSeconds: 60));
+ * ```php
+ * use KaririCode\Observability\Configuration\BreakerThresholds;
+ * use KaririCode\Observability\Contract\Exporter;
+ * use KaririCode\Observability\Core\FrozenClock;
+ * use KaririCode\Observability\Enum\CircuitState;
+ * use KaririCode\Observability\Integration\CircuitBreakingExporter;
+ *
+ * $dead = new class implements Exporter {
+ *     public int $calls = 0;
+ *     public function export(array $items): bool { ++$this->calls; return false; }
+ *     public function flush(): bool { return false; }
+ *     public function shutdown(): void {}
+ * };
+ * $clock = new FrozenClock();
+ * $thresholds = new BreakerThresholds(failureThreshold: 1, cooldownSeconds: 60);
+ * $exporter = new CircuitBreakingExporter($dead, thresholds: $thresholds, clock: $clock);
+ *
+ * $exporter->export(['span-1']);
+ * $exporter->export(['span-2']);
+ * assert($dead->calls === 1 && $exporter->state === CircuitState::Open);
+ *
+ * $clock->advanceNanos(60_000_000_000);
+ * assert($exporter->state === CircuitState::HalfOpen);   // the next export probes the backend
+ * ```
  *
  * References: ADR-005, ADR-013; kariricode/contract 2.10 SPEC §8.4.
  *

@@ -29,11 +29,19 @@ use KaririCode\Observability\Core\Metrics\MetricSnapshot;
  *
  * Example:
  *
- *     $metered = new ObservabilityBridge($fileHandler); // kariricode/logging
- *     $metrics = new ObservableGauges($registry, [
- *         'log_entries_total' => static fn(): int => $metered->snapshot()->entriesTotal,
- *         'log_entries_failed' => static fn(): int => $metered->snapshot()->entriesFailed,
- *     ]);
+ * ```php
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Integration\ObservableGauges;
+ *
+ * $pending = ['mail-1', 'mail-2'];
+ * $metrics = new ObservableGauges(new MetricRegistry(), [
+ *     'queue_depth' => function () use (&$pending): int { return count($pending); },
+ * ]);
+ *
+ * assert($metrics->collect()->gauges['queue_depth']->value() === 2.0);
+ * array_pop($pending);
+ * assert($metrics->collect()->gauges['queue_depth']->value() === 1.0);
+ * ```
  *
  * References: ADR-023; OpenTelemetry Metrics API, Asynchronous Gauge
  * (https://opentelemetry.io/docs/specs/otel/metrics/api/#asynchronous-gauge).

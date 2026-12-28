@@ -24,8 +24,21 @@ use KaririCode\Observability\Exception\ExportFailedException;
  *
  * Example:
  *
- *     $retrier = new ExportRetrier($policy, ExportRetrier::sleeping());
- *     $sent = $retrier->run(fn(): bool => $otlp->export($batch), $otlp::class);
+ * ```php
+ * use KaririCode\Observability\Core\Exporter\ExponentialBackoffPolicy;
+ * use KaririCode\Observability\Core\Exporter\ExportRetrier;
+ *
+ * $waits = [];
+ * $retrier = new ExportRetrier(
+ *     new ExponentialBackoffPolicy(maxRetries: 2),
+ *     function (int $ms) use (&$waits): void { $waits[] = $ms; },
+ * );
+ *
+ * $attempts = 0;
+ * $sent = $retrier->run(function () use (&$attempts): bool { return ++$attempts === 2; }, 'otlp');
+ *
+ * assert($sent && $attempts === 2 && count($waits) === 1);
+ * ```
  *
  * References: kariricode/contract 2.10 RetryPolicy; ADR-013.
  *

@@ -25,7 +25,20 @@ use KaririCode\Observability\Enum\SpanKind;
  *
  * Example:
  *
- *     $sampler = new ParentBasedSampler(new TraceIdRatioSampler(0.05));
+ * ```php
+ * use KaririCode\Observability\Core\Sampling\AlwaysOffSampler;
+ * use KaririCode\Observability\Core\Sampling\ParentBasedSampler;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ * use KaririCode\Observability\Enum\SpanKind;
+ *
+ * $sampler = new ParentBasedSampler(new AlwaysOffSampler());
+ * $sampledParent = SpanContext::create();
+ *
+ * $child = $sampler->shouldSample($sampledParent->traceId, 'job', SpanKind::Consumer, $sampledParent);
+ * $root = $sampler->shouldSample(str_repeat('a', 32), 'job', SpanKind::Consumer);
+ *
+ * assert($child->isSampled() && !$root->isSampled());
+ * ```
  *
  * References: ADR-002; OpenTelemetry trace SDK, ParentBased sampler.
  *

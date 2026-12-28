@@ -14,7 +14,17 @@ namespace KaririCode\Observability\Enum;
  *
  * Side effects: none.
  *
- * Example: `$publisher->onMetricRecorded('orders_total', MetricType::Counter, 1.0);`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\FrozenClock;
+ * use KaririCode\Observability\Enum\MetricType;
+ * use KaririCode\Observability\ValueObject\MetricPoint;
+ *
+ * $point = MetricPoint::counter('orders_total', 1.0, clock: new FrozenClock());
+ *
+ * assert($point->type === MetricType::Counter);
+ * ```
  *
  * References: OpenMetrics 1.0 (metric types); SPEC-001 §6.
  *

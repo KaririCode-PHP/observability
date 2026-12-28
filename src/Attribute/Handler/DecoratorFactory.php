@@ -30,8 +30,30 @@ use KaririCode\Observability\Exception\DecoratorUnsupportedException;
  *
  * Example:
  *
- *     $factory = new DecoratorFactory($instrumentor, '/var/cache/app/observability');
- *     $orders  = $factory->decorate($orderService, OrderService::class);   // still an OrderService
+ * ```php
+ * use KaririCode\Observability\Attribute\Handler\DecoratorFactory;
+ * use KaririCode\Observability\Attribute\Handler\ServiceInstrumentor;
+ * use KaririCode\Observability\Attribute\Metered;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ *
+ * interface Checkout { public function total(int $cents): int; }
+ * final class CartCheckout implements Checkout
+ * {
+ *     #[Metered(metricName: 'checkout')]
+ *     public function total(int $cents): int { return $cents; }
+ * }
+ *
+ * $metrics = new MetricRegistry();
+ * $cache = sys_get_temp_dir() . '/decorators-' . getmypid();
+ * $factory = new DecoratorFactory(new ServiceInstrumentor(metrics: $metrics), $cache);
+ *
+ * $checkout = $factory->decorate(new CartCheckout(), Checkout::class);
+ * assert($checkout instanceof Checkout && $checkout->total(990) === 990);
+ * assert($metrics->collect()->counters['checkout_total']->value() === 1.0);
+ *
+ * array_map(unlink(...), glob($cache . '/*') ?: []);
+ * rmdir($cache);
+ * ```
  *
  * References: ADR-004, ADR-008.
  *

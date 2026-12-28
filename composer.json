@@ -29,7 +29,7 @@
         "php": ">=8.4",
         "ext-mbstring": "*",
         "kariricode/contract": "^2.11",
-        "kariricode/exception": "^2.0.2",
+        "kariricode/exception": "^3.0",
         "psr/clock": "^1.0",
         "psr/http-message": "^2.0",
         "psr/http-server-middleware": "^1.0",
@@ -49,7 +49,7 @@
         "kariricode/dependency-injection": "ServiceProvider auto-registration with DI container",
         "kariricode/cache": "Cache hit/miss observability via CacheBridge",
         "kariricode/configurator": "Config-driven observability setup via ConfiguratorBridge",
-        "ext-apcu": "Shared-memory metric storage for PHP-FPM workers",
+        "ext-pdo": "DatabaseCheck: the health check of a PDO connection",
         "kariricode/logging": "ApplicationLogHandler and CurrentTraceparent: this package logs through kariricode/logging channels, and the application logs carry the active trace",
         "psr/http-client": "HttpClientTransport: send OTLP through the application's PSR-18 client, such as the HttpClient of kariricode/http (needs psr/http-factory)"
     },
@@ -107,7 +107,7 @@
                 "version": "5.0",
                 "level": 2
             },
-            "spec": "4.8.1",
+            "spec": "4.11.0",
             "error-code-range": "OB 8200–8249",
             "providers": [
                 "KaririCode\\Observability\\Provider\\ObservabilityServiceProvider"

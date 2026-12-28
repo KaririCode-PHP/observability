@@ -14,8 +14,7 @@ use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\Enum\SpanKind;
 
 /**
- * Facade over the three pillars (GoF Facade) — the single dependency
- * application code needs.
+ * Gives application code one object to log, count and trace with.
  *
  * Logs written inside a span carry its trace and span ids, through the
  * logger's context enrichment. Logging, metric and lifecycle calls swallow
@@ -36,8 +35,26 @@ use KaririCode\Observability\Enum\SpanKind;
  *
  * Example:
  *
- *     $observability = $provider->observabilityFactory();
- *     $observability->increment('orders_total', labels: ['channel' => 'web']);
+ * ```php
+ * use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Core\ObservabilityFacade;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ * use KaririCode\Observability\Enum\LogLevel;
+ *
+ * $handler = new NullHandler(capture: true);
+ * $logger = new StructuredLogger();
+ * $logger->addHandler($handler);
+ * $metrics = new MetricRegistry();
+ * $observability = new ObservabilityFacade($logger, $metrics, new Tracer());
+ *
+ * $observability->increment('orders_total', labels: ['channel' => 'web']);
+ * $observability->log(LogLevel::Info, 'Order placed');
+ *
+ * assert(isset($metrics->collect()->counters['orders_total{channel=web}']));
+ * assert(count($handler->captured()) === 1);
+ * ```
  *
  * References: ADR-001; ARFA 1.3 P5; GoF, Facade.
  *

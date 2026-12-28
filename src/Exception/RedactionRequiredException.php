@@ -17,8 +17,25 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Side effects: none.
  *
- * Example: logging.redaction = false with the production environment throws
- * disabledInProduction().
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Exception\ObCode;
+ * use KaririCode\Observability\Exception\RedactionRequiredException;
+ * use KaririCode\Observability\Provider\ObservabilityServiceProvider;
+ *
+ * $provider = new ObservabilityServiceProvider([
+ *     'environment' => 'production',
+ *     'logging' => ['redaction' => false],
+ * ]);
+ *
+ * try {
+ *     $provider->loggerFactory();
+ * } catch (RedactionRequiredException $refused) {
+ *     assert($refused->errorCode === ObCode::RedactionRequired);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-010, ADR-021, ADR-024; Specification 4.8.1 §8.4.
  *

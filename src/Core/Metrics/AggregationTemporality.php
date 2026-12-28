@@ -19,7 +19,17 @@ namespace KaririCode\Observability\Core\Metrics;
  *
  * Side effects: none.
  *
- * Example: `new MetricView('jobs.*', temporality: AggregationTemporality::Cumulative)`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Configuration\MetricView;
+ * use KaririCode\Observability\Core\Metrics\AggregationTemporality;
+ *
+ * $view = new MetricView('jobs.*', temporality: AggregationTemporality::Delta);
+ *
+ * assert($view->temporality === AggregationTemporality::Delta);
+ * assert((new MetricView('jobs.*'))->temporality === AggregationTemporality::Cumulative);
+ * ```
  *
  * References: OpenTelemetry metrics data model, temporality.
  *

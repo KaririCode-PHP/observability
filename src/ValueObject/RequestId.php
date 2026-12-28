@@ -21,7 +21,19 @@ use Random\Randomizer;
  *
  * Side effects: generate() consumes 16 random bytes.
  *
- * Example: `RequestId::fromHeader($line) ?? RequestId::generate()`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\ValueObject\RequestId;
+ *
+ * $received = RequestId::fromHeader('req-8f31');
+ * $rejected = RequestId::fromHeader("abc\r\nSet-Cookie: x");
+ *
+ * $requestId = $rejected ?? RequestId::generate();
+ *
+ * assert($received?->value === 'req-8f31' && $rejected === null);
+ * assert(strlen($requestId->value) === 32);
+ * ```
  *
  * References: ADR-012, ADR-014; OWASP Top 10 A09:2025.
  *
@@ -29,7 +41,7 @@ use Random\Randomizer;
  */
 final readonly class RequestId
 {
-    private const string PATTERN = '/^[A-Za-z0-9._-]{1,128}$/';
+    private const string PATTERN = '/^[A-Za-z0-9._-]{1,128}\z/';
 
     private function __construct(
         public string $value,

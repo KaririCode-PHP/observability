@@ -17,8 +17,9 @@ use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\ValueObject\Resource;
 
 /**
- * Distributed tracer: span creation, parent resolution, sampling and
- * hand-off to the exporter chain.
+ * Starts the spans of a request or a job and links each one to its parent,
+ * so a trace shows which call took the time; the ended spans that the
+ * sampler keeps go to the exporter chain.
  *
  * Parent resolution order: the explicit parent (a span, or a SpanContext
  * extracted from headers), the innermost active span, then a SpanContext
@@ -47,9 +48,23 @@ use KaririCode\Observability\ValueObject\Resource;
  *
  * Example:
  *
- *     $tracer = new Tracer($exporter, new TracerOptions(batchSize: 512), $contextStorage);
- *     $span = $tracer->startSpan('orders.checkout');
- *     try { ... } finally { $span->end(); }
+ * ```php
+ * use KaririCode\Observability\Configuration\TracerOptions;
+ * use KaririCode\Observability\Core\Exporter\NullExporter;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ * use KaririCode\Observability\Enum\SpanKind;
+ *
+ * $exporter = new NullExporter();
+ * $tracer = new Tracer($exporter, new TracerOptions(batchSize: 2));
+ *
+ * $checkout = $tracer->startSpan('orders.checkout');
+ * $charge = $tracer->startSpan('payment.charge', SpanKind::Client);
+ * $charge->end();
+ * $checkout->end();
+ *
+ * assert($charge->traceId === $checkout->traceId && $charge->parentSpanId === $checkout->spanId);
+ * assert($exporter->exportCount() === 1);
+ * ```
  *
  * References: ADR-002, ADR-003, ADR-012, ADR-016, SPEC-001 §5.
  *

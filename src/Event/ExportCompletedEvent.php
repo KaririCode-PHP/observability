@@ -20,7 +20,22 @@ namespace KaririCode\Observability\Event;
  *
  * Example:
  *
- *     $dispatcher->addListener(ExportCompletedEvent::class, static fn(ExportCompletedEvent $e) => $e->success || $alerts->exportFailed($e->exporterClass));
+ * ```php
+ * use KaririCode\Observability\Core\Exporter\OtlpJsonExporter;
+ * use KaririCode\Observability\Event\ExportCompletedEvent;
+ * use KaririCode\Observability\Integration\ObservabilityEventPublisher;
+ *
+ * $failed = [];
+ * $publisher = new ObservabilityEventPublisher(function (object $event) use (&$failed): void {
+ *     if ($event instanceof ExportCompletedEvent && !$event->success) {
+ *         $failed[] = $event->exporterClass;
+ *     }
+ * });
+ *
+ * $publisher->onExportCompleted(OtlpJsonExporter::class, 512, false, 1000.0);
+ *
+ * assert($failed === [OtlpJsonExporter::class]);
+ * ```
  *
  * References: ADR-007; PSR-14.
  *

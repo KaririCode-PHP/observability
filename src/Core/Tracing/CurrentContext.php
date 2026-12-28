@@ -22,7 +22,18 @@ use KaririCode\Contract\Context\ContextStorage;
  *
  * Example:
  *
- *     $traceId = CurrentContext::of($storage)?->traceId;
+ * ```php
+ * use KaririCode\Observability\Core\FiberContextStorage;
+ * use KaririCode\Observability\Core\Tracing\CurrentContext;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ *
+ * $storage = new FiberContextStorage();
+ * assert(CurrentContext::of($storage) === null);
+ *
+ * $span = (new Tracer(contextStorage: $storage))->startSpan('checkout');
+ *
+ * assert(CurrentContext::of($storage)?->spanId === $span->spanId);
+ * ```
  *
  * References: ADR-012.
  *

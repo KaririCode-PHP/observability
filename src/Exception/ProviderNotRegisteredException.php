@@ -17,8 +17,20 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Side effects: none.
  *
- * Example: `(new ObservabilityServiceProvider())->boot()` throws
- * bootBeforeRegister().
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Exception\ObCode;
+ * use KaririCode\Observability\Exception\ProviderNotRegisteredException;
+ * use KaririCode\Observability\Provider\ObservabilityServiceProvider;
+ *
+ * try {
+ *     (new ObservabilityServiceProvider())->boot();
+ * } catch (ProviderNotRegisteredException $refused) {
+ *     assert($refused->errorCode === ObCode::ProviderNotRegistered);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-011, ADR-021, ADR-024; Specification 4.8.1 §8.4.
  *

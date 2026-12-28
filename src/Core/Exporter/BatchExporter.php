@@ -26,8 +26,20 @@ use KaririCode\Observability\Contract\Exporter;
  *
  * Example:
  *
- *     $exporter = new BatchExporter($otlp, batchSize: 512, retryPolicy: $jitteredBackoff);
- *     $exporter->export([$span]);
+ * ```php
+ * use KaririCode\Observability\Core\Exporter\BatchExporter;
+ * use KaririCode\Observability\Core\Exporter\NullExporter;
+ *
+ * $backend = new NullExporter();
+ * $exporter = new BatchExporter($backend, batchSize: 3);
+ *
+ * $exporter->export(['span-1']);
+ * $exporter->export(['span-2']);
+ * assert($backend->exportCount() === 0);
+ *
+ * $exporter->export(['span-3']);
+ * assert($backend->exportCount() === 1);
+ * ```
  *
  * References: ADR-003, ADR-013.
  *

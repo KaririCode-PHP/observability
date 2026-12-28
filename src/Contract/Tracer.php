@@ -24,12 +24,20 @@ use KaririCode\Observability\Enum\SpanKind;
  *
  * Example:
  *
- *     $span = $tracer->startSpan('load-profile');
- *     try {
- *         // work
- *     } finally {
- *         $span->end();
- *     }
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\Tracer as SdkTracer;
+ *
+ * $tracer = new SdkTracer();
+ * $parent = $tracer->startSpan('load-profile');
+ * try {
+ *     $child = $tracer->startSpan('query');
+ *     $child->end();
+ * } finally {
+ *     $parent->end();
+ * }
+ *
+ * assert($child->parentSpanId === $parent->spanId && $tracer->activeSpan() === null);
+ * ```
  *
  * References: ADR-002, ADR-012; OpenTelemetry trace API; SPEC-001 §5.
  *

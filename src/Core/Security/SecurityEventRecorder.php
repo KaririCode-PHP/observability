@@ -25,7 +25,25 @@ use KaririCode\Observability\Contract\MetricCollector;
  * Side effects: one log line and one increment of
  * `security_events_total{event}` per event.
  *
- * Example: `$recorder->record(SecurityEvent::authzFail($userId, 'orders/42'));`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Core\Security\SecurityEvent;
+ * use KaririCode\Observability\Core\Security\SecurityEventRecorder;
+ *
+ * $handler = new NullHandler(capture: true);
+ * $logger = new StructuredLogger(channel: 'security');
+ * $logger->addHandler($handler);
+ * $metrics = new MetricRegistry();
+ *
+ * (new SecurityEventRecorder($logger, $metrics))->record(SecurityEvent::authnLoginFail('joebob1'));
+ *
+ * assert($handler->captured()[0]->context['event'] === 'authn_login_fail:joebob1');
+ * assert(isset($metrics->collect()->counters['security_events_total{event=authn_login_fail}']));
+ * ```
  *
  * References: ASVS 5.0 V16.3; ADR-018.
  *

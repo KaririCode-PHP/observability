@@ -14,11 +14,15 @@ namespace KaririCode\Observability\Core\Redaction;
  * case and without separators; `auth`, `pin` and `rg` match whole. Text
  * under any other name is searched for email addresses, CPF and CNPJ
  * numbers, card numbers, credentials in URLs and headers, private keys and
- * `password=…` assignments. The public properties of a plain object follow
- * the rule of names; an object with nothing to mask passes unchanged.
+ * `password=…` assignments. The public properties of a plain object and the
+ * elements of an ArrayObject, ArrayIterator or SplFixedArray follow the rule
+ * of names; an object with nothing to mask passes unchanged (RedactionPass
+ * holds the limits of one entry).
  *
- * Preconditions: extra patterns are valid PCRE: a pattern that errors
- * (preg_replace() returns null) leaves the text as it was, silently.
+ * Preconditions: extra patterns are valid PCRE. A text that a pattern cannot
+ * search (preg_replace() returns null: an invalid pattern, or a byte that is
+ * not UTF-8 under the `u` modifier) is replaced whole by
+ * `[REDACTION_FAILED]`.
  *
  * Thread-safety: immutable.
  *
@@ -34,12 +38,10 @@ namespace KaririCode\Observability\Core\Redaction;
  */
 final readonly class Redactor
 {
-    private const string MASK = '[SECRET_REDACTED]';
+    public const string MASK = '[SECRET_REDACTED]';
 
-    private const string TOO_DEEP = '[DEPTH_LIMIT]';
-
-    /** Deeper values are replaced whole, which also stops reference cycles. */
-    private const int MAX_DEPTH = 32;
+    /** In place of a text that a pattern could not search: what it holds is unknown. */
+    private const string FAILED = '[REDACTION_FAILED]';
 
     private const string SENSITIVE_NAME = '/(?:password|passwd|pwd|passphrase|secret|token|api[^a-z0-9]*key|authorization|cookie'
         . '|session[^a-z0-9]*id|private[^a-z0-9]*key|credentials?|credit[^a-z0-9]*card|card[^a-z0-9]*number|cvv|ssn|cpf|cnpj)[^a-z0-9]*\z'
@@ -75,7 +77,11 @@ final readonly class Redactor
     public function text(string $text): string
     {
         foreach ($this->patterns as $pattern => $replacement) {
-            $text = preg_replace(pattern: $pattern, replacement: $replacement, subject: $text) ?? $text;
+            $text = preg_replace(pattern: $pattern, replacement: $replacement, subject: $text);
+
+            if ($text === null) {
+                return self::FAILED;
+            }
         }
 
         return $text;
@@ -92,47 +98,20 @@ final readonly class Redactor
     }
 
     /**
+     * The fields of one log entry, masked by their names and by what they hold.
+     *
      * @template TKey of array-key
      * @param array<TKey, mixed> $fields
      * @return array<TKey, mixed>
      */
-    public function fields(array $fields, int $depth = 0): array
+    public function fields(array $fields): array
     {
-        $redacted = [];
-
-        foreach ($fields as $name => $value) {
-            $redacted[$name] = self::isSensitive((string) $name) ? self::MASK : $this->value($value, $depth);
-        }
-
-        return $redacted;
+        return $fields === [] ? [] : new RedactionPass($this)->fields($fields);
     }
 
-    private function value(mixed $value, int $depth): mixed
+    /** A name that cannot be compared counts as sensitive. */
+    public static function isSensitive(string $name): bool
     {
-        return match (true) {
-            is_string($value) => $this->text($value),
-            !is_array($value) && !is_object($value) => $value,
-            $depth >= self::MAX_DEPTH => self::TOO_DEEP,
-            is_array($value) => $this->fields($value, $depth + 1),
-            default => $this->object($value, $depth),
-        };
-    }
-
-    /** @return object|array<array-key, mixed> the object itself when there is nothing to mask in it */
-    private function object(object $value, int $depth): object|array
-    {
-        if ($value instanceof \Throwable || $value instanceof \JsonSerializable || $value instanceof \DateTimeInterface || $value instanceof \UnitEnum) {
-            return $value;
-        }
-
-        $properties = get_object_vars($value);
-        $redacted = $this->fields($properties, $depth + 1);
-
-        return $redacted === $properties ? $value : $redacted;
-    }
-
-    private static function isSensitive(string $name): bool
-    {
-        return preg_match(self::SENSITIVE_NAME, $name) === 1;
+        return preg_match(self::SENSITIVE_NAME, $name) !== 0;
     }
 }

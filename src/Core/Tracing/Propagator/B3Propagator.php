@@ -16,7 +16,7 @@ use KaririCode\Observability\Core\Tracing\SpanContext;
  * are left-padded to 128 bits (openzipkin/b3-propagation).
  *
  * Preconditions: extract() receives untrusted headers and returns null for
- * anything malformed.
+ * a malformed trace or span id; a malformed parent id is left out.
  *
  * Thread-safety: stateless.
  *
@@ -24,7 +24,18 @@ use KaririCode\Observability\Core\Tracing\SpanContext;
  *
  * Example:
  *
- *     $headers = (new B3Propagator())->inject($span->spanContext);   // ['b3' => '{trace}-{span}-1']
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\Propagator\B3Propagator;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ *
+ * $b3 = new B3Propagator();
+ * $context = new SpanContext(str_repeat('a', 32), str_repeat('b', 16));
+ *
+ * $headers = $b3->inject($context);
+ *
+ * assert($headers === ['b3' => str_repeat('a', 32) . '-' . str_repeat('b', 16) . '-1']);
+ * assert($b3->extract($headers)?->isSampled() === true);
+ * ```
  *
  * References: ADR-002; openzipkin/b3-propagation.
  *
@@ -32,6 +43,8 @@ use KaririCode\Observability\Core\Tracing\SpanContext;
  */
 final class B3Propagator implements Propagator
 {
+    private const string SPAN_ID = '/\A[0-9a-f]{16}\z/';
+
     #[\Override]
     public function inject(SpanContext $context, array $carrier = []): array
     {
@@ -95,7 +108,7 @@ final class B3Propagator implements Propagator
             return new SpanContext(
                 traceId: $traceId,
                 spanId: $spanId,
-                parentSpanId: $parentSpanId,
+                parentSpanId: $parentSpanId !== null && preg_match(self::SPAN_ID, $parentSpanId) === 1 ? $parentSpanId : null,
                 traceFlags: $sampled === '0' ? 0 : 1,
             );
         } catch (\Throwable) {

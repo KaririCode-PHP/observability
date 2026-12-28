@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Core\Exporter;
 
 use KaririCode\Observability\Contract\Exporter;
+use KaririCode\Observability\Core\PackageVersion;
 use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
@@ -37,7 +38,25 @@ use KaririCode\Observability\ValueObject\Resource;
  *
  * Example:
  *
- *     $otlp = new OtlpJsonExporter('https://otel.internal:4318/v1/traces', headers: ['x-api-key' => $key]);
+ * ```php
+ * use KaririCode\Observability\Core\Exporter\OtlpJsonExporter;
+ * use KaririCode\Observability\Core\Tracing\Span;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ * use KaririCode\Observability\Enum\SpanKind;
+ *
+ * $sent = [];
+ * $otlp = (new OtlpJsonExporter('https://otel.internal:4318/v1/traces'))->withTransport(
+ *     function (string $url, string $body, array $headers, int $timeoutMs) use (&$sent): bool {
+ *         $sent[] = json_decode($body, true);
+ *         return true;
+ *     },
+ * );
+ * $span = new Span(SpanContext::create(), 'checkout', SpanKind::Server);
+ * $span->end();
+ *
+ * assert($otlp->export([$span]));
+ * assert($sent[0]['resourceSpans'][0]['scopeSpans'][0]['spans'][0]['name'] === 'checkout');
+ * ```
  *
  * References: ADR-003, ADR-010; OTLP specification, OTLP/HTTP
  * (https://opentelemetry.io/docs/specs/otlp/#otlphttp).
@@ -122,7 +141,7 @@ final class OtlpJsonExporter implements Exporter
             'resourceSpans' => [[
                 'resource'   => ['attributes' => self::mapAttributes($this->resource?->toAttributes() ?? [])],
                 'scopeSpans' => [[
-                    'scope' => ['name' => 'kariricode-observability', 'version' => '4.0.0'],
+                    'scope' => ['name' => 'kariricode-observability', 'version' => PackageVersion::CURRENT],
                     'spans' => $spans,
                 ]],
             ]],

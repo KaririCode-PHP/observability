@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Tests\Unit\Core\Logging;
 
+use KaririCode\Observability\Contract\LogProcessor;
+use KaririCode\Observability\Core\FrozenClock;
 use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+use KaririCode\Observability\Core\Logging\Processor\FingerprintProcessor;
 use KaririCode\Observability\Core\Logging\StructuredLogger;
 use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\LogLevel;
+use KaririCode\Observability\ValueObject\LogEntry;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -89,6 +94,33 @@ final class StructuredLoggerTest extends TestCase
         // Must not throw
         $logger->info('safe');
         $this->addToAssertionCount(1); // Reaching this line means nothing escaped
+    }
+
+    /** What the processor would have done is unknown, redaction included: nothing of the entry is written. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aProcessorThatThrowsWithholdsTheEntryAndDoesNotReachTheCaller(): void
+    {
+        $handler = new NullHandler(capture: true);
+        $logger = new StructuredLogger(channel: 'payments', clock: new FrozenClock(startNanos: 5_000_000_000));
+        $logger->addProcessor(new class implements LogProcessor {
+            #[\Override]
+            public function process(LogEntry $entry): LogEntry
+            {
+                throw new \LogicException('password=hunter2');
+            }
+        });
+        $logger->addProcessor(new FingerprintProcessor());
+        $logger->addHandler($handler);
+
+        $entry = $logger->record(LogLevel::Error, 'login password=hunter2', ['password' => 'hunter2']);
+
+        self::assertSame([$entry], $handler->captured());
+        self::assertSame('Log entry withheld: a processor failed.', $entry?->message);
+        self::assertSame(['processor', 'exception', 'log.fingerprint'], array_keys($entry->context));
+        self::assertSame([LogProcessor::class . '@anonymous', 'LogicException'], [$entry->context['processor'], $entry->context['exception']]);
+        self::assertSame([LogLevel::Error, 'payments', 5.0], [$entry->level, $entry->channel, $entry->timestamp]);
+        self::assertStringNotContainsString('hunter2', serialize($entry));
     }
 
     #[Test]

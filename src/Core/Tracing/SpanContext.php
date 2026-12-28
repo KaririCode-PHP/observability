@@ -26,8 +26,17 @@ use KaririCode\Observability\Exception\InvalidTraceIdException;
  *
  * Example:
  *
- *     $context = SpanContext::fromTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
- *     $sampled = $context?->isSampled();   // true
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ *
+ * $context = SpanContext::fromTraceparent(
+ *     '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
+ * );
+ *
+ * assert($context?->isSampled() === true);
+ * assert($context->toTraceparent() === '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
+ * assert(SpanContext::fromTraceparent('not-a-traceparent') === null);
+ * ```
  *
  * References: ADR-002, ADR-011; W3C Trace Context Level 1 §3.2.
  *
@@ -35,9 +44,9 @@ use KaririCode\Observability\Exception\InvalidTraceIdException;
  */
 final readonly class SpanContext
 {
-    private const string TRACE_ID_PATTERN = '/^[0-9a-f]{32}$/';
-    private const string SPAN_ID_PATTERN = '/^[0-9a-f]{16}$/';
-    private const string HEX_BYTE_PATTERN = '/^[0-9a-f]{2}$/';
+    private const string TRACE_ID_PATTERN = '/^[0-9a-f]{32}\z/';
+    private const string SPAN_ID_PATTERN = '/^[0-9a-f]{16}\z/';
+    private const string HEX_BYTE_PATTERN = '/^[0-9a-f]{2}\z/';
 
     public function __construct(
         public string $traceId,

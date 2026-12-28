@@ -20,7 +20,17 @@ use KaririCode\Observability\Exception\InvalidTraceIdException;
  *
  * Side effects: generate() draws randomness from the IdGenerator.
  *
- * Example: `(string) TraceId::generate()   // 'a3f0…' (32 characters)`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\ValueObject\TraceId;
+ *
+ * $id = new TraceId('4BF92F3577B34DA6A3CE929D0E0E4736');
+ *
+ * assert((string) $id === '4bf92f3577b34da6a3ce929d0e0e4736');
+ * assert($id->equals(new TraceId($id->value)));
+ * assert(!$id->equals(TraceId::generate()));
+ * ```
  *
  * References: W3C Trace Context Level 1 §3.2.2.3; ADR-002.
  *

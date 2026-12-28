@@ -1,14 +1,14 @@
-# SPEC-001: KaririCode\Observability 4.0
+# SPEC-001: KaririCode\Observability
 
-**Status:** Draft for release 4.0.0 (blocked on the publication of `kariricode/contract` 2.11, see §15)
+**Status:** Describes the released 7.x; the figures of §15 carry their own dates
 **Revision:** 2026-10-01 — aligned with Spec V4.3.3 and kariricode/contract 2.11 (REVIEW-003)
-**Standards:** ARFA 1.3 (Level 1) · ASVS 5.0 (Level 2, declared) · KaririCode Spec V4.3.3 · PHP 8.4
+**Standards:** ARFA 1.3 (Level 1) · ASVS 5.0 (Level 2, declared) · KaririCode Specification 4.11.0 · PHP 8.4
 
 ## 1. Scope
 
 Three-pillar observability — traces, metrics, structured logs — for KaririCode applications.
 
-**Runtime dependencies:** `kariricode/contract ^2.11` and the PSR-3, PSR-7, PSR-15 and PSR-20 interfaces.
+**Runtime dependencies:** ext-mbstring, `kariricode/contract ^2.11`, `kariricode/exception ^3.0` and the PSR-3, PSR-7, PSR-15 and PSR-20 interfaces.
 
 **Integration:** ecosystem packages plug in through contract ports, a local port or typed closures. All are optional, and each has a built-in fallback (ADR-012, ADR-013).
 
@@ -44,7 +44,7 @@ The facade never throws into application code: every pillar call is wrapped. Req
 | `Resilience\RateLimiter`, `RateLimitDecision`, `RetryPolicy` | 2.10 | `RateLimitedLogger`, batch exporters, `ExponentialBackoffPolicy` |
 | `Processor\Processor` | 2.8 | processor-pipeline decorators |
 
-From kariricode/exception 2.0: the family bases `ValidationException`, `ConfigurationException`, `RuntimeException` and `ContainerException`, which every exception extends, and `ErrorCode` with `CodeBlock`, which `ObCode` implements (§13, ADR-021).
+From kariricode/exception (^3.0): the family bases `ValidationException`, `ConfigurationException`, `RuntimeException` and `ContainerException`, which every exception extends, and `ErrorCode` with `CodeBlock`, which `ObCode` implements (§13, ADR-021).
 
 ### 3.2 From PHP-FIG
 
@@ -128,15 +128,15 @@ No readonly class declares hooks.
   - Unset is ignored, Ok is final, a description is kept only for Error, nothing changes after `end()`;
   - HTTP server spans become Error only for 5xx;
   - the description holds the exception class, never its message.
-- **Limits (`SpanLimits`):** attributes 128, events 128, links 128, strings cut at 1024 characters (multibyte-safe).
+- **Limits (`SpanLimits`):** attributes 128, events 128, strings cut at 1024 characters (multibyte-safe). `maxLinks` has no effect: spans record no links.
 
 ## 6. Metrics
 
 - **Instruments:** Counter (monotonic; a negative increment → 8221), Gauge, and Histogram (explicit buckets, per-bucket exemplars).
 - **Names:** must match `[a-zA-Z_:][a-zA-Z0-9_:.]*` (8220); dots are allowed internally and sanitized at exposition.
-- **Labels:** sorted before storage. Cardinality has no hard per-metric limit: `MetricView` allow-lists label keys and renames metrics.
+- **Labels:** sorted before storage. Cardinality has no hard per-metric limit: `MetricView` allow-lists label keys; its other fields have no effect (§14).
 - **Collection:** `collect()` returns a `MetricSnapshot` of clones, so a scrape renders consistent values while requests keep recording.
-- **HTTP labels:** method plus the matched route from the request attribute, never the raw path; unmatched requests are labelled `unmatched`.
+- **HTTP labels:** method plus the matched route from the request attribute, never the raw path; unmatched requests are labelled `unmatched`, and a method outside RFC 9110, PATCH and QUERY is labelled `_OTHER`.
 
 ## 7. Logging
 
@@ -146,6 +146,14 @@ No readonly class declares hooks.
 
 Entries are stamped by the injected `Clock`. Redaction is on by default, and the provider refuses to switch it off when `environment` is `production` (8215, ADR-017).
 
+**Limits of redaction.** `RedactionPass` reads each object of an entry once and writes at most 10,000 items, arrays and objects at every level together:
+- `[ITEM_LIMIT]` marks the cut, `[DEPTH_LIMIT]` what is nested deeper than 32 levels;
+- `[CIRCULAR <class>]` stands for an object found again below itself;
+- `[UNREADABLE <class>]` stands for an object that throws while it is read;
+- `[REDACTION_FAILED]` replaces a whole text that a pattern cannot search.
+
+**A processor that throws** does not reach the code that logs. The entry goes on without its message and context, with the names of the processor and of the exception class.
+
 **Enrichment** adds:
 - hostname and PID;
 - trace and span IDs from `CurrentContext`;
@@ -154,6 +162,8 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 `RequestIdMiddleware` keeps a client ID only when it matches `[A-Za-z0-9._-]{1,128}`.
 
 **Rate limiting.** `RateLimitedLogger` asks a contract `RateLimiter` (key `observability.log`) or applies a token bucket (`LogRate`). Error and above always pass, and a failing limiter lets lines through.
+
+**Buffered export.** `BufferedLogger` logs at once and exports in batches the entry that the wrapped logger wrote, after its processors; a dropped entry is not exported. A batch whose export fails is dropped without an exception (ADR-003). The copy for a `Logger` of the application is redacted with the rule of `RedactionProcessor`.
 
 **Security events** (ADR-018). `SecurityEventRecorder` writes OWASP Logging Vocabulary events (`authn_login_fail:joebob1`) to a `security` channel that accepts Info and above and is never rate limited, and counts them in `security_events_total{event}`. With a recorder configured, `RequestIdMiddleware` reports a replaced header and `QueueWorker` a failed signature check.
 
@@ -166,7 +176,7 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 | Exporter | Transport | Notes |
 |---|---|---|
 | `OtlpJsonExporter` | OTLP/HTTP JSON | success = final status line 2xx, redirects included; epoch timestamps; `withTransport()` takes a closure, such as `HttpClientTransport`, in place of the PHP-stream request (ADR-023) |
-| `JsonExporter` | NDJSON stream | stdout, file or any stream URI |
+| `JsonExporter` | NDJSON stream | spans, and log entries as `JsonFormatter` writes them; stdout, file or any stream URI; an item without a JSON form leaves a line with `export_error` |
 | `PrometheusExporter` | pull | text 0.0.4 by default; `openMetrics: true` for exemplars, `# UNIT`, `# EOF` |
 | `BatchExporter` | decorator | batching; `RetryPolicy`, default `ExponentialBackoffPolicy` (2 retries, 10 ms base, ±25 %) |
 | `AsyncBatchExporter` | decorator | as above with 3 retries, 100 ms base; counts dropped batches; blocking despite its name |
@@ -182,9 +192,9 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 
 `ObservabilityServiceProvider` implements contract `DI\ServiceProvider`:
 
-- **`register(BindableContainer)`** binds eleven singleton definitions and never resolves:
+- **`register(BindableContainer)`** binds twelve singleton definitions and never resolves:
   - `Clock`, `ContextStorage`, `Resource`, `Sampler`, `MetricCollector`, `Exporter`, `Tracer`;
-  - `Logger`, `LoggerInterface`, `Propagator`, `Observability`, `SecurityEventRecorder` (twelve in total).
+  - `Logger`, `LoggerInterface`, `Propagator`, `Observability`, `SecurityEventRecorder`.
 
   A `ContextStorage` or `LoggerInterface` already bound is kept.
 - **`boot()`** builds the facade and binds instrumentation proxies and decorators. Before `register()` it throws `ProviderNotRegisteredException` (8207). A failing instrumentation step is logged as a warning, and boot continues.
@@ -203,7 +213,7 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 | `tracing.otlp_endpoint` · `otlp_headers` · `otlp_timeout_ms` | string · array · int | — · `[]` · `10000` |
 | `tracing.circuit_breaker` · `cb_threshold` · `cb_cooldown` | bool\|`CircuitBreaker` · int · int | `false` · `5` · `30` |
 | `tracing.retry_policy` | `RetryPolicy` | `ExponentialBackoffPolicy` |
-| `metrics.buckets` | list\<float\> | registry defaults |
+| `metrics.buckets` | list\<float\> | registry defaults, also for an empty list |
 | `instrumentation.classes` | list\<class-string\> | `[]` |
 | `instrumentation.scan_dirs` · `instrumentation.discovery` | list\<string\> · `\Closure(class-string, list<string>): mixed` | — |
 | `instrumentation.decorate` · `instrumentation.cache_dir` | array\<interface, implementation\> · string | — |
@@ -212,7 +222,7 @@ The shape is the `ProviderConfig` PHPStan type.
 
 **Configurator integration** has two halves:
 - `ObservabilityConfigProvider` declares the scalar defaults and their types to the configurator (contract `ConfigProvider`);
-- `fromConfigReader(\Closure)` reads `observability.*` back and falls back to defaults on wrong types.
+- `fromConfigReader(\Closure)` reads `observability.*` back: a missing key takes its default, a value of the wrong type throws (8208), and a failure of the reader passes through.
 
 ## 10. Instrumentation
 
@@ -292,7 +302,7 @@ Every exception extends the kariricode/exception base of its family and keeps a 
 **Automated** in `tests/Conformance/ArfaConformanceTest.php` and the exception tests:
 - **Errata:** E-001 … E-009, E-040 (no hooks on readonly classes), E-044 (G4 keys), E-047 (messages).
 - **Structure:** 72-character section markers, one class-like per file, `strict_types` everywhere, no vague names, no magic property accessors, no string span status.
-- **Spec V4.3.3:**
+- **Specification:**
   - no mutable static state (§12) and no duck typing (§31);
   - every exception extends a kariricode/exception base, implements one contract family and passes an `ObCode` case; `ObCode` stays inside 8200–8249, never uses a retired value and matches its CODE-BLOCKS.md row (`CodeBlockRegistryTest`);
   - root quality configuration and `devkit.php` present, the toolchain pinned to exact versions, `composer.lock` committed;
@@ -302,9 +312,8 @@ Every exception extends the kariricode/exception base of its family and keeps a 
 - The metric accumulators keep query methods (`value()`): their values are aggregates, not plain data.
 - `FiberContextStorage` and the export buffers are the only mutable state shared by a process. The storage partitions by fiber; the buffers hold ended spans, not request context.
 
-**Known deviations**, tracked in QD-V433:
+**Known deviations:**
 - no profiles signal (E-038);
-- ASVS chapters other than V16 not mapped;
 - `#[Metered(buckets: …)]` is not applied, and the default histogram buckets are in seconds while the instrumentation records milliseconds;
 - MetricView applies only its label filter;
 - the stock health checks put the driver's exception message in their result.

@@ -11,10 +11,10 @@ composer security    # validate, audit of the runtime and toolchain locks, secre
 
 [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`)
 installs the tools and runs this repository's configs (ADR-020). Install
-1.3.1 and check it against its published SHA-256. Mutation testing needs
-pcov or Xdebug.
+once the release that `.github/workflows/ci.yml` pins by version and SHA-256.
+Mutation testing needs pcov or Xdebug.
 
-## Gates (KaririCode Spec V4.3.3 §29.1)
+## Gates (KaririCode Spec V4.11.0 §29.1)
 
 | Script | Passes when |
 |---|---|
@@ -24,11 +24,11 @@ pcov or Xdebug.
 | `composer complexity` | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4 (`tools/complexity-baseline.json` may only shrink, and is empty) |
 | `composer test` / `composer test-conformance` | green |
 | `composer mutation` | MSI ≥ 80 and covered MSI ≥ 80 |
-| `composer security` | valid manifest, no advisories, no secrets, `fail-closed` group green |
+| `composer security` | valid manifest, no advisories, no secrets, and the tests that inject a fault or a hostile input into a security path (`kcode test --group=fail-closed`) end in a refusal |
 
-Update `docs/quality/QD-V433-COMPLIANCE.md` when a gate result changes.
+Update `docs/quality/QD-V4110-COMPLIANCE.md` when a gate result changes.
 
-## Rules (ARFA 1.3 Level 1 · Spec V4.3.3)
+## Rules (ARFA 1.3 Level 1 · Spec V4.11.0)
 
 - `declare(strict_types=1)`; one symbol per file; concrete classes `final`;
   value objects, events and settings `final readonly`; enums pure, except

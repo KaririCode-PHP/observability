@@ -26,8 +26,18 @@ use Psr\Clock\ClockInterface;
  *
  * Example:
  *
- *     $start = $clock->nanotime();
- *     $elapsedMs = ($clock->nanotime() - $start) / 1e6;
+ * ```php
+ * use KaririCode\Observability\Contract\Clock;
+ * use KaririCode\Observability\Core\FrozenClock;
+ *
+ * $clock = new FrozenClock();
+ *
+ * $start = $clock->nanotime();
+ * $clock->advanceNanos(12_500_000);
+ * $elapsedMs = ($clock->nanotime() - $start) / 1e6;
+ *
+ * assert($clock instanceof Clock && $elapsedMs === 12.5);
+ * ```
  *
  * References: ADR-010, ADR-014; PSR-20.
  *

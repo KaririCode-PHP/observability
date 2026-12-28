@@ -26,7 +26,23 @@ use Psr\Log\LoggerTrait;
  *
  * Side effects: whatever the wrapped logger does.
  *
- * Example: `$psr = new LoggerAdapter($provider->loggerFactory()); $psr->info('Paid', ['order' => 42]);`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Logging\Handler\NullHandler;
+ * use KaririCode\Observability\Core\Logging\LoggerAdapter;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Enum\LogLevel;
+ *
+ * $handler = new NullHandler(capture: true);
+ * $logger = new StructuredLogger();
+ * $logger->addHandler($handler);
+ *
+ * $psr = new LoggerAdapter($logger);   // a Psr\Log\LoggerInterface
+ * $psr->warning('Card expires soon', ['customer' => 42]);
+ *
+ * assert($handler->captured()[0]->level === LogLevel::Warning);
+ * ```
  *
  * References: PSR-3, ADR-014.
  *

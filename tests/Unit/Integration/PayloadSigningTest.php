@@ -26,7 +26,7 @@ final class PayloadSigningTest extends TestCase
 {
     private const string CHANNEL = 'observability.telemetry';
 
-    private const string KEY = 'test-key-0123456789abcdef0123456789abcdef';
+    private const string KEY = 'a-signing-key-only-for-these-tests';
 
     #[Group('fail-closed')]
     #[Test]

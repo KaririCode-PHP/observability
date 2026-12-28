@@ -4,6 +4,90 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [7.1.0] - 2026-12-28
+
+### Security
+
+- Redaction reads each object of a log entry once and writes at most 10,000 items
+  of the context. Before, an object that refers back to itself was copied again on
+  each path, and logging it could take all memory (CWE-770). Such an object is now
+  written as `[CIRCULAR <class>]`, and `[ITEM_LIMIT]` marks a cut. Update if your
+  application logs objects.
+- Redaction fails closed: a text that a pattern cannot search is replaced whole by
+  `[REDACTION_FAILED]`, and an object that throws while it is read by
+  `[UNREADABLE <class>]`. Before, the text was written as it was. Check your own
+  patterns with the `u` modifier: they cannot search text that is not UTF-8.
+- Redaction masks the elements of an `ArrayObject`, `ArrayIterator` or `SplFixedArray`
+  in a log entry. Before, they were written as they were, a password under its own
+  name included (CWE-532). A collection with something to mask is written as an array
+  of its elements, so one with list keys becomes a JSON list instead of an object.
+  Update if your application logs such collections.
+- An exception from a log processor no longer reaches the code that logs. The entry
+  is written without its message and context, and names the processor.
+- Bytes that are not UTF-8 no longer keep a log entry or a span out of the log, or
+  the rest of a batch out of `JsonExporter`: they are written as U+FFFD.
+- `MetricsMiddleware` labels a method that is not one of HTTP (RFC 9110, PATCH and
+  QUERY) `_OTHER`, so the number of series has a limit (CWE-770). A dashboard on
+  other methods, such as those of WebDAV, sees them together.
+- Recording an event on a span and adding the request ID to a log entry never change
+  the variables of the caller. Before, both wrote through the PHP references in the
+  array they were given.
+- `BufferedLogger` exports each entry as the wrapped logger wrote it, after
+  its processors, redaction included. The copy for a `Logger` of the
+  application is redacted with the built-in rule. An entry that the wrapped
+  logger drops is no longer exported. Update when you use `BufferedLogger`
+  with an exporter.
+- A trace or span id, an `X-Request-ID`, a metric name and the type of a
+  `SecurityEvent` are refused when they end in a line break. A malformed B3
+  parent id and a `tracestate` with control characters are left out of the
+  context.
+
+### Fixed
+
+- Two label sets that hold `,` or `=` in a name or a value stay two series. Before,
+  `{a="b,c=d"}` and `{a="b", c="d"}` were added up in one counter, gauge or
+  histogram. In a snapshot, the key of a series with such labels is now escaped and in
+  square brackets, as in `requests[a=b%2Cc%3Dd]`; other keys and the exported labels are
+  unchanged.
+- `FileHandler::rotate()` deletes only the files it names for that channel:
+  rotating `app` also deleted the old files of a channel such as `app-http`.
+- `JsonExporter` writes a `LogEntry`, with the level by its name; it threw a
+  `JsonException`. An item that has no JSON form leaves a line with `export_error`,
+  and the other items of the batch are written.
+- A failure of the exporter of a `BufferedLogger` no longer reaches the
+  logging call or the destructor; the batch is dropped, as with spans.
+- Without `metrics.buckets` the provider uses the default buckets of
+  `MetricRegistry`; every histogram had only `+Inf`. A scrape shows more
+  series per histogram. The defaults suit seconds: set the buckets in
+  milliseconds for the durations this library records.
+- The SDK and scope versions in telemetry are those of the package; they said
+  4.0.0.
+
+### Changed
+
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
+  The other KaririCode packages of the application must accept Exception 3 too: `kariricode/logging` does
+  from 5.3 on, `kariricode/configurator` from 7.1 on.
+- The `fail-closed` group also covers redaction, trace headers, the classes the
+  queue worker restores and the arguments of security events.
+- Composer suggests `ext-pdo`, which `DatabaseCheck` needs, and no longer
+  `ext-apcu`, which nothing used.
+- Adopt KaririCode DevKit 1.15.0 and its first-party cognitive complexity checks (Specification 4.10.1, E-099), replacing the abandoned external rule. CI PHAR pins and the tool lock are updated; the analysis scope and complexity limits are unchanged.
+- The instruction baseline was measured again on PHP 8.4.28 with Valgrind 3.24.0; the workload and the 1% tolerance are the same.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
+
+### Documentation
+
+- The README opens with what the library is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101).
+
 ## [7.0.0] - 2026-12-22
 
 A major release: `fromConfigReader()` lets a reader's failure through and

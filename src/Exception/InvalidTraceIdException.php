@@ -20,8 +20,20 @@ use KaririCode\Exception\ValidationException;
  *
  * Side effects: none.
  *
- * Example: `TraceId::fromHex('xyz')` throws malformed();
- * `SpanContext::fromTraceparent()` returns null instead.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Exception\InvalidTraceIdException;
+ * use KaririCode\Observability\Exception\ObCode;
+ * use KaririCode\Observability\ValueObject\TraceId;
+ *
+ * try {
+ *     new TraceId('xyz');
+ * } catch (InvalidTraceIdException $refused) {
+ *     assert($refused->errorCode === ObCode::InvalidTraceId);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-002, ADR-021, ADR-024; W3C Trace Context Level 1 §3.2.
  *

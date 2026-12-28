@@ -6,6 +6,7 @@ namespace KaririCode\Observability\Tests\Unit\Core\Redaction;
 
 use KaririCode\Observability\Core\Exporter\OtlpJsonExporter;
 use KaririCode\Observability\Core\Logging\Processor\RedactionProcessor;
+use KaririCode\Observability\Core\Redaction\RedactionPass;
 use KaririCode\Observability\Core\Redaction\Redactor;
 use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\SpanContext;
@@ -15,10 +16,12 @@ use KaririCode\Observability\Enum\SpanStatus;
 use KaririCode\Observability\ValueObject\LogEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Redactor::class)]
+#[CoversClass(RedactionPass::class)]
 #[CoversClass(RedactionProcessor::class)]
 final class RedactorTest extends TestCase
 {
@@ -30,6 +33,7 @@ final class RedactorTest extends TestCase
         }
     }
 
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('namesOfSecrets')]
     public function aValueIsMaskedByItsNameWhateverItHolds(string $name): void
@@ -72,15 +76,15 @@ final class RedactorTest extends TestCase
         yield 'single quotes' => ["passphrase = 'open sesame' done", "passphrase = '[SECRET_REDACTED]' done"];
         yield 'an unfinished quote' => ['pwd="hunter2', 'pwd="[SECRET_REDACTED]'];
         yield 'query string' => ['/reset?token=abc&step=2', '/reset?token=[SECRET_REDACTED]&step=2'];
-        yield 'assignment' => ['api_key=abcdefgh1234', '[API_KEY_REDACTED]'];
+        yield 'assignment' => ['api_key=' . 'abcdefgh1234', '[API_KEY_REDACTED]'];
         $fence = static fn(string $edge, string $type): string => str_repeat('-', 5) . "{$edge} {$type}PRIVATE KEY" . str_repeat('-', 5);
         yield 'private key' => ["key:\n{$fence('BEGIN', 'RSA ')}\nMIIE\n{$fence('END', 'RSA ')}\nend", "key:\n[PRIVATE_KEY_REDACTED]\nend"];
         yield 'a cut private key' => ["{$fence('BEGIN', '')}\nMIIE", '[PRIVATE_KEY_REDACTED]'];
         yield 'company number' => ['CNPJ 12.345.678/0001-90', 'CNPJ [CNPJ_REDACTED]'];
         yield 'card' => ['paid with 4111 1111 1111 1111', 'paid with [CARD_REDACTED]'];
-        yield 'prose' => ['Unexpected token: } at line 3 of https://example.com/a:b', 'Unexpected token: } at line 3 of https://example.com/a:b'];
     }
 
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('textsWithSecrets')]
     public function secretsInsideTextAreMaskedAndASecondPassChangesNothing(string $text, string $expected): void
@@ -92,6 +96,15 @@ final class RedactorTest extends TestCase
         self::assertSame($expected, $redactor->attribute('note', $text));
     }
 
+    #[Test]
+    public function proseThatOnlyMentionsATokenStays(): void
+    {
+        $text = 'Unexpected token: } at line 3 of https://example.com/a:b';
+
+        self::assertSame($text, new Redactor()->text($text));
+    }
+
+    #[Group('fail-closed')]
     #[Test]
     public function nestedArraysAndPlainObjectsFollowTheSameRule(): void
     {
@@ -125,11 +138,81 @@ final class RedactorTest extends TestCase
         self::assertSame(1.5, $fields['n']);
     }
 
-    #[Test]
-    public function aCycleStopsAtTheDepthLimit(): void
+    /** @return iterable<string, array{object, string}> */
+    public static function collections(): iterable
     {
-        $node = new \stdClass();
-        $node->next = $node;
+        $secrets = ['id' => 7, 'password' => 'hunter2', 'mail' => 'ana@example.com', 'deep' => new \ArrayObject(['token' => 'hunter2'])];
+        $masked = '{"id":7,"password":"[SECRET_REDACTED]","mail":"[EMAIL_REDACTED]","deep":{"token":"[SECRET_REDACTED]"}}';
+
+        yield 'ArrayObject' => [new \ArrayObject($secrets), $masked];
+        yield 'ArrayIterator' => [new \ArrayIterator($secrets), $masked];
+        yield 'RecursiveArrayIterator' => [new \RecursiveArrayIterator($secrets), $masked];
+        yield 'a class that hides its elements from getArrayCopy()' => [
+            new class ($secrets) extends \ArrayObject {
+                public string $note = 'json_encode() does not write it';
+
+                #[\Override]
+                public function getArrayCopy(): array
+                {
+                    return [];
+                }
+            },
+            $masked,
+        ];
+        yield 'an ArrayObject that shows its properties' => [
+            new class (['id' => 7], \ArrayObject::STD_PROP_LIST) extends \ArrayObject {
+                public string $password = 'hunter2';
+            },
+            '{"password":"[SECRET_REDACTED]"}',
+        ];
+        yield 'an ArrayObject around an object' => [
+            new \ArrayObject(new class {
+                public string $password = 'hunter2';
+                protected string $host = 'hunter2';
+            }),
+            '{"password":"[SECRET_REDACTED]"}',
+        ];
+        yield 'SplFixedArray' => [\SplFixedArray::fromArray([7, ['password' => 'hunter2'], 'ana@example.com']), '[7,{"password":"[SECRET_REDACTED]"},"[EMAIL_REDACTED]"]'];
+    }
+
+    #[DataProvider('collections')]
+    #[Group('fail-closed')]
+    #[Test]
+    public function theElementsOfACollectionFollowTheRuleOfNames(object $collection, string $expected): void
+    {
+        $fields = new Redactor()->fields(['v' => $collection]);
+
+        self::assertSame('{"v":' . $expected . '}', json_encode($fields, JSON_THROW_ON_ERROR));
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aCollectionCannotCarryTheObjectThatHoldsItOut(): void
+    {
+        $order = (object) ['id' => 7, 'token' => 'hunter2'];
+        $order->items = new \ArrayObject([['order' => $order]]);
+
+        self::assertSame(
+            ['order' => ['id' => 7, 'token' => '[SECRET_REDACTED]', 'items' => [['order' => '[CIRCULAR stdClass]']]]],
+            new Redactor()->fields(['order' => $order]),
+        );
+        self::assertCount(1, $order->items, 'the collection of the caller is not changed');
+    }
+
+    #[Test]
+    public function aCollectionWithNothingToMaskIsKept(): void
+    {
+        $fields = ['a' => new \ArrayObject(['id' => 7]), 'b' => new \ArrayIterator([1, 2]), 'c' => \SplFixedArray::fromArray([1])];
+
+        self::assertSame($fields, new Redactor()->fields($fields));
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function anArrayThatHoldsItselfStopsAtTheDepthLimit(): void
+    {
+        $node = [];
+        $node['next'] = &$node;
 
         $written = json_encode(new Redactor()->fields(['node' => $node]), JSON_THROW_ON_ERROR);
 
@@ -137,6 +220,153 @@ final class RedactorTest extends TestCase
         self::assertSame(32, substr_count($written, '"next"'));
     }
 
+    #[Group('fail-closed')]
+    #[Test]
+    public function objectsNestedTooDeepStopAtTheDepthLimit(): void
+    {
+        $node = (object) ['password' => 'hunter2'];
+        foreach (range(1, 40) as $ignored) {
+            $node = (object) ['next' => $node];
+        }
+
+        $written = json_encode(new Redactor()->fields(['node' => $node]), JSON_THROW_ON_ERROR);
+
+        self::assertSame('{"node":' . str_repeat('{"next":', 32) . '"[DEPTH_LIMIT]"' . str_repeat('}', 33), $written);
+    }
+
+    /** An order whose items refer to the order: each path through it was another copy of the whole order. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function anObjectFoundAgainBelowItselfIsNamed(): void
+    {
+        $order = (object) ['id' => 7, 'token' => 'hunter2', 'items' => []];
+        foreach (range(1, 50) as $number) {
+            $order->items[] = (object) ['number' => $number, 'order' => $order];
+        }
+
+        $fields = new Redactor()->fields(['order' => $order]);
+
+        self::assertSame(
+            ['order' => [
+                'id' => 7,
+                'token' => '[SECRET_REDACTED]',
+                'items' => array_map(static fn(int $number): array => ['number' => $number, 'order' => '[CIRCULAR stdClass]'], range(1, 50)),
+            ]],
+            $fields,
+        );
+        self::assertCount(50, $order->items, 'the order of the caller is not changed');
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function objectsThatReferToManyOthersStopAtTheItemLimit(): void
+    {
+        $users = array_map(static fn(int $id): object => (object) ['id' => $id, 'password' => 'hunter2', 'friends' => []], range(1, 60));
+        foreach ($users as $user) {
+            foreach ($users as $other) {
+                if ($user !== $other) {
+                    $user->friends[] = $other;
+                }
+            }
+        }
+
+        $fields = new Redactor()->fields(['user' => $users[0]]);
+
+        self::assertLessThan(10_100, count($fields, \COUNT_RECURSIVE));
+        $written = json_encode($fields, JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('[ITEM_LIMIT]', $written);
+        self::assertStringNotContainsString('hunter2', $written);
+    }
+
+    /** Each level refers twice to the next one: read once, written 2^30 times. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function anObjectReadOnceCountsEachTimeItIsWritten(): void
+    {
+        $level = (object) ['end' => true];
+        foreach (range(1, 30) as $ignored) {
+            $level = (object) ['left' => $level, 'right' => $level];
+        }
+
+        $fields = new Redactor()->fields(['root' => $level]);
+
+        self::assertLessThan(10_100, count($fields, \COUNT_RECURSIVE));
+        self::assertStringContainsString('[ITEM_LIMIT]', json_encode($fields, JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function aSharedObjectIsReadOnceAndWrittenEverywhere(): void
+    {
+        $customer = new class {
+            public static int $reads = 0;
+            public string $email { get => 'ana' . ++self::$reads . '@example.com'; }
+            public int $id = 7;
+        };
+        $plain = (object) ['id' => 1];
+
+        $fields = new Redactor()->fields(['a' => $customer, 'b' => [$customer], 'c' => $plain, 'd' => $plain]);
+
+        self::assertSame(['email' => '[EMAIL_REDACTED]', 'id' => 7], $fields['a']);
+        self::assertSame([$fields['a']], $fields['b']);
+        self::assertSame([$plain, $plain], [$fields['c'], $fields['d']]);
+        self::assertSame(1, $customer::$reads);
+    }
+
+    #[Test]
+    public function theItemsOfAllLevelsAreCountedTogether(): void
+    {
+        $list = range(1, 9_998);
+        $redactor = new Redactor();
+
+        self::assertSame(['a' => 1, 'list' => $list], $redactor->fields(['a' => 1, 'list' => $list]), 'ten thousand items are written');
+        self::assertSame(
+            ['a' => 1, 'list' => $list, 'cut' => '[ITEM_LIMIT]'],
+            $redactor->fields(['a' => 1, 'list' => $list, 'cut' => 'x', 'dropped' => 'y']),
+        );
+
+        $shared = (object) ['list' => range(1, 4_997)];
+        $whole = ['c' => 1, 'd' => 2, 'a' => $shared, 'b' => $shared];
+        self::assertSame($whole, $redactor->fields($whole), 'ten thousand again, the shared object counted twice');
+        self::assertSame(['a' => $shared, 'b' => $shared, 'c' => 1, 'd' => 2, 'e' => '[ITEM_LIMIT]'], $redactor->fields(['a' => $shared, 'b' => $shared, 'c' => 1, 'd' => 2, 'e' => 3]));
+        self::assertSame(['a' => $shared, 'x' => [1, 2, 3], 'b' => '[ITEM_LIMIT]', 'c' => '[ITEM_LIMIT]'], $redactor->fields(['a' => $shared, 'x' => [1, 2, 3], 'b' => $shared, 'c' => 1, 'd' => 2]));
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function anObjectThatCannotBeReadIsReplaced(): void
+    {
+        $order = new class {
+            public string $customer { get => throw new \LogicException('password=hunter2'); }
+        };
+
+        self::assertSame(['order' => '[UNREADABLE class@anonymous]', 'id' => 7], new Redactor()->fields(['order' => $order, 'id' => 7]));
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aTextThatAPatternCannotReadIsReplacedWhole(): void
+    {
+        $redactor = new Redactor(['/\bACCT-\d{6}\b/u' => '[ACCOUNT_REDACTED]']);
+
+        self::assertSame('acct [ACCOUNT_REDACTED] ua=ok', $redactor->text('acct ACCT-123456 ua=ok'));
+        self::assertSame('[REDACTION_FAILED]', $redactor->text("acct ACCT-123456 ua=\xB1"));
+        self::assertSame(['note' => '[REDACTION_FAILED]', 'id' => 7], $redactor->fields(['note' => "ACCT-123456 \xB1", 'id' => 7]));
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aNameThatCannotBeComparedCountsAsSensitive(): void
+    {
+        $limit = (string) ini_set('pcre.backtrack_limit', '1');
+
+        try {
+            self::assertSame('[SECRET_REDACTED]', new Redactor()->attribute('token_x_password', 'hunter2'));
+        } finally {
+            ini_set('pcre.backtrack_limit', $limit);
+        }
+    }
+
+    #[Group('fail-closed')]
     #[Test]
     public function theProcessorMasksTheContextAndKeepsTheRestOfTheEntry(): void
     {
@@ -148,6 +378,7 @@ final class RedactorTest extends TestCase
         self::assertSame([$entry->level, $entry->timestamp, $entry->channel], [$result->level, $result->timestamp, $result->channel]);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function noSecretOfASpanReachesTheExporter(): void
     {

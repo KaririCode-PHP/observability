@@ -18,7 +18,17 @@ namespace KaririCode\Observability\Core\Sampling;
  *
  * Side effects: none.
  *
- * Example: `SamplingResult::recordOnly()->decision === SamplingDecision::RecordOnly`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Sampling\SamplingDecision;
+ * use KaririCode\Observability\Core\Sampling\SamplingResult;
+ *
+ * $result = SamplingResult::recordOnly();
+ *
+ * assert($result->decision === SamplingDecision::RecordOnly);
+ * assert($result->isRecording() && !$result->isSampled());
+ * ```
  *
  * References: OpenTelemetry trace SDK, SamplingResult.
  *

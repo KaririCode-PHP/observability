@@ -16,7 +16,22 @@ use KaririCode\Observability\Enum\MetricType;
  *
  * Side effects: none.
  *
- * Example: `$publisher->onMetricRecorded('orders_total', MetricType::Counter, 1.0, ['channel' => 'web']);`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Enum\MetricType;
+ * use KaririCode\Observability\Event\MetricRecordedEvent;
+ * use KaririCode\Observability\Integration\ObservabilityEventPublisher;
+ *
+ * $events = [];
+ * $publisher = new ObservabilityEventPublisher(function (object $event) use (&$events): void {
+ *     $events[] = $event;
+ * });
+ *
+ * $publisher->onMetricRecorded('orders_total', MetricType::Counter, 1.0, ['channel' => 'web']);
+ *
+ * assert($events[0] instanceof MetricRecordedEvent && $events[0]->labels === ['channel' => 'web']);
+ * ```
  *
  * References: ADR-007; PSR-14.
  *

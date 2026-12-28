@@ -38,8 +38,25 @@ use KaririCode\Observability\Enum\SpanStatus;
  *
  * Example:
  *
- *     $exporter = new QueueExporter($otlp, $telemetryQueue, signer: new PayloadSigner($key));
- *     $exporter->export($spans);   // enqueued; QueueWorker exports them
+ * ```php
+ * use KaririCode\Observability\Contract\TelemetryQueue;
+ * use KaririCode\Observability\Core\Exporter\NullExporter;
+ * use KaririCode\Observability\Integration\PayloadSigner;
+ * use KaririCode\Observability\Integration\QueueExporter;
+ *
+ * $queue = new class implements TelemetryQueue {
+ *     public array $pushed = [];
+ *     public function push(string $channel, string $payload): void { $this->pushed[] = $payload; }
+ *     public function pop(string $channel): ?string { return array_shift($this->pushed); }
+ * };
+ * $signer = new PayloadSigner(str_repeat('k', 32));
+ * $backend = new NullExporter();
+ *
+ * (new QueueExporter($backend, $queue, signer: $signer))->export(['span-1']);
+ *
+ * assert($backend->exportCount() === 0);   // the request thread only enqueued
+ * assert($signer->verify($queue->pushed[0]) === serialize(['span-1']));
+ * ```
  *
  * References: ADR-006, ADR-013, ADR-017; SPEC-001 §8.
  *

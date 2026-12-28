@@ -20,7 +20,27 @@ use KaririCode\Observability\Exception\InvalidSettingException;
  *
  * Side effects: none.
  *
- * Example: `new BreakerThresholds(failureThreshold: 3, cooldownSeconds: 10)`.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Configuration\BreakerThresholds;
+ * use KaririCode\Observability\Contract\Exporter;
+ * use KaririCode\Observability\Enum\CircuitState;
+ * use KaririCode\Observability\Integration\CircuitBreakingExporter;
+ *
+ * $dead = new class implements Exporter {
+ *     public function export(array $items): bool { return false; }
+ *     public function flush(): bool { return false; }
+ *     public function shutdown(): void {}
+ * };
+ *
+ * $thresholds = new BreakerThresholds(failureThreshold: 2, cooldownSeconds: 10);
+ * $exporter = new CircuitBreakingExporter($dead, thresholds: $thresholds);
+ * $exporter->export(['span']);
+ * $exporter->export(['span']);
+ *
+ * assert($exporter->state === CircuitState::Open);
+ * ```
  *
  * References: ADR-005, ADR-013.
  *

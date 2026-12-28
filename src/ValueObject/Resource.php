@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\ValueObject;
 
+use KaririCode\Observability\Core\PackageVersion;
+
 /**
  * The entity that produces the telemetry — service, version,
  * environment, host, runtime — attached to everything exported so
@@ -20,7 +22,18 @@ namespace KaririCode\Observability\ValueObject;
  *
  * Side effects: detect() reads the host name.
  *
- * Example: `$resource = Resource::detect('checkout', '2.3.1', 'staging');`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\ValueObject\Resource;
+ *
+ * $resource = Resource::detect('checkout', '2.3.1', 'staging');
+ *
+ * $attributes = $resource->toAttributes();
+ *
+ * assert($attributes['service.name'] === 'checkout');
+ * assert($attributes['deployment.environment'] === 'staging');
+ * ```
  *
  * References: OpenTelemetry resource semantic conventions; ADR-003.
  *
@@ -38,7 +51,7 @@ final readonly class Resource
         public string $hostName = '',
         public string $osType = '',
         public string $sdkName = 'kariricode-observability',
-        public string $sdkVersion = '4.0.0',
+        public string $sdkVersion = PackageVersion::CURRENT,
         public array $attributes = [],
     ) {}
 

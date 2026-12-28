@@ -25,7 +25,18 @@ use KaririCode\Observability\Core\SystemClock;
  *
  * Example:
  *
- *     $exemplar = Exemplar::fromContext($span->traceId, $span->spanId, 0.42, $clock);
+ * ```php
+ * use KaririCode\Observability\Core\FrozenClock;
+ * use KaririCode\Observability\Core\Metrics\Exemplar;
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ *
+ * $span = SpanContext::create();
+ *
+ * $exemplar = Exemplar::fromContext($span->traceId, $span->spanId, 0.42, new FrozenClock());
+ *
+ * assert($exemplar?->traceId === $span->traceId && $exemplar->value === 0.42);
+ * assert(Exemplar::fromContext(null, null, 0.42) === null);   // no span, no exemplar
+ * ```
  *
  * References: ADR-010; OpenMetrics 1.0, exemplars.
  *

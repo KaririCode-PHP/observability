@@ -25,7 +25,17 @@ use KaririCode\Observability\Core\HealthCheck\HealthResult;
  *
  * Side effects: one query on the connection.
  *
- * Example: `$checker->register('database', new DatabaseCheck($pdo, timeoutSeconds: 2));`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\HealthCheck\Check\DatabaseCheck;
+ *
+ * $check = new DatabaseCheck(new \PDO('sqlite::memory:'), timeoutSeconds: 2);
+ *
+ * $result = $check->check();
+ *
+ * assert($result->isHealthy() && $result->message === 'OK');
+ * ```
  *
  * References: SPEC-001 §12.
  *

@@ -14,7 +14,18 @@ namespace KaririCode\Observability\Core\Metrics\Metric;
  *
  * Side effects: set(), increment() and decrement() change the value.
  *
- * Example: `$gauge->set((float) memory_get_usage());`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Metrics\Metric\Gauge;
+ *
+ * $connections = new Gauge('open_connections', 10.0);
+ *
+ * $connections->increment(5);
+ * $connections->decrement(3);
+ *
+ * assert($connections->value() === 12.0);
+ * ```
  *
  * References: OpenMetrics 1.0, gauge.
  *

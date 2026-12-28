@@ -27,8 +27,17 @@ use Random\Randomizer;
  *
  * Example:
  *
- *     $policy = new ExponentialBackoffPolicy(maxRetries: 5, baseDelayMs: 50);
- *     $exporter = new BatchExporter($otlp, retryPolicy: $policy);
+ * ```php
+ * use KaririCode\Observability\Core\Exporter\ExponentialBackoffPolicy;
+ *
+ * $policy = new ExponentialBackoffPolicy(maxRetries: 3, baseDelayMs: 100);
+ * $error = new \RuntimeException('collector timeout');
+ *
+ * $delay = $policy->delayMilliseconds($error, 3);
+ *
+ * assert($delay >= 300 && $delay <= 500);   // 400 ms, plus or minus 25 %
+ * assert($policy->shouldRetry($error, 3) && !$policy->shouldRetry($error, 4));
+ * ```
  *
  * References: Brooker, "Exponential Backoff And Jitter" (AWS, 2015); ADR-013.
  *

@@ -39,9 +39,18 @@ use KaririCode\Observability\Core\Metrics\MetricRegistry;
  *
  * Example:
  *
- *     $exporter = new PrometheusExporter($metrics, openMetrics: true);
- *     header('Content-Type: ' . $exporter->contentType());
- *     echo $exporter->render();
+ * ```php
+ * use KaririCode\Observability\Core\Exporter\PrometheusExporter;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ *
+ * $metrics = new MetricRegistry();
+ * $metrics->increment('jobs', 3, ['queue' => 'mail']);
+ *
+ * $exporter = new PrometheusExporter($metrics, openMetrics: true);
+ *
+ * assert(str_starts_with($exporter->contentType(), 'application/openmetrics-text'));
+ * assert(str_contains($exporter->render(), 'jobs_total{queue="mail"} 3'));
+ * ```
  *
  * References: ADR-010; Prometheus exposition formats; OpenMetrics 1.0;
  * OpenTelemetry Prometheus compatibility.

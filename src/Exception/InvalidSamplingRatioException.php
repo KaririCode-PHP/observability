@@ -18,7 +18,20 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Side effects: none.
  *
- * Example: `new TraceIdRatioSampler(1.5)` throws outsideUnitInterval().
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Sampling\TraceIdRatioSampler;
+ * use KaririCode\Observability\Exception\InvalidSamplingRatioException;
+ * use KaririCode\Observability\Exception\ObCode;
+ *
+ * try {
+ *     new TraceIdRatioSampler(1.5);
+ * } catch (InvalidSamplingRatioException $refused) {
+ *     assert($refused->errorCode === ObCode::InvalidSamplingRatio);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-002, ADR-021, ADR-024; Specification 4.8.1 §8.4.
  *

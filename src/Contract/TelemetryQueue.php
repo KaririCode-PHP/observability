@@ -19,12 +19,28 @@ namespace KaririCode\Observability\Contract;
  *
  * Example:
  *
- *     final class RedisTelemetryQueue implements TelemetryQueue
+ * ```php
+ * use KaririCode\Observability\Contract\TelemetryQueue;
+ * use KaririCode\Observability\Core\Exporter\NullExporter;
+ * use KaririCode\Observability\Integration\QueueExporter;
+ *
+ * $queue = new class implements TelemetryQueue {
+ *     private array $channels = [];
+ *     public function push(string $channel, string $payload): void
  *     {
- *         public function __construct(private \Redis $redis) {}
- *         public function push(string $channel, string $payload): void { $this->redis->rPush($channel, $payload); }
- *         public function pop(string $channel): ?string { return $this->redis->lPop($channel) ?: null; }
+ *         $this->channels[$channel][] = $payload;
  *     }
+ *     public function pop(string $channel): ?string
+ *     {
+ *         return isset($this->channels[$channel]) ? array_shift($this->channels[$channel]) : null;
+ *     }
+ * };
+ *
+ * (new QueueExporter(new NullExporter(), $queue, channel: 'spans'))->export(['batch']);
+ *
+ * assert(unserialize((string) $queue->pop('spans')) === ['batch']);
+ * assert($queue->pop('spans') === null);
+ * ```
  *
  * References: ADR-013, SPEC-001 §8.
  *

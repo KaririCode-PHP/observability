@@ -19,8 +19,20 @@ use KaririCode\Exception\ValidationException;
  *
  * Side effects: none.
  *
- * Example: `new SpanContext($traceId, '0000000000000000')` throws
- * malformed().
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Tracing\SpanContext;
+ * use KaririCode\Observability\Exception\InvalidSpanIdException;
+ * use KaririCode\Observability\Exception\ObCode;
+ *
+ * try {
+ *     new SpanContext(str_repeat('a', 32), '0000000000000000');
+ * } catch (InvalidSpanIdException $refused) {
+ *     assert($refused->errorCode === ObCode::InvalidSpanId);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-002, ADR-021, ADR-024; W3C Trace Context Level 1 §3.2.
  *

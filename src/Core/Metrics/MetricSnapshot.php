@@ -23,7 +23,19 @@ use KaririCode\Observability\Core\Metrics\Metric\Histogram;
  *
  * Side effects: none.
  *
- * Example: `foreach ($registry->collect()->counters as $counter) { ... }`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ *
+ * $registry = new MetricRegistry();
+ * $registry->increment('orders_total');
+ *
+ * $snapshot = $registry->collect();
+ * $registry->increment('orders_total');
+ *
+ * assert($snapshot->counters['orders_total']->value() === 1.0);   // a copy, not a live view
+ * ```
  *
  * References: ADR-016.
  *

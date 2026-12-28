@@ -28,9 +28,23 @@ use KaririCode\Observability\Contract\Exporter;
  *
  * Example:
  *
- *     $exporter = new AsyncBatchExporter($otlp, batchSize: 256, retryPolicy: $policy);
- *     $exporter->export($spans);
- *     $dropped = $exporter->droppedBatchCount();
+ * ```php
+ * use KaririCode\Observability\Contract\Exporter;
+ * use KaririCode\Observability\Core\Exporter\AsyncBatchExporter;
+ *
+ * $dead = new class implements Exporter {
+ *     public function export(array $items): bool { return false; }
+ *     public function flush(): bool { return true; }
+ *     public function shutdown(): void {}
+ * };
+ *
+ * $exporter = new AsyncBatchExporter($dead, batchSize: 2, sleep: static fn(int $ms) => null);
+ * $exporter->export(['span-1']);
+ * assert($exporter->pendingCount() === 1);
+ *
+ * assert($exporter->export(['span-2']) === false);
+ * assert($exporter->droppedBatchCount() === 1 && $exporter->pendingCount() === 0);
+ * ```
  *
  * References: ADR-003, ADR-013.
  *

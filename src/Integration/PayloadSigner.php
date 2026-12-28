@@ -29,8 +29,16 @@ use KaririCode\Observability\Exception\InvalidSettingException;
  *
  * Example:
  *
- *     $signer = new PayloadSigner((string) getenv('OBSERVABILITY_QUEUE_KEY'));
- *     $payload = $signer->verify($signer->sign('batch'));   // 'batch'
+ * ```php
+ * use KaririCode\Observability\Integration\PayloadSigner;
+ *
+ * $signer = new PayloadSigner(str_repeat('k', 32));   // from a secret store in production
+ *
+ * $envelope = $signer->sign('batch');
+ *
+ * assert($signer->verify($envelope) === 'batch');
+ * assert($signer->verify($envelope . 'x') === null);
+ * ```
  *
  * References: RFC 2104 (HMAC); ADR-017.
  *
