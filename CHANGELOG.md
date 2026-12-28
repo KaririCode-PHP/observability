@@ -17,6 +17,8 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   `[REDACTION_FAILED]`, and an object that throws while it is read by
   `[UNREADABLE <class>]`. Before, the text was written as it was. Check your own
   patterns with the `u` modifier: they cannot search text that is not UTF-8.
+- An exception from a log processor no longer reaches the code that logs. The entry
+  is written without its message and context, and names the processor.
 - `BufferedLogger` exports each entry as the wrapped logger wrote it, after
   its processors, redaction included. The copy for a `Logger` of the
   application is redacted with the built-in rule. An entry that the wrapped

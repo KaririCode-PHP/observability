@@ -12,7 +12,9 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * Processors form a chain applied in registration order; returning null
  * drops the entry, and no later processor or handler receives it. Trace
  * correlation (ContextEnrichmentProcessor) and redaction
- * (RedactionProcessor) are processors, so they apply to every handler.
+ * (RedactionProcessor) are processors, so they apply to every handler. When
+ * one throws, StructuredLogger writes the entry without its message and
+ * context.
  *
  * Preconditions: none; the entry may carry any context.
  *

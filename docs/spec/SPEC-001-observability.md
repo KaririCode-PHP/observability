@@ -151,6 +151,7 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 - `[UNREADABLE <class>]` stands for an object that throws while it is read;
 - `[REDACTION_FAILED]` replaces a whole text that a pattern cannot search.
 
+**A processor that throws** does not reach the code that logs. The entry goes on without its message and context, with the names of the processor and of the exception class.
 
 **Enrichment** adds:
 - hostname and PID;

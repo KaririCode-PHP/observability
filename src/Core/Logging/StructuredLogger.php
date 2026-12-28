@@ -17,7 +17,10 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * Processing pipeline: build the entry (with the trace and span ids of the
  * tracer's active span) → processors, which may enrich or drop it →
  * handlers. Entries below the minimum level are discarded first. A
- * failing handler never prevents the next one from running.
+ * failing handler never prevents the next one from running. When a
+ * processor throws, its work on the entry, which may be the redaction, is
+ * not done: an entry without the message and the context, which names the
+ * processor and the class of the failure, takes the place of the first.
  *
  * Preconditions: handlers are callables that take a LogEntry; the stock
  * handlers are invokable.
@@ -99,10 +102,17 @@ final class StructuredLogger implements EntryRecorder
 
         // Run through processor chain — null return means drop
         foreach ($this->processors as $processor) {
-            $entry = $processor->process($entry);
-            if ($entry === null) {
+            try {
+                $processed = $processor->process($entry);
+            } catch (\Throwable $failure) {
+                $processed = self::withheld(entry: $entry, processor: $processor, failure: $failure);
+            }
+
+            if ($processed === null) {
                 return null;
             }
+
+            $entry = $processed;
         }
 
         foreach ($this->handlers as $handler) {
@@ -165,6 +175,19 @@ final class StructuredLogger implements EntryRecorder
     }
 
     // ── Internal ─────────────────────────────────────────────────────────
+
+    private static function withheld(LogEntry $entry, LogProcessor $processor, \Throwable $failure): LogEntry
+    {
+        return new LogEntry(
+            level: $entry->level,
+            message: 'Log entry withheld: a processor failed.',
+            context: ['processor' => get_debug_type($processor), 'exception' => get_debug_type($failure)],
+            timestamp: $entry->timestamp,
+            traceId: $entry->traceId,
+            spanId: $entry->spanId,
+            channel: $entry->channel,
+        );
+    }
 
     /** @param array<string, mixed> $context */
     private function buildEntry(LogLevel $level, string $message, array $context): LogEntry
