@@ -474,13 +474,14 @@ Arguments are cleaned of separators and control characters. Every event also inc
 
 ### Buffered logging
 
-`BufferedLogger` logs immediately and also batches entries to an exporter. It flushes on batch size, on Critical and above, or on destruction. The exporter receives `LogEntry` items after the processors of the wrapped logger, so they are redacted when it has a `RedactionProcessor`, as the logger of the provider does; what the logger drops is not exported. When the wrapped logger is a `Logger` of your own, its copy goes through the built-in redaction. An exception of the exporter leaves the log call or the destructor. `JsonExporter` cannot encode a `LogEntry`; give an exporter of your own that does not throw:
+`BufferedLogger` logs immediately and also batches entries to an exporter. It flushes on batch size, on Critical and above, or on destruction. The exporter receives `LogEntry` items after the processors of the wrapped logger, so they are redacted when it has a `RedactionProcessor`, as the logger of the provider does; what the logger drops is not exported. When the wrapped logger is a `Logger` of your own, its copy goes through the built-in redaction. A batch whose export fails is dropped, and the exception does not reach your code. `JsonExporter` writes the entries as `JsonFormatter` does:
 
 ```php
 // illustrative — $logger comes from your application or an earlier example
+use KaririCode\Observability\Core\Exporter\JsonExporter;
 use KaririCode\Observability\Core\Logging\BufferedLogger;
 
-$buffered = new BufferedLogger(delegate: $logger, exporter: $exporter, batchSize: 100);
+$buffered = new BufferedLogger(delegate: $logger, exporter: new JsonExporter('/var/log/app/bulk.ndjson'), batchSize: 100);
 ```
 
 ## Exporters
@@ -488,7 +489,7 @@ $buffered = new BufferedLogger(delegate: $logger, exporter: $exporter, batchSize
 | Exporter | Use |
 |---|---|
 | `OtlpJsonExporter` | OTLP/HTTP JSON to Jaeger, Tempo or any collector — no `ext-curl`; only 2xx counts as success |
-| `JsonExporter` | NDJSON to a stream (`php://stderr` by default) |
+| `JsonExporter` | spans and log entries as NDJSON to a stream (`php://stderr` by default) |
 | `PrometheusExporter` | scrape endpoint or node_exporter textfile |
 | `BatchExporter` | batching + `RetryPolicy` (default: 2 retries, 10 ms base, ±25 % jitter) |
 | `AsyncBatchExporter` | same with 3 retries and a 100 ms base; counts dropped batches (blocking, despite the name) |
@@ -674,7 +675,7 @@ echo json_encode([
 
 ## Limits
 
-- A failed export of spans does not throw into the application, and the facade also catches what logging and metrics throw. Used directly, a `MetricRegistry` refuses a malformed name and a negative increment, and a wrong setting throws when the provider builds the service that reads it.
+- A failed export of spans or of `BufferedLogger` entries does not throw into the application, and the facade also catches what logging and metrics throw. Used directly, a `MetricRegistry` refuses a malformed name and a negative increment, and a wrong setting throws when the provider builds the service that reads it.
 - A batch that fails its retries is dropped, and spans not yet exported are lost if the process dies without `Observability::shutdown()`, which long-running runtimes call from their own SIGTERM handling ([ADR-003](docs/adr/ADR-003-batched-export.md)).
 - Metrics live in the memory of one process, and nothing shares them. Under PHP-FPM each request starts with an empty registry, and with several workers a scrape shows only the worker that answers. A file for node_exporter holds the metrics of the last process that wrote it.
 - OTLP carries spans only, as JSON over HTTP: there is no gRPC, no protobuf, and no OTLP for metrics or logs. Span links are not recorded, and the profiles signal waits for OpenTelemetry ([ADR-019](docs/adr/ADR-019-profiles-signal-deferred.md)). `MetricView` accepts a delta temporality that no exporter applies.

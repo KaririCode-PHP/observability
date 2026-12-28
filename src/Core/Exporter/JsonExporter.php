@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace KaririCode\Observability\Core\Exporter;
 
 use KaririCode\Observability\Contract\Exporter;
+use KaririCode\Observability\Core\Logging\Formatter\JsonFormatter;
 use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Exception\ExportStreamUnavailableException;
+use KaririCode\Observability\ValueObject\LogEntry;
 
 /**
- * Writes spans as newline-delimited JSON to a stream, for backends that
+ * Writes spans and log entries as newline-delimited JSON to a stream, for backends that
  * ingest log-shaped records (Elasticsearch, Loki, a custom pipeline).
  *
  * A Span becomes one object with its ids, timing, attributes, events
- * and status; any other item is written as json_encode() renders it.
+ * and status; a LogEntry is written as JsonFormatter does; any other item
+ * as json_encode() renders it.
  *
  * Preconditions: the output URI is a writable stream (php://stderr by
  * default, a file path, php://stdout).
@@ -63,11 +66,11 @@ final class JsonExporter implements Exporter
         $stream = $this->ensureStream();
 
         foreach ($items as $item) {
-            if ($item instanceof Span) {
-                $line = $this->formatSpan($item);
-            } else {
-                $line = json_encode($item, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-            }
+            $line = match (true) {
+                $item instanceof Span     => $this->formatSpan($item),
+                $item instanceof LogEntry => new JsonFormatter()->format($item),
+                default                   => json_encode($item, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+            };
 
             fwrite($stream, $line . "\n");
         }

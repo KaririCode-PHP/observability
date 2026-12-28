@@ -14,6 +14,13 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   logger drops is no longer exported. Update when you use `BufferedLogger`
   with an exporter.
 
+### Fixed
+
+- `JsonExporter` writes a `LogEntry`, with the level by its name; it threw a
+  `JsonException`.
+- A failure of the exporter of a `BufferedLogger` no longer reaches the
+  logging call or the destructor; the batch is dropped, as with spans.
+
 ### Changed
 
 - Adopt KaririCode DevKit 1.14.0 and its first-party cognitive complexity checks (Specification 4.10.1, E-099), replacing the abandoned external rule. CI PHAR pins and the tool lock are updated; the analysis scope and complexity limits are unchanged.

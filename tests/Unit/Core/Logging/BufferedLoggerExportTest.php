@@ -6,8 +6,10 @@ namespace KaririCode\Observability\Tests\Unit\Core\Logging;
 
 use KaririCode\Observability\Configuration\LogRate;
 use KaririCode\Observability\Contract\Logger;
+use KaririCode\Observability\Core\Exporter\JsonExporter;
 use KaririCode\Observability\Core\FrozenClock;
 use KaririCode\Observability\Core\Logging\BufferedLogger;
+use KaririCode\Observability\Core\Logging\Formatter\JsonFormatter;
 use KaririCode\Observability\Core\Logging\Handler\NullHandler;
 use KaririCode\Observability\Core\Logging\Processor\ContextEnrichmentProcessor;
 use KaririCode\Observability\Core\Logging\Processor\RedactionProcessor;
@@ -28,6 +30,7 @@ use PHPUnit\Framework\TestCase;
 // after its processors, never the message and context of the caller.
 
 #[CoversClass(BufferedLogger::class)]
+#[CoversClass(JsonExporter::class)]
 #[CoversClass(RateLimitedLogger::class)]
 #[CoversClass(StructuredLogger::class)]
 final class BufferedLoggerExportTest extends TestCase
@@ -118,6 +121,48 @@ final class BufferedLoggerExportTest extends TestCase
 
         self::assertSame($handler->captured(), $this->entries($exporter));
         self::assertSame(['orders', $span->traceId], [$this->entries($exporter)[0]->channel, $this->entries($exporter)[0]->traceId]);
+    }
+
+    #[Test]
+    public function aFailingExporterReachesNeitherTheCallNorTheDestructor(): void
+    {
+        $handler = new NullHandler(capture: true);
+        $logger = new StructuredLogger();
+        $logger->addHandler($handler);
+        $exporter = new SpyExporter(throws: true);
+        $buffered = new BufferedLogger($logger, $exporter, batchSize: 2);
+
+        $buffered->info('one');
+        $buffered->info('two');
+        self::assertSame(1, $exporter->exportCalls);
+
+        $buffered->info('three');
+        self::assertSame(1, $exporter->exportCalls, 'the lost batch is not sent again');
+
+        $buffered->flush();
+        $buffered->info('four');
+        unset($buffered);
+
+        self::assertSame(3, $exporter->exportCalls);
+        self::assertCount(4, $handler->captured());
+    }
+
+    #[Test]
+    public function jsonExporterWritesAnEntryAsTheFormatterDoes(): void
+    {
+        $file = sys_get_temp_dir() . '/entries-' . bin2hex(random_bytes(8)) . '.ndjson';
+        $entry = new LogEntry(level: LogLevel::Warning, message: 'Payment retried', context: ['attempt' => 2], timestamp: 0.0, channel: 'orders');
+
+        try {
+            $exporter = new JsonExporter($file);
+            self::assertTrue($exporter->export([$entry]));
+            $exporter->shutdown();
+
+            self::assertSame(new JsonFormatter()->format($entry) . "\n", (string) file_get_contents($file));
+            self::assertStringContainsString('"level":"Warning"', (string) file_get_contents($file));
+        } finally {
+            @unlink($file);
+        }
     }
 
     /** A Logger the library does not know: it says nothing about the entry it wrote. */

@@ -25,15 +25,15 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * crash loses as little as possible), on flush() and at destruction.
  * Without an exporter the entries are discarded on flush.
  *
- * Preconditions: batchSize ≥ 1; the exporter accepts LogEntry items, which
- * JsonExporter does not; a StructuredLogger redacts only when it has a
+ * Preconditions: batchSize ≥ 1; the exporter accepts LogEntry items, as
+ * JsonExporter does; a StructuredLogger redacts only when it has a
  * RedactionProcessor, which the provider adds.
  *
  * Thread-safety: one buffer per instance, not synchronized.
  *
- * Side effects: the wrapped logger's writes; an export call per batch,
- * whose exception leaves the log call or the destructor; keeps up to
- * batchSize entries in memory.
+ * Side effects: the wrapped logger's writes; an export call per batch; a
+ * batch whose export fails is dropped and its exception goes nowhere; keeps
+ * up to batchSize entries in memory.
  *
  * Example:
  *
@@ -148,13 +148,18 @@ final class BufferedLogger implements EntryRecorder
 
     public function flush(): void
     {
-        if ($this->buffer === [] || $this->exporter === null) {
-            $this->buffer = [];
+        $batch = $this->buffer;
+        $this->buffer = [];
+
+        if ($batch === [] || $this->exporter === null) {
             return;
         }
 
-        $this->exporter->export($this->buffer);
-        $this->buffer = [];
+        try {
+            $this->exporter->export($batch);
+        } catch (\Throwable) {
+            // Fail-open: losing a batch must not reach the code that logs
+        }
     }
 
     public function __destruct()
