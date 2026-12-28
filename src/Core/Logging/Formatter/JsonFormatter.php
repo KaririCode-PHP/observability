@@ -11,11 +11,12 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * names where they exist (@timestamp, trace.id, span.id), so Elasticsearch
  * and Kibana ingest it without mapping work.
  *
- * The timestamp is UTC with microseconds; the context is encoded as given.
+ * The timestamp is UTC with microseconds; the context is encoded as given,
+ * with U+FFFD for each invalid UTF-8 sequence.
  *
  * Preconditions: the context is JSON-encodable, otherwise format() throws
  * JsonException (StructuredLogger swallows it with the handler's other
- * failures).
+ * failures). Text that is not UTF-8 is no such case.
  *
  * Thread-safety: stateless.
  *
@@ -63,7 +64,7 @@ final class JsonFormatter
             $data['context'] = $entry->context;
         }
 
-        return json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        return json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
     }
 
     private function formatTimestamp(float $timestamp): string

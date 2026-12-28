@@ -32,6 +32,8 @@ Security-relevant behaviour of this package (ASVS 5.0 V16 map:
 - redaction reads each object of an entry once and writes at most 10,000
   items of it, so a large object graph cannot take the memory of the process
   (CWE-770); the length of a text has no limit;
+- bytes that are not UTF-8 keep no log entry and no span out of the log or a
+  batch of `JsonExporter`: they become U+FFFD;
 - `BufferedLogger` exports the entries after the processors of the logger it
   wraps, so they are redacted too;
 - spans redact attributes, events, exception messages and the status

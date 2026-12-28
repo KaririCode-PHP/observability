@@ -175,7 +175,7 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 | Exporter | Transport | Notes |
 |---|---|---|
 | `OtlpJsonExporter` | OTLP/HTTP JSON | success = final status line 2xx, redirects included; epoch timestamps; `withTransport()` takes a closure, such as `HttpClientTransport`, in place of the PHP-stream request (ADR-023) |
-| `JsonExporter` | NDJSON stream | spans, and log entries as `JsonFormatter` writes them; stdout, file or any stream URI |
+| `JsonExporter` | NDJSON stream | spans, and log entries as `JsonFormatter` writes them; stdout, file or any stream URI; an item without a JSON form leaves a line with `export_error` |
 | `PrometheusExporter` | pull | text 0.0.4 by default; `openMetrics: true` for exemplars, `# UNIT`, `# EOF` |
 | `BatchExporter` | decorator | batching; `RetryPolicy`, default `ExponentialBackoffPolicy` (2 retries, 10 ms base, ±25 %) |
 | `AsyncBatchExporter` | decorator | as above with 3 retries, 100 ms base; counts dropped batches; blocking despite its name |

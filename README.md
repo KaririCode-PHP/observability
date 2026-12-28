@@ -474,7 +474,7 @@ Arguments are cleaned of separators and control characters. Every event also inc
 
 ### Buffered logging
 
-`BufferedLogger` logs immediately and also batches entries to an exporter. It flushes on batch size, on Critical and above, or on destruction. The exporter receives `LogEntry` items after the processors of the wrapped logger, so they are redacted when it has a `RedactionProcessor`, as the logger of the provider does; what the logger drops is not exported. When the wrapped logger is a `Logger` of your own, its copy goes through the built-in redaction. A batch whose export fails is dropped, and the exception does not reach your code. `JsonExporter` writes the entries as `JsonFormatter` does:
+`BufferedLogger` logs immediately and also batches entries to an exporter. It flushes on batch size, on Critical and above, or on destruction. The exporter receives `LogEntry` items after the processors of the wrapped logger, so they are redacted when it has a `RedactionProcessor`, as the logger of the provider does; what the logger drops is not exported. When the wrapped logger is a `Logger` of your own, its copy goes through the built-in redaction. A batch whose export fails is dropped, and the exception does not reach your code. `JsonExporter` writes the entries as `JsonFormatter` does, and leaves a line with `export_error` for an item that has no JSON form:
 
 ```php
 // illustrative — $logger comes from your application or an earlier example

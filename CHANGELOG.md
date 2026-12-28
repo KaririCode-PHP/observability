@@ -19,6 +19,8 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   patterns with the `u` modifier: they cannot search text that is not UTF-8.
 - An exception from a log processor no longer reaches the code that logs. The entry
   is written without its message and context, and names the processor.
+- Bytes that are not UTF-8 no longer keep a log entry or a span out of the log, or
+  the rest of a batch out of `JsonExporter`: they are written as U+FFFD.
 - `BufferedLogger` exports each entry as the wrapped logger wrote it, after
   its processors, redaction included. The copy for a `Logger` of the
   application is redacted with the built-in rule. An entry that the wrapped
@@ -34,7 +36,8 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 - `FileHandler::rotate()` deletes only the files it names for that channel:
   rotating `app` also deleted the old files of a channel such as `app-http`.
 - `JsonExporter` writes a `LogEntry`, with the level by its name; it threw a
-  `JsonException`.
+  `JsonException`. An item that has no JSON form leaves a line with `export_error`,
+  and the other items of the batch are written.
 - A failure of the exporter of a `BufferedLogger` no longer reaches the
   logging call or the destructor; the batch is dropped, as with spans.
 - Without `metrics.buckets` the provider uses the default buckets of

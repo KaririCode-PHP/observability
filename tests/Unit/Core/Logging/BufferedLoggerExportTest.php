@@ -179,6 +179,67 @@ final class BufferedLoggerExportTest extends TestCase
         }
     }
 
+    /** The byte can come from a header or a path of the request: it must not keep an entry out of the log. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function anInvalidByteLosesNoEntryAndNoSpan(): void
+    {
+        $span = new Span(new SpanContext(traceId: str_repeat('a', 32), spanId: str_repeat('b', 16)), 'db.query', SpanKind::Client);
+        $span->setAttribute('url.path', "/caf\xE9");
+        $entry = new LogEntry(level: LogLevel::Warning, message: "path /caf\xE9", context: ["na\xE9me" => "caf\xE9"]);
+
+        $lines = $this->exported([['first'], $entry, $span, ["caf\xE9"], ['last']]);
+
+        self::assertCount(5, $lines);
+        self::assertStringContainsString('"message":"path /caf\ufffd"', json_encode(json_decode($lines[1]), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+        self::assertStringContainsString('{"na\ufffdme":"caf\ufffd"}', json_encode(json_decode($lines[1]), JSON_THROW_ON_ERROR));
+        self::assertStringContainsString('/caf\ufffd', $lines[2]);
+        self::assertSame('["caf\ufffd"]', $lines[3]);
+        self::assertSame('["last"]', $lines[4]);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function anItemWithoutAJsonFormLeavesAMarkerAndTheOthersAreWritten(): void
+    {
+        $broken = new class implements \JsonSerializable {
+            #[\Override]
+            public function jsonSerialize(): never
+            {
+                throw new \LogicException('password=hunter2');
+            }
+        };
+
+        $lines = $this->exported([['n' => 1], new LogEntry(level: LogLevel::Info, message: 'broken', context: ['own' => $broken]), INF, ['n' => 2]]);
+
+        self::assertSame([
+            '{"n":1}',
+            '{"export_error":"LogicException","item":"KaririCode\\\\Observability\\\\ValueObject\\\\LogEntry"}',
+            '{"export_error":"JsonException","item":"float"}',
+            '{"n":2}',
+        ], $lines);
+    }
+
+    /**
+     * @param list<mixed> $items
+     *
+     * @return list<string> the lines that JsonExporter writes for them
+     */
+    private function exported(array $items): array
+    {
+        $file = sys_get_temp_dir() . '/items-' . bin2hex(random_bytes(8)) . '.ndjson';
+
+        try {
+            $exporter = new JsonExporter($file);
+            self::assertTrue($exporter->export($items));
+            $exporter->shutdown();
+
+            return file($file, FILE_IGNORE_NEW_LINES) ?: [];
+        } finally {
+            @unlink($file);
+        }
+    }
+
     /** A Logger the library does not know: it says nothing about the entry it wrote. */
     private static function foreign(Logger $logger): Logger
     {
