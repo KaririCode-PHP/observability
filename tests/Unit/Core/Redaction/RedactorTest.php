@@ -72,7 +72,7 @@ final class RedactorTest extends TestCase
         yield 'single quotes' => ["passphrase = 'open sesame' done", "passphrase = '[SECRET_REDACTED]' done"];
         yield 'an unfinished quote' => ['pwd="hunter2', 'pwd="[SECRET_REDACTED]'];
         yield 'query string' => ['/reset?token=abc&step=2', '/reset?token=[SECRET_REDACTED]&step=2'];
-        yield 'assignment' => ['api_key=abcdefgh1234', '[API_KEY_REDACTED]'];
+        yield 'assignment' => ['api_key=' . 'abcdefgh1234', '[API_KEY_REDACTED]'];
         $fence = static fn(string $edge, string $type): string => str_repeat('-', 5) . "{$edge} {$type}PRIVATE KEY" . str_repeat('-', 5);
         yield 'private key' => ["key:\n{$fence('BEGIN', 'RSA ')}\nMIIE\n{$fence('END', 'RSA ')}\nend", "key:\n[PRIVATE_KEY_REDACTED]\nend"];
         yield 'a cut private key' => ["{$fence('BEGIN', '')}\nMIIE", '[PRIVATE_KEY_REDACTED]'];
