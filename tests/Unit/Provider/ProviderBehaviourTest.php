@@ -6,7 +6,9 @@ namespace KaririCode\Observability\Tests\Unit\Provider;
 
 use KaririCode\Contract\Context\ContextStorage;
 use KaririCode\Contract\Resilience\RetryPolicy;
+use KaririCode\Observability\Contract\MetricCollector;
 use KaririCode\Observability\Core\FiberContextStorage;
+use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Exception\UnexpectedServiceTypeException;
 use KaririCode\Observability\Integration\ClassDiscoveryScanner;
@@ -143,6 +145,23 @@ final class ProviderBehaviourTest extends TestCase
         $metrics->histogram('h', 1.0);
         $histogram = array_values($metrics->collect()->histograms)[0] ?? self::fail('histogram expected');
         self::assertSame(['0.5', '2', '+Inf'], array_map(strval(...), array_keys($histogram->buckets())));
+    }
+
+    #[Test]
+    public function withoutBucketsTheHistogramsUseTheDefaultsOfTheRegistry(): void
+    {
+        $bounds = static function (MetricCollector $metrics): array {
+            $metrics->histogram('h', 0.3);
+            $histogram = array_values($metrics->collect()->histograms)[0] ?? self::fail('histogram expected');
+
+            return $histogram->buckets();
+        };
+        $defaults = $bounds(new MetricRegistry());
+
+        self::assertSame(15, count($defaults));
+        self::assertSame($defaults, $bounds(new ObservabilityServiceProvider()->metricCollectorFactory()));
+        self::assertSame($defaults, $bounds(ObservabilityServiceProvider::fromConfigReader(static fn(string $key, mixed $default): mixed => $default)->metricCollectorFactory()));
+        self::assertSame(['50' => 1, '+Inf' => 1], $bounds(new ObservabilityServiceProvider(['metrics' => ['buckets' => [50.0]]])->metricCollectorFactory()));
     }
 
     #[Test]

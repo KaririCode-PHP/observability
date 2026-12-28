@@ -22,6 +22,10 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   `JsonException`.
 - A failure of the exporter of a `BufferedLogger` no longer reaches the
   logging call or the destructor; the batch is dropped, as with spans.
+- Without `metrics.buckets` the provider uses the default buckets of
+  `MetricRegistry`; every histogram had only `+Inf`. A scrape shows more
+  series per histogram. The defaults suit seconds: set the buckets in
+  milliseconds for the durations this library records.
 - The SDK and scope versions in telemetry are those of the package; they said
   4.0.0.
 

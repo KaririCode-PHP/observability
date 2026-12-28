@@ -21,7 +21,9 @@ use Psr\Http\Server\RequestHandlerInterface;
  * router did not match are labelled `unmatched`.
  *
  * Preconditions: it runs after routing, where the route attribute is set
- * (`_route` by default, as kariricode/http names it).
+ * (`_route` by default, as kariricode/http names it). The duration is in
+ * milliseconds and the default buckets of MetricRegistry suit seconds: give
+ * the registry boundaries in milliseconds.
  *
  * Thread-safety: stateless; the collector serializes the writes.
  *

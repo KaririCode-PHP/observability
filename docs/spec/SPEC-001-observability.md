@@ -205,7 +205,7 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 | `tracing.otlp_endpoint` · `otlp_headers` · `otlp_timeout_ms` | string · array · int | — · `[]` · `10000` |
 | `tracing.circuit_breaker` · `cb_threshold` · `cb_cooldown` | bool\|`CircuitBreaker` · int · int | `false` · `5` · `30` |
 | `tracing.retry_policy` | `RetryPolicy` | `ExponentialBackoffPolicy` |
-| `metrics.buckets` | list\<float\> | registry defaults |
+| `metrics.buckets` | list\<float\> | registry defaults, also for an empty list |
 | `instrumentation.classes` | list\<class-string\> | `[]` |
 | `instrumentation.scan_dirs` · `instrumentation.discovery` | list\<string\> · `\Closure(class-string, list<string>): mixed` | — |
 | `instrumentation.decorate` · `instrumentation.cache_dir` | array\<interface, implementation\> · string | — |

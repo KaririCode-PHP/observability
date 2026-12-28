@@ -270,7 +270,7 @@ pcntl_signal(SIGTERM, static function () use ($obs): void {
 | `tracing.otlp_endpoint`, `otlp_headers`, `otlp_timeout_ms` | —, `[]`, `10000` | builds an `OtlpJsonExporter` |
 | `tracing.circuit_breaker`, `cb_threshold`, `cb_cooldown` | `false`, `5`, `30` | inserts `CircuitBreakingExporter` (`true` for the built-in breaker, or a contract `CircuitBreaker`) |
 | `tracing.retry_policy` | `ExponentialBackoffPolicy` | any contract `RetryPolicy` for the batch exporter |
-| `metrics.buckets` | none | upper bounds of every histogram, in the unit you record; without them a histogram has only its count and sum |
+| `metrics.buckets` | those of `MetricRegistry`, from 0.005 to 10 | upper bounds of every histogram, in the unit you record; the defaults suit seconds, and the durations this library records are in milliseconds |
 | `instrumentation.classes` / `scan_dirs` + `discovery` | — | classes to instrument at boot (`discovery` is a class-finder closure) |
 | `instrumentation.decorate`, `instrumentation.cache_dir` | — | interface → implementation bindings served by generated decorators (see [Auto-instrumentation](#auto-instrumentation)) |
 
@@ -405,7 +405,7 @@ $registry->histogramWithExemplar('http_request_duration_seconds', $seconds, ['me
 - **Names** may contain dots internally (`http.server.requests`); exposition sanitizes them.
 - **Labels** are sorted before storage, so `['b' => 1, 'a' => 2]` and `['a' => 2, 'b' => 1]` are the same series.
 - **Counters** reject negative increments (8221).
-- **Buckets** of a `MetricRegistry` you build are 0.005 to 10 unless you give others, which suits seconds and not milliseconds.
+- **Buckets** of a `MetricRegistry` are 0.005 to 10 unless you give others, which suits seconds and not milliseconds.
 - **Cardinality** has no hard per-metric limit; control it with `MetricView`.
 - **Collection:** `collect()` returns a `MetricSnapshot` of clones (`->counters`, `->gauges`, `->histograms`), so a scrape is consistent while requests keep recording.
 
@@ -553,7 +553,7 @@ $handler->pipe(new MetricsMiddleware($provider->metricCollectorFactory()));
 
 **`MetricsMiddleware`:**
 - records `http.server.requests`, `http.server.responses`, `http.server.errors` and `http.server.duration_ms`;
-- needs `metrics.buckets` in milliseconds to show more than the count and the sum of the durations;
+- records the duration in milliseconds: with the default buckets every request over 10 ms falls in `+Inf`, so set `metrics.buckets` in milliseconds;
 - labels them with the method and the route — `unmatched` when routing did not match — never with the raw path.
 
 ## Auto-instrumentation

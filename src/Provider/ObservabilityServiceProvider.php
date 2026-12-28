@@ -259,7 +259,9 @@ final class ObservabilityServiceProvider implements ServiceProvider
 
     public function metricCollectorFactory(): MetricCollector
     {
-        return $this->metrics ??= new MetricRegistry($this->config['metrics']['buckets'] ?? []);
+        $buckets = $this->config['metrics']['buckets'] ?? [];
+
+        return $this->metrics ??= $buckets === [] ? new MetricRegistry() : new MetricRegistry($buckets);
     }
 
     /** The export chain shared by the tracer and the shutdown flush. */

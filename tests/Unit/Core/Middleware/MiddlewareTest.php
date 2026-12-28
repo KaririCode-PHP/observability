@@ -18,6 +18,8 @@ use KaririCode\Observability\Core\Tracing\Span;
 use KaririCode\Observability\Core\Tracing\Tracer;
 use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\Enum\SpanStatus;
+use KaririCode\Observability\Provider\ObservabilityServiceProvider;
+use KaririCode\Observability\Tests\Fixture\Clock\SteppingClock;
 use KaririCode\Observability\Tests\Fixture\Exporter\SpyExporter;
 use KaririCode\Observability\ValueObject\RequestId;
 use PHPUnit\Framework\Attributes\Group;
@@ -105,6 +107,18 @@ final class MiddlewareTest extends TestCase
     }
 
     // ── MetricsMiddleware ────────────────────────────────────────────────
+
+    #[Test]
+    public function metricsMiddlewareRecordsMillisecondsForTheConfiguredBuckets(): void
+    {
+        $metrics = new ObservabilityServiceProvider(['metrics' => ['buckets' => [50.0, 100.0, 250.0]]])->metricCollectorFactory();
+
+        new MetricsMiddleware($metrics, new SteppingClock(step: 120_000_000))->process($this->http->createServerRequest('GET', '/'), $this->respondWith(200));
+
+        $histogram = array_values($metrics->collect()->histograms)[0] ?? self::fail('histogram expected');
+        self::assertSame(['50' => 0, '100' => 0, '250' => 1, '+Inf' => 1], $histogram->buckets());
+        self::assertSame(120.0, $histogram->sum());
+    }
 
     #[Test]
     public function metricsMiddlewareLabelsByRouteAndMeasuresWithTheClock(): void
