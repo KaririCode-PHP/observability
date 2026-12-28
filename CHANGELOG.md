@@ -4,7 +4,7 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ## [Unreleased]
 
-## [7.0.1] - 2026-12-28
+## [7.1.0] - 2026-12-28
 
 ### Security
 
@@ -65,6 +65,12 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ### Changed
 
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
 - The `fail-closed` group also covers redaction, trace headers, the classes the
   queue worker restores and the arguments of security events.
 - Composer suggests `ext-pdo`, which `DatabaseCheck` needs, and no longer

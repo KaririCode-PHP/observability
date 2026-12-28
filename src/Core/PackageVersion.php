@@ -24,5 +24,5 @@ namespace KaririCode\Observability\Core;
  */
 final readonly class PackageVersion
 {
-    public const string CURRENT = '7.0.1';
+    public const string CURRENT = '7.1.0';
 }

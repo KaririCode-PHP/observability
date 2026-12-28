@@ -151,7 +151,7 @@ one.
 
 - PHP >=8.4 with ext-mbstring, which measures the span attribute limits
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.2
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^3.0
 - [psr/clock](https://packagist.org/packages/psr/clock) ^1.0
 - [psr/http-message](https://packagist.org/packages/psr/http-message) ^2.0
 - [psr/http-server-middleware](https://packagist.org/packages/psr/http-server-middleware)
