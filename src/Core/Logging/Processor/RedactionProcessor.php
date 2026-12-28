@@ -19,12 +19,20 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * password, api_key and secret assignments; extraPatterns add more
  * (pattern => replacement).
  *
- * Preconditions: extra patterns are valid PCRE: a pattern that errors
- * (preg_replace() returns null) leaves the value unredacted, silently.
+ * An object found again below itself becomes `[CIRCULAR <class>]`, one that
+ * throws while it is read `[UNREADABLE <class>]`, what is nested deeper than
+ * 32 levels `[DEPTH_LIMIT]`, and a context is cut at 10,000 items, counting
+ * every level, with `[ITEM_LIMIT]`.
+ *
+ * Preconditions: extra patterns are valid PCRE. A text that a pattern cannot
+ * search (preg_replace() returns null: an invalid pattern, or a byte that is
+ * not UTF-8 under the `u` modifier) is replaced whole by
+ * `[REDACTION_FAILED]`.
  *
  * Thread-safety: immutable after construction.
  *
- * Side effects: none; it returns a new LogEntry.
+ * Side effects: reads the public properties of plain objects, which may run
+ * property hooks. It returns a new LogEntry.
  *
  * Example:
  *

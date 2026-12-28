@@ -26,6 +26,12 @@ Security-relevant behaviour of this package (ASVS 5.0 V16 map:
 - log redaction of personal data and credentials, by the name of a value and
   by its shape, is on by default and cannot be turned off in production
   (ADR-017, ADR-025);
+- redaction fails closed: a text that a pattern cannot search and an object
+  that cannot be read are replaced whole, and an entry whose processor throws
+  is written without its message and context;
+- redaction reads each object of an entry once and writes at most 10,000
+  items of it, so a large object graph cannot take the memory of the process
+  (CWE-770); the length of a text has no limit;
 - `BufferedLogger` exports the entries after the processors of the logger it
   wraps, so they are redacted too;
 - spans redact attributes, events, exception messages and the status

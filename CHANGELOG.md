@@ -8,6 +8,15 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ### Security
 
+- Redaction reads each object of a log entry once and writes at most 10,000 items
+  of the context. Before, an object that refers back to itself was copied again on
+  each path, and logging it could take all memory (CWE-770). Such an object is now
+  written as `[CIRCULAR <class>]`, and `[ITEM_LIMIT]` marks a cut. Update if your
+  application logs objects.
+- Redaction fails closed: a text that a pattern cannot search is replaced whole by
+  `[REDACTION_FAILED]`, and an object that throws while it is read by
+  `[UNREADABLE <class>]`. Before, the text was written as it was. Check your own
+  patterns with the `u` modifier: they cannot search text that is not UTF-8.
 - `BufferedLogger` exports each entry as the wrapped logger wrote it, after
   its processors, redaction included. The copy for a `Logger` of the
   application is redacted with the built-in rule. An entry that the wrapped

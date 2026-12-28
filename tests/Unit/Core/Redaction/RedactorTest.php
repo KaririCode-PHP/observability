@@ -138,15 +138,146 @@ final class RedactorTest extends TestCase
 
     #[Group('fail-closed')]
     #[Test]
-    public function aCycleStopsAtTheDepthLimit(): void
+    public function anArrayThatHoldsItselfStopsAtTheDepthLimit(): void
     {
-        $node = new \stdClass();
-        $node->next = $node;
+        $node = [];
+        $node['next'] = &$node;
 
         $written = json_encode(new Redactor()->fields(['node' => $node]), JSON_THROW_ON_ERROR);
 
         self::assertStringContainsString('[DEPTH_LIMIT]', $written);
         self::assertSame(32, substr_count($written, '"next"'));
+    }
+
+    /** An order whose items refer to the order: each path through it was another copy of the whole order. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function anObjectFoundAgainBelowItselfIsNamed(): void
+    {
+        $order = (object) ['id' => 7, 'token' => 'hunter2', 'items' => []];
+        foreach (range(1, 50) as $number) {
+            $order->items[] = (object) ['number' => $number, 'order' => $order];
+        }
+
+        $fields = new Redactor()->fields(['order' => $order]);
+
+        self::assertSame(
+            ['order' => [
+                'id' => 7,
+                'token' => '[SECRET_REDACTED]',
+                'items' => array_map(static fn(int $number): array => ['number' => $number, 'order' => '[CIRCULAR stdClass]'], range(1, 50)),
+            ]],
+            $fields,
+        );
+        self::assertCount(50, $order->items, 'the order of the caller is not changed');
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function objectsThatReferToManyOthersStopAtTheItemLimit(): void
+    {
+        $users = array_map(static fn(int $id): object => (object) ['id' => $id, 'password' => 'hunter2', 'friends' => []], range(1, 60));
+        foreach ($users as $user) {
+            foreach ($users as $other) {
+                if ($user !== $other) {
+                    $user->friends[] = $other;
+                }
+            }
+        }
+
+        $fields = new Redactor()->fields(['user' => $users[0]]);
+
+        self::assertLessThan(10_100, count($fields, \COUNT_RECURSIVE));
+        $written = json_encode($fields, JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('[ITEM_LIMIT]', $written);
+        self::assertStringNotContainsString('hunter2', $written);
+    }
+
+    /** Each level refers twice to the next one: read once, written 2^30 times. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function anObjectReadOnceCountsEachTimeItIsWritten(): void
+    {
+        $level = (object) ['end' => true];
+        foreach (range(1, 30) as $ignored) {
+            $level = (object) ['left' => $level, 'right' => $level];
+        }
+
+        $fields = new Redactor()->fields(['root' => $level]);
+
+        self::assertLessThan(10_100, count($fields, \COUNT_RECURSIVE));
+        self::assertStringContainsString('[ITEM_LIMIT]', json_encode($fields, JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function aSharedObjectIsReadOnceAndWrittenEverywhere(): void
+    {
+        $customer = new class {
+            public static int $reads = 0;
+            public string $email { get => 'ana' . ++self::$reads . '@example.com'; }
+            public int $id = 7;
+        };
+        $plain = (object) ['id' => 1];
+
+        $fields = new Redactor()->fields(['a' => $customer, 'b' => [$customer], 'c' => $plain, 'd' => $plain]);
+
+        self::assertSame(['email' => '[EMAIL_REDACTED]', 'id' => 7], $fields['a']);
+        self::assertSame([$fields['a']], $fields['b']);
+        self::assertSame([$plain, $plain], [$fields['c'], $fields['d']]);
+        self::assertSame(1, $customer::$reads);
+    }
+
+    #[Test]
+    public function theItemsOfAllLevelsAreCountedTogether(): void
+    {
+        $list = range(1, 9_998);
+        $redactor = new Redactor();
+
+        self::assertSame(['a' => 1, 'list' => $list], $redactor->fields(['a' => 1, 'list' => $list]), 'ten thousand items are written');
+        self::assertSame(
+            ['a' => 1, 'list' => $list, 'cut' => '[ITEM_LIMIT]'],
+            $redactor->fields(['a' => 1, 'list' => $list, 'cut' => 'x', 'dropped' => 'y']),
+        );
+
+        $shared = (object) ['list' => range(1, 4_997)];
+        self::assertSame(['a' => $shared, 'b' => $shared, 'c' => 1, 'd' => 2], $redactor->fields(['a' => $shared, 'b' => $shared, 'c' => 1, 'd' => 2]));
+        self::assertSame(['a' => $shared, 'b' => $shared, 'c' => 1, 'd' => 2, 'e' => '[ITEM_LIMIT]'], $redactor->fields(['a' => $shared, 'b' => $shared, 'c' => 1, 'd' => 2, 'e' => 3]));
+        self::assertSame(['a' => $shared, 'x' => [1, 2, 3], 'b' => '[ITEM_LIMIT]', 'c' => '[ITEM_LIMIT]'], $redactor->fields(['a' => $shared, 'x' => [1, 2, 3], 'b' => $shared, 'c' => 1, 'd' => 2]));
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function anObjectThatCannotBeReadIsReplaced(): void
+    {
+        $order = new class {
+            public string $customer { get => throw new \LogicException('password=hunter2'); }
+        };
+
+        self::assertSame(['order' => '[UNREADABLE class@anonymous]', 'id' => 7], new Redactor()->fields(['order' => $order, 'id' => 7]));
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aTextThatAPatternCannotReadIsReplacedWhole(): void
+    {
+        $redactor = new Redactor(['/\bACCT-\d{6}\b/u' => '[ACCOUNT_REDACTED]']);
+
+        self::assertSame('acct [ACCOUNT_REDACTED] ua=ok', $redactor->text('acct ACCT-123456 ua=ok'));
+        self::assertSame('[REDACTION_FAILED]', $redactor->text("acct ACCT-123456 ua=\xB1"));
+        self::assertSame(['note' => '[REDACTION_FAILED]', 'id' => 7], $redactor->fields(['note' => "ACCT-123456 \xB1", 'id' => 7]));
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aNameThatCannotBeComparedCountsAsSensitive(): void
+    {
+        $limit = (string) ini_set('pcre.backtrack_limit', '1');
+
+        try {
+            self::assertSame('[SECRET_REDACTED]', new Redactor()->attribute('token_x_password', 'hunter2'));
+        } finally {
+            ini_set('pcre.backtrack_limit', $limit);
+        }
     }
 
     #[Group('fail-closed')]

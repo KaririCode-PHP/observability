@@ -429,7 +429,7 @@ $logger->addProcessor(new FingerprintProcessor());                      // log.f
 $logger->addHandler(new StreamHandler());
 ```
 
-`FileHandler`, in place of `StreamHandler`, writes one file per channel and day; it deletes old files only when a scheduled job calls its `rotate()`, which takes one channel and only the files the handler names for it. A processor returning `null` drops the entry. Through the provider, redaction is on by default and `logging.redaction = false` is rejected when `environment` is `production` (8215). It masks a value whole when its name announces a secret (`password`, `X-Api-Key`, `Authorization`) and searches the rest for credentials and personal data; spans follow the same rule, always ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)). For custom redaction, pass the patterns: `new RedactionProcessor(['/\bSSN-\d{3}-\d{2}-\d{4}\b/' => '[SSN_REDACTED]'])`.
+`FileHandler`, in place of `StreamHandler`, writes one file per channel and day; it deletes old files only when a scheduled job calls its `rotate()`, which takes one channel and only the files the handler names for it. A processor returning `null` drops the entry. Through the provider, redaction is on by default and `logging.redaction = false` is rejected when `environment` is `production` (8215). It masks a value whole when its name announces a secret (`password`, `X-Api-Key`, `Authorization`) and searches the rest for credentials and personal data; spans follow the same rule, always ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)). An object that refers back to itself is named there (`[CIRCULAR <class>]`), one that throws while it is read becomes `[UNREADABLE <class>]`, and a context is cut at 10,000 items, counting every level (`[ITEM_LIMIT]`). A text that a pattern cannot search is replaced whole by `[REDACTION_FAILED]`: with the `u` modifier, that is any text with a byte that is not UTF-8. When a processor throws, the entry is written without its message and context, with the name of the processor instead. For custom redaction, pass the patterns: `new RedactionProcessor(['/\bSSN-\d{3}-\d{2}-\d{4}\b/' => '[SSN_REDACTED]'])`.
 
 ### PSR-3
 
@@ -903,7 +903,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 143 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). The 7 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 143 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). The 8 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
