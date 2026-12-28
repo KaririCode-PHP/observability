@@ -2,7 +2,7 @@
 
 **Status:** Describes the released 7.x; the figures of §15 carry their own dates
 **Revision:** 2026-10-01 — aligned with Spec V4.3.3 and kariricode/contract 2.11 (REVIEW-003)
-**Standards:** ARFA 1.3 (Level 1) · ASVS 5.0 (Level 2, declared) · KaririCode Spec V4.3.3 · PHP 8.4
+**Standards:** ARFA 1.3 (Level 1) · ASVS 5.0 (Level 2, declared) · KaririCode Specification 4.11.0 · PHP 8.4
 
 ## 1. Scope
 
@@ -302,7 +302,7 @@ Every exception extends the kariricode/exception base of its family and keeps a 
 **Automated** in `tests/Conformance/ArfaConformanceTest.php` and the exception tests:
 - **Errata:** E-001 … E-009, E-040 (no hooks on readonly classes), E-044 (G4 keys), E-047 (messages).
 - **Structure:** 72-character section markers, one class-like per file, `strict_types` everywhere, no vague names, no magic property accessors, no string span status.
-- **Spec V4.3.3:**
+- **Specification:**
   - no mutable static state (§12) and no duck typing (§31);
   - every exception extends a kariricode/exception base, implements one contract family and passes an `ObCode` case; `ObCode` stays inside 8200–8249, never uses a retired value and matches its CODE-BLOCKS.md row (`CodeBlockRegistryTest`);
   - root quality configuration and `devkit.php` present, the toolchain pinned to exact versions, `composer.lock` committed;
@@ -312,7 +312,7 @@ Every exception extends the kariricode/exception base of its family and keeps a 
 - The metric accumulators keep query methods (`value()`): their values are aggregates, not plain data.
 - `FiberContextStorage` and the export buffers are the only mutable state shared by a process. The storage partitions by fiber; the buffers hold ended spans, not request context.
 
-**Known deviations**, tracked in QD-V433:
+**Known deviations:**
 - no profiles signal (E-038);
 - `#[Metered(buckets: …)]` is not applied, and the default histogram buckets are in seconds while the instrumentation records milliseconds;
 - MetricView applies only its label filter;

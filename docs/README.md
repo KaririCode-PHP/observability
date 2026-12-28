@@ -40,6 +40,7 @@
 
 ## Quality
 
+- [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md) — gate results of 7.0.1 against Specification 4.11.0
 - [QD-V480 compliance](quality/QD-V480-COMPLIANCE.md) — quality record against Specification 4.8.1
 - [QD-V460 compliance](quality/QD-V460-COMPLIANCE.md) — quality record against Specification 4.6
 - [QD-V433 compliance](quality/QD-V433-COMPLIANCE.md) — gates and rules of Spec V4.3.3, measured

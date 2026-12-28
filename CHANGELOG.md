@@ -4,7 +4,7 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ## [Unreleased]
 
-## [7.0.1] - Unreleased
+## [7.0.1] - 2026-12-28
 
 ### Security
 
@@ -69,8 +69,11 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   queue worker restores and the arguments of security events.
 - Composer suggests `ext-pdo`, which `DatabaseCheck` needs, and no longer
   `ext-apcu`, which nothing used.
-- Adopt KaririCode DevKit 1.14.0 and its first-party cognitive complexity checks (Specification 4.10.1, E-099), replacing the abandoned external rule. CI PHAR pins and the tool lock are updated; the analysis scope and complexity limits are unchanged.
+- Adopt KaririCode DevKit 1.15.0 and its first-party cognitive complexity checks (Specification 4.10.1, E-099), replacing the abandoned external rule. CI PHAR pins and the tool lock are updated; the analysis scope and complexity limits are unchanged.
 - The instruction baseline was measured again on PHP 8.4.28 with Valgrind 3.24.0; the workload and the 1% tolerance are the same.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
 
 ### Documentation
 
