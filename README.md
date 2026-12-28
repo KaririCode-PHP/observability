@@ -328,7 +328,7 @@ A dropped trace yields a `NoopSpan`: nothing is recorded, but the IDs stay valid
 ```php
 use KaririCode\Observability\Configuration\SpanLimits;
 
-$limits = new SpanLimits(maxAttributes: 128, maxEvents: 128, maxAttributeValueLength: 1024, maxLinks: 128);
+$limits = new SpanLimits(maxAttributes: 128, maxEvents: 128, maxAttributeValueLength: 1024);
 $limits = SpanLimits::unlimited(); // tests only
 ```
 
@@ -678,7 +678,8 @@ echo json_encode([
 - A failed export of spans or of `BufferedLogger` entries does not throw into the application, and the facade also catches what logging and metrics throw. Used directly, a `MetricRegistry` refuses a malformed name and a negative increment, and a wrong setting throws when the provider builds the service that reads it.
 - A batch that fails its retries is dropped, and spans not yet exported are lost if the process dies without `Observability::shutdown()`, which long-running runtimes call from their own SIGTERM handling ([ADR-003](docs/adr/ADR-003-batched-export.md)).
 - Metrics live in the memory of one process, and nothing shares them. Under PHP-FPM each request starts with an empty registry, and with several workers a scrape shows only the worker that answers. A file for node_exporter holds the metrics of the last process that wrote it.
-- OTLP carries spans only, as JSON over HTTP: there is no gRPC, no protobuf, and no OTLP for metrics or logs. Span links are not recorded, and the profiles signal waits for OpenTelemetry ([ADR-019](docs/adr/ADR-019-profiles-signal-deferred.md)). `MetricView` accepts a delta temporality that no exporter applies.
+- OTLP carries spans only, as JSON over HTTP: there is no gRPC, no protobuf, and no OTLP for metrics or logs. The profiles signal waits for OpenTelemetry ([ADR-019](docs/adr/ADR-019-profiles-signal-deferred.md)).
+- Some settings have no effect: `maxLinks` of `SpanLimits`, since spans do not record links, and the new name, description, unit and temporality of a `MetricView`, which applies only its label filter. No exporter reports delta values.
 - Spans are sent by the process that recorded them, when a batch is full and at shutdown: a slow collector costs up to `otlp_timeout_ms` for each attempt. Queue export moves that to a worker ([ADR-006](docs/adr/ADR-006-queue-export.md)).
 - Queue payloads are signed only when you pass a `PayloadSigner` to both sides, and the worker unserializes what it reads. A batch that the worker cannot export is lost ([ADR-017](docs/adr/ADR-017-telemetry-integrity.md)).
 - A tracer without an exporter keeps nothing ([ADR-003](docs/adr/ADR-003-batched-export.md)).

@@ -11,7 +11,7 @@ namespace KaririCode\Observability\Configuration;
  * Defaults follow the OpenTelemetry SDK limits. Past a limit, new
  * attributes and events are dropped and long string values are cut by
  * characters (never bytes, which could split a UTF-8 sequence); nothing
- * throws.
+ * throws. maxLinks has no effect: spans do not record links.
  *
  * Preconditions: every limit ≥ 0, which the constructor does not check;
  * unlimited() is for tests and trusted batch jobs only.

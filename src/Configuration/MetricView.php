@@ -14,8 +14,8 @@ use KaririCode\Observability\Core\Metrics\AggregationTemporality;
  * `prefix.`, anything else one exact name. MetricRegistry applies the
  * label filter of every matching view before it picks the series. The
  * rename, description, unit and temporality fields are declared for the
- * OpenTelemetry view model but not applied yet: the registry keeps the
- * instrument's name and cumulative totals.
+ * OpenTelemetry view model and have no effect: the registry keeps the
+ * instrument's name, and no exporter applies Delta.
  *
  * Preconditions: allowedLabels lists label names; null keeps every label.
  *

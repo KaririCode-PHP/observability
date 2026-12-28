@@ -128,13 +128,13 @@ No readonly class declares hooks.
   - Unset is ignored, Ok is final, a description is kept only for Error, nothing changes after `end()`;
   - HTTP server spans become Error only for 5xx;
   - the description holds the exception class, never its message.
-- **Limits (`SpanLimits`):** attributes 128, events 128, links 128, strings cut at 1024 characters (multibyte-safe).
+- **Limits (`SpanLimits`):** attributes 128, events 128, strings cut at 1024 characters (multibyte-safe). `maxLinks` has no effect: spans record no links.
 
 ## 6. Metrics
 
 - **Instruments:** Counter (monotonic; a negative increment → 8221), Gauge, and Histogram (explicit buckets, per-bucket exemplars).
 - **Names:** must match `[a-zA-Z_:][a-zA-Z0-9_:.]*` (8220); dots are allowed internally and sanitized at exposition.
-- **Labels:** sorted before storage. Cardinality has no hard per-metric limit: `MetricView` allow-lists label keys and renames metrics.
+- **Labels:** sorted before storage. Cardinality has no hard per-metric limit: `MetricView` allow-lists label keys; its other fields have no effect (§14).
 - **Collection:** `collect()` returns a `MetricSnapshot` of clones, so a scrape renders consistent values while requests keep recording.
 - **HTTP labels:** method plus the matched route from the request attribute, never the raw path; unmatched requests are labelled `unmatched`.
 
