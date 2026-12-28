@@ -18,12 +18,15 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * crash loses as little as possible), on flush() and at destruction.
  * Without an exporter the copies are discarded on flush.
  *
- * Preconditions: batchSize ≥ 1; the exporter accepts LogEntry items.
+ * Preconditions: batchSize ≥ 1; the exporter accepts LogEntry items, which
+ * JsonExporter does not, and redacts them itself: a copy is taken before
+ * any processor runs, so it holds secrets as the caller wrote them.
  *
  * Thread-safety: one buffer per instance, not synchronized.
  *
- * Side effects: the wrapped logger's writes; an export call per batch;
- * keeps up to batchSize entries in memory.
+ * Side effects: the wrapped logger's writes; an export call per batch,
+ * whose exception leaves the log call or the destructor; keeps up to
+ * batchSize entries in memory.
  *
  * Example:
  *

@@ -93,8 +93,8 @@ together ([Logging of the application](#logging-of-the-application)).
   trace through a queue. [Context propagation](#context-propagation)
 - **Sampling.** All, none, or a share of traces, following the decision of the
   caller. [Sampling](#sampling)
-- **Limits.** Attributes, events and the length of values are bounded for each span,
-  and secrets are masked in attributes. [Span limits](#span-limits)
+- **Limits.** The number of attributes and events and the length of attribute values are
+  bounded for each span, and secrets are masked in attributes and events. [Span limits](#span-limits)
 
 **Metrics**
 
@@ -133,8 +133,9 @@ together ([Logging of the application](#logging-of-the-application)).
   batch that keeps failing is dropped. [Exporters](#exporters)
 - **Circuit breaker.** Optional: stops calling a backend that keeps failing.
   [Ecosystem](#ecosystem)
-- **Queue export.** The request signs and enqueues; a worker checks the signature and
-  sends. You give the queue. [Ecosystem](#ecosystem)
+- **Queue export.** The request enqueues and a worker sends. You give the queue, and a
+  signer to both sides so that the worker refuses an altered payload; without it,
+  nothing is signed. [Ecosystem](#ecosystem)
 - **Health checks.** Probes for a database, a cache or anything callable, in one report.
   [Health checks](#health-checks)
 - **Tests.** A clock you move by hand, handlers that capture entries and exporters
@@ -331,7 +332,7 @@ $limits = new SpanLimits(maxAttributes: 128, maxEvents: 128, maxAttributeValueLe
 $limits = SpanLimits::unlimited(); // tests only
 ```
 
-String values are cut by characters, so UTF-8 sequences stay valid.
+Attribute values are cut by characters, so UTF-8 sequences stay valid. The values inside an event, the message of an exception included, are not cut.
 
 ### Execution context
 
@@ -428,7 +429,7 @@ $logger->addProcessor(new FingerprintProcessor());                      // log.f
 $logger->addHandler(new StreamHandler());
 ```
 
-A processor returning `null` drops the entry. Through the provider, redaction is on by default and `logging.redaction = false` is rejected when `environment` is `production` (8215). It masks a value whole when its name announces a secret (`password`, `X-Api-Key`, `Authorization`) and searches the rest for credentials and personal data; spans follow the same rule, always ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)). For custom redaction, pass the patterns: `new RedactionProcessor(['/\bSSN-\d{3}-\d{2}-\d{4}\b/' => '[SSN_REDACTED]'])`.
+`FileHandler`, in place of `StreamHandler`, writes one file per channel and day; it deletes old files only when a scheduled job calls its `rotate()`. A processor returning `null` drops the entry. Through the provider, redaction is on by default and `logging.redaction = false` is rejected when `environment` is `production` (8215). It masks a value whole when its name announces a secret (`password`, `X-Api-Key`, `Authorization`) and searches the rest for credentials and personal data; spans follow the same rule, always ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)). For custom redaction, pass the patterns: `new RedactionProcessor(['/\bSSN-\d{3}-\d{2}-\d{4}\b/' => '[SSN_REDACTED]'])`.
 
 ### PSR-3
 
@@ -473,7 +474,7 @@ Arguments are cleaned of separators and control characters. Every event also inc
 
 ### Buffered logging
 
-`BufferedLogger` logs immediately and also batches entries to an exporter. It flushes on batch size, on Critical and above, or on destruction. The exporter receives `LogEntry` items as the caller wrote them: no processor has run on the copy, so it is not redacted. `JsonExporter` cannot encode a `LogEntry`; give an exporter of your own that redacts what it sends:
+`BufferedLogger` logs immediately and also batches entries to an exporter. It flushes on batch size, on Critical and above, or on destruction. The exporter receives `LogEntry` items as the caller wrote them: no processor has run on the copy, so it is not redacted. An exception of the exporter leaves the log call or the destructor. `JsonExporter` cannot encode a `LogEntry`; give an exporter of your own that redacts what it sends and does not throw:
 
 ```php
 // illustrative — $logger comes from your application or an earlier example
@@ -546,7 +547,8 @@ $handler->pipe(new MetricsMiddleware($provider->metricCollectorFactory()));
 **`TracingMiddleware`:**
 - continues the incoming `traceparent` and names the span `METHOD route`;
 - records the status code and marks only 5xx as `Error`;
-- records an exception by class, never by message.
+- records an exception as an event of the span, with its class, code and message: known secrets are masked in the message, and the rest of the text reaches the backend;
+- keeps only the class in the status of the span.
 
 **`MetricsMiddleware`:**
 - records `http.server.requests`, `http.server.responses`, `http.server.errors` and `http.server.duration_ms`;
@@ -656,7 +658,7 @@ http_response_code($report->isHealthy() ? 200 : 503);
 echo json_encode([
     'status' => $report->status->name,
     'checks' => array_map(static fn (HealthResult $r): array => [
-        'status' => $r->status->name, 'message' => $r->message, 'duration_ms' => $r->durationMs,
+        'status' => $r->status->name, 'duration_ms' => $r->durationMs, // $r->message may name the host and user: log it
     ], $report->checks),
 ]);
 ```
@@ -672,7 +674,7 @@ echo json_encode([
 
 ## Limits
 
-- A failed export does not throw into the application, and the facade also catches what logging and metrics throw. Used directly, a `MetricRegistry` refuses a malformed name and a negative increment, and a wrong setting throws when the provider builds the service that reads it.
+- A failed export of spans does not throw into the application, and the facade also catches what logging and metrics throw. Used directly, a `MetricRegistry` refuses a malformed name and a negative increment, and a wrong setting throws when the provider builds the service that reads it.
 - A batch that fails its retries is dropped, and spans not yet exported are lost if the process dies without `Observability::shutdown()`, which long-running runtimes call from their own SIGTERM handling ([ADR-003](docs/adr/ADR-003-batched-export.md)).
 - Metrics live in the memory of one process, and nothing shares them. Under PHP-FPM each request starts with an empty registry, and with several workers a scrape shows only the worker that answers. A file for node_exporter holds the metrics of the last process that wrote it.
 - OTLP carries spans only, as JSON over HTTP: there is no gRPC, no protobuf, and no OTLP for metrics or logs. Span links are not recorded, and the profiles signal waits for OpenTelemetry ([ADR-019](docs/adr/ADR-019-profiles-signal-deferred.md)). `MetricView` accepts a delta temporality that no exporter applies.
@@ -681,7 +683,7 @@ echo json_encode([
 - A tracer without an exporter keeps nothing ([ADR-003](docs/adr/ADR-003-batched-export.md)).
 - The built-in export circuit breaker keeps no state across processes, so under PHP-FPM it starts again on every request ([ADR-005](docs/adr/ADR-005-circuit-breaking-export.md)).
 - Redaction knows names and shapes: a secret under an unrelated name, with no known shape, is written. Metric labels are not redacted; keep them to small, known sets ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)). The entries that `BufferedLogger` exports are not redacted either ([Buffered logging](#buffered-logging)).
-- `DatabaseCheck` and `CacheCheck` put the message of the driver's exception in their result: do not show it on a public endpoint.
+- A check that throws leaves the message of its exception in the result, and `DatabaseCheck` and `CacheCheck` do the same with the driver's: do not show it on a public endpoint.
 
 ## Architecture
 

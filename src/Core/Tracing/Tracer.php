@@ -17,8 +17,9 @@ use KaririCode\Observability\Enum\SpanKind;
 use KaririCode\Observability\ValueObject\Resource;
 
 /**
- * Distributed tracer: span creation, parent resolution, sampling and
- * hand-off to the exporter chain.
+ * Starts the spans of a request or a job and links each one to its parent,
+ * so a trace shows which call took the time; the ended spans that the
+ * sampler keeps go to the exporter chain.
  *
  * Parent resolution order: the explicit parent (a span, or a SpanContext
  * extracted from headers), the innermost active span, then a SpanContext

@@ -30,7 +30,9 @@ use Psr\Http\Server\RequestHandlerInterface;
  * Thread-safety: stateless; the span is the active span of the fiber that
  * serves the request.
  *
- * Side effects: starts and ends one span per request.
+ * Side effects: starts and ends one span per request. An exception is
+ * recorded on it with its class and message, known secrets masked, and
+ * thrown again.
  *
  * Example:
  *

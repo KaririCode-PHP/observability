@@ -23,8 +23,9 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * Thread-safety: appends with one write per line; several processes may
  * append to the same file.
  *
- * Side effects: opens and appends to the day's file; rotate() deletes old
- * files.
+ * Side effects: opens and appends to the day's file; rotate() deletes
+ * every old file named `<channel>-*.log`, so rotating "app" also deletes
+ * those of a channel "app-http".
  *
  * Example:
  *

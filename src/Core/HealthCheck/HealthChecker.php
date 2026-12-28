@@ -16,7 +16,8 @@ use KaririCode\Observability\Core\SystemClock;
  * endpoint that serves it. Every result carries its measured duration.
  *
  * Preconditions: each check bounds its own time; run() calls them one
- * after the other.
+ * after the other. The message of an exception becomes the message of the
+ * result, so the report is for operators only.
  *
  * Thread-safety: register at boot; run() keeps no state between calls.
  *

@@ -13,9 +13,10 @@ use KaririCode\Observability\Exception\InvalidMetricNameException;
 use KaririCode\Observability\Exception\NegativeIncrementException;
 
 /**
- * In-memory MetricCollector: counters, gauges and histograms per name and
- * label set, with descriptors for the exposition, label filtering views
- * and optional exemplars.
+ * Keeps the counters, gauges and histograms of one process in memory until
+ * a scrape or an export reads them: one series for each name and label set,
+ * with descriptors for the exposition, views that drop labels and optional
+ * exemplars.
  *
  * Labels are sorted before a series is chosen, so the same labels in any
  * order are one series. summary() records into a histogram: there is no
