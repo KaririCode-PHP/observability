@@ -48,3 +48,15 @@ The ecosystem rule (contract ADR-001) is that logging is PSR-3, HTTP is PSR-7/15
 - RFC 5424 §6.2.1.
 - W3C Trace Context §3.2.2.3 (all-zero IDs are invalid).
 - Spec V4.3.3 §19.2.
+
+## Amendment — 7.1.0 (2026-12-28)
+
+`MetricsMiddleware` counts a method that is not one of RFC 9110, PATCH or QUERY
+under the label `_OTHER`. 7.0.0 used the name in the request, whatever it was.
+
+This narrows which labels the metrics can have. KaririCode Specification 4.11.0
+§32.3 does not allow that within a major version, and makes no exception for
+security. It is therefore an exception of this package, and the README names it
+under *Compatibility*. It does not wait for 8.0, because until then the number
+of series had no limit. An application that needs other methods apart, such as
+those of WebDAV, counts them in a middleware of its own.

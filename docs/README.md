@@ -29,6 +29,7 @@
 | [ADR-023](adr/ADR-023-bridges-to-the-logging-and-transport-of-the-application.md) | Bridges to the logging and the transport of the application: PSR-3, W3C traceparent, gauge callbacks, PSR-18 | Accepted |
 | [ADR-024](adr/ADR-024-names-of-the-domain-and-one-class-per-failure.md) | Names of the domain (no Psr prefix, no Impl suffix), one class per failure, what 5.1.0 deprecated goes | Accepted |
 | [ADR-025](adr/ADR-025-one-redaction-for-logs-and-spans.md) | One redaction for logs and spans, by name and by shape | Accepted |
+| [ADR-026](adr/ADR-026-a-name-made-of-parts-stands-for-one-thing.md) | A name made of parts stands for one thing | Accepted |
 
 ## Specification
 

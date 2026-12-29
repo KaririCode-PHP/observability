@@ -905,6 +905,17 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 The 143 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). The 8 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
+7.1.0 makes six exceptions. The first four are for security, and the others correct wrong results:
+
+- An identifier that ends in a line break is refused, like one with any other character that is not allowed: a trace id (`InvalidTraceIdException`, 8200), a span id (`InvalidSpanIdException`, 8201), a metric name (`InvalidMetricNameException`, 8220) and the type of a `SecurityEvent` (`InvalidSecurityEventException`, 8216). `RequestId::fromHeader()` returns null for one. A `tracestate` with anything but printable ASCII and tabs, and a B3 parent id that is not 16 lowercase hexadecimal digits, are left out of the context. 7.0.0 took all of them. Trim an identifier that you read from a file ([ADR-002](docs/adr/ADR-002-w3c-trace-context.md)).
+- `MetricsMiddleware` counts every method that is not one of HTTP as `_OTHER`; 7.0.0 gave each its own label. If you need them apart, such as those of WebDAV, count them in a middleware of your own ([ADR-014](docs/adr/ADR-014-psr-interoperability.md)).
+- The redaction of log entries covers more. It masks the elements of an `ArrayObject`, an `ArrayIterator` or an `SplFixedArray`, and writes one with something to mask as an array. It replaces a text that one of your patterns cannot search by `[REDACTION_FAILED]`, and leaves out what a context holds beyond 10,000 items, counting every level. 7.0.0 wrote all of this. Write a pattern without the `u` modifier if your texts are not all UTF-8. The limit is fixed: log the part that you need of a larger array ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)).
+- `BufferedLogger` exports an entry as the wrapped logger wrote it, and none that a logger of this package drops or that is below its level. 7.0.0 exported every entry as you passed it. To export more than you log, lower the level of the wrapped logger and let its handler choose what to write ([ADR-025](docs/adr/ADR-025-one-redaction-for-logs-and-spans.md)).
+- In a `MetricSnapshot`, the key of a series with `,` or `=` in a label is escaped and in square brackets, as in `requests[a=b%2Cc]`. In 7.0.0 it was `requests{a=b,c}`, and two such series could have one key and be added up. Find a series by its `labels`, not by its key ([ADR-026](docs/adr/ADR-026-a-name-made-of-parts-stands-for-one-thing.md)).
+- `FileHandler::rotate()` deletes only the files that the handler names for that channel. In 7.0.0, `rotate('app')` also deleted the old files of a channel such as `app-http`. Call it once for each channel ([ADR-026](docs/adr/ADR-026-a-name-made-of-parts-stands-for-one-thing.md)).
+
+They did not wait for 8.0, because until then one log entry could take the memory of a process or hold what redaction should mask, the number of series had no limit, and two series or two channels could be taken for one.
+
 ## Development
 
 The tools come from

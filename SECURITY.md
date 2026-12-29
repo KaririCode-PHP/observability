@@ -87,3 +87,21 @@ with the application. Requirement texts:
 | V11.2.3 128-bit security | 2 | every accepted key, current or previous, must be at least 32 bytes (8208) | generate keys with a CSPRNG | `PayloadSigningTest::aShortKeyIsRejected`, `everyAcceptedKeyMustBeLongEnough` |
 | V13.3.1 secrets management | 2 | keys are constructor arguments; nothing reads them from code or files | read them from the environment or a secret store | `PayloadSigner` (see its docblock) |
 | V15.1.2 SBOM | 2 | `composer.lock` committed; `composer sbom` writes CycloneDX 1.5 | keep the application's own inventory | CI, `composer sbom` |
+
+## Supply chain
+
+- Runtime dependencies: `kariricode/contract` (the interfaces of the context
+  storage, the retry policy, the circuit breaker, the rate limiter, the
+  container and the pipeline processors), `kariricode/exception` (the bases of
+  the exceptions), `psr/clock`, `psr/http-message`, `psr/http-server-middleware`
+  and `psr/log` (the interfaces of the clock, the middleware and the loggers),
+  and the PHP extension mbstring (cutting text at its limit).
+  `psr/http-server-middleware` brings `psr/http-server-handler`.
+- `composer.lock` and `devkit.lock` are committed. `composer security` audits
+  the runtime and the toolchain, scans the tree for secrets and runs the
+  fail-closed tests. CI runs it on `main` and on every pull request.
+- `composer sbom` writes a CycloneDX 1.5 document from both locks; CI keeps it
+  as a build artifact, and since 7.1.0 the GitHub release has it as an asset.
+- CI checks the SHA-256 of KaririCode DevKit before it runs, pins every action
+  by its full commit SHA and runs the dependency review on pull requests.
+- Each release is a signed tag (Specification 4.11.0 §32.2).
