@@ -64,3 +64,29 @@ and §23.7 ask for redaction in telemetry, not only in logs.
 
 - KaririCode Specification 4.9 §20.3, §23.7, §31; ADR-017, ADR-022, ADR-023.
 - OWASP Logging Cheat Sheet; CWE-532; ASVS 5.0 V16.2.5.
+
+## Amendment — 7.1.0 (2026-12-28)
+
+The redaction of log entries covers what 7.0.0 left open:
+
+- It masks the elements of an `ArrayObject`, an `ArrayIterator` or an
+  `SplFixedArray`. A collection with something to mask is written as an array of
+  its elements.
+- It replaces a text that a pattern cannot search by `[REDACTION_FAILED]`. For a
+  pattern with the `u` modifier, that is any text that is not UTF-8.
+- It reads each object once and writes at most 10,000 items of a context,
+  counting every level. `[ITEM_LIMIT]` marks the cut.
+- `BufferedLogger` exports an entry as the wrapped logger wrote it, after its
+  processors, and no longer one that this logger drops or that is below its
+  level. A `Logger` of the application does not say what it wrote: its entries
+  are all exported, after the built-in rule.
+
+An entry can therefore hold less than in 7.0.0, and an exporter can receive
+fewer entries. KaririCode Specification 4.11.0 §32.3 does not allow a minor
+version to narrow what it accepts, and makes no exception for security. These
+are therefore exceptions of this package, and the README names them under
+*Compatibility*. They do not wait for 8.0, because until then one log entry
+could take the memory of a process, and an entry could hold what this rule
+should mask. The limit of items is fixed. An application that exports more than
+it logs lowers the level of the wrapped logger and lets its handler choose what
+to write.

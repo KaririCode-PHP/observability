@@ -4,6 +4,15 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Documentation
+
+- The README, under *Compatibility*, ADR-002, ADR-014, ADR-025 and the new ADR-026 name what 7.1.0
+  refuses, leaves out or names in another way than 7.0.0, as exceptions to the compatibility
+  promise: in identifiers, in the labels and keys of metrics, in the redaction and the buffered
+  export of log entries, and in `FileHandler::rotate()`.
+- SECURITY.md describes the supply chain: why each runtime dependency is needed, how the locks are
+  audited, how the SBOM is written and how releases are signed.
+
 ## [7.1.0] - 2026-12-28
 
 ### Security

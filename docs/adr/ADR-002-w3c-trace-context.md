@@ -46,3 +46,20 @@ tracestate: vendor1=value1,vendor2=value2
 
 - **P4 (Protocol Agnostic)**: Propagators are transport-independent. The same `Propagator` contract serves HTTP headers, gRPC metadata, and AMQP properties.
 - **P5 (Continuous Observability)**: Context propagation enables cross-service trace correlation — every operation is traceable across process boundaries.
+
+## Amendment — 7.1.0 (2026-12-28)
+
+The patterns of this package let a line break pass at the end of an identifier.
+Since 7.1.0 a trace id (8200) or a span id (8201) that ends in one is refused.
+The same holds for a request id (ADR-014), for which `RequestId::fromHeader()`
+returns null, for a metric name (8220) and for the type of a security event
+(8216, ADR-018). `W3CTraceContext` leaves out a `tracestate` with anything but
+printable ASCII and tabs, and `B3Propagator` a parent id that is not 16
+lowercase hexadecimal digits; the rest of the context stays.
+
+7.0.0 took all of these. KaririCode Specification 4.11.0 §32.3 does not allow a
+minor version to narrow what it accepts, and makes no exception for security. It
+is therefore an exception of this package, and the README names it under
+*Compatibility*. It does not wait for 8.0, because until then a text that is not
+an identifier could reach a log or an outgoing call. An application trims an
+identifier that it reads from a file.
