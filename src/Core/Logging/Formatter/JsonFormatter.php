@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Observability\Core\Logging\Formatter;
 
+use KaririCode\Observability\Core\Redaction\RedactionPass;
+use KaririCode\Observability\Core\Redaction\Redactor;
 use KaririCode\Observability\ValueObject\LogEntry;
 
 /**
@@ -12,15 +14,18 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * and Kibana ingest it without mapping work.
  *
  * The timestamp is UTC with microseconds; the context is encoded as given,
- * with U+FFFD for each invalid UTF-8 sequence.
+ * with U+FFFD for each invalid UTF-8 sequence. An exception, which has no
+ * JSON form of its own, is written with its class, message, code, file,
+ * line, calls and previous exception, and masked as RedactionProcessor
+ * masks: that processor leaves it as it is, so that a handler can use it.
+ * What JSON cannot hold is named (`[resource (stream)]`, `INF`), and so is
+ * an object that refers back to itself or cannot be read.
  *
- * Preconditions: the context is JSON-encodable, otherwise format() throws
- * JsonException (StructuredLogger swallows it with the handler's other
- * failures). Text that is not UTF-8 is no such case.
+ * Preconditions: none.
  *
  * Thread-safety: stateless.
  *
- * Side effects: none.
+ * Side effects: none of its own; jsonSerialize() and property hooks run.
  *
  * Example:
  *
@@ -43,6 +48,14 @@ use KaririCode\Observability\ValueObject\LogEntry;
  */
 final class JsonFormatter
 {
+    private readonly Redactor $redactor;
+
+    /** @param array<non-empty-string, string> $extraPatterns regex → replacement pairs for the text of exceptions, those of your RedactionProcessor */
+    public function __construct(array $extraPatterns = [])
+    {
+        $this->redactor = new Redactor($extraPatterns);
+    }
+
     public function format(LogEntry $entry): string
     {
         $data = [
@@ -61,7 +74,7 @@ final class JsonFormatter
         }
 
         if ($entry->context !== []) {
-            $data['context'] = $entry->context;
+            $data['context'] = new RedactionPass($this->redactor, asData: true)->fields($entry->context);
         }
 
         return json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);

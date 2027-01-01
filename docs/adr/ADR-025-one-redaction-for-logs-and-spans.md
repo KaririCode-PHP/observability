@@ -90,3 +90,29 @@ could take the memory of a process, and an entry could hold what this rule
 should mask. The limit of items is fixed. An application that exports more than
 it logs lowers the level of the wrapped logger and lets its handler choose what
 to write.
+
+## Amendment — 7.2.0 (2027-01-01): data in the buffer, one shape, and exceptions
+
+- The buffer of `BufferedLogger` holds data. `RedactionPass` has a second end for it:
+  what JSON writes for a context, with no object of the caller in it. An object that
+  had nothing to mask used to stay in the buffer as the object itself, so what the
+  application changed in it before the export was exported, and not redacted.
+- An object is a JSON object whatever its keys are, as `json_encode()` writes it, also
+  when something was masked in it: a masked collection with list keys is an
+  `ArrayObject` of its masked elements. 7.1.0 made it an array, so one field was an
+  object in one line and a list in another, which a log store that fixes the type of a
+  field refuses. `SplFixedArray` is a list in both cases, because PHP writes it so.
+- "Exceptions … define their own form" was wrong for exceptions: `json_encode()` writes
+  `{}`, and the log lost the message and the place. `JsonFormatter` writes the class,
+  the message, the code, the file, the line, at most 50 calls without their arguments,
+  the public properties and the previous exception. It masks the text and the
+  properties with the built-in rule, and with the patterns it is given. The masking is
+  there and not in `RedactionProcessor`, which would have to replace the exception: a
+  handler that reports it somewhere needs the exception itself.
+- Nothing in a context keeps an entry out of the log any more. What JSON cannot hold is
+  named: a resource, `INF`, `NAN`, an enum without a value, an object that refers back
+  to itself, and one whose `jsonSerialize()` throws.
+
+The first two change what an exporter or a handler of an application receives. They are
+exceptions to KaririCode Specification 4.11.0 §32.3, made to correct wrong results, and
+the README names them.

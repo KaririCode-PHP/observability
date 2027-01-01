@@ -4,6 +4,33 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- `JsonFormatter` takes the patterns of your `RedactionProcessor`, for the text of
+  exceptions.
+
+### Changed
+
+- The exporter of a `BufferedLogger` receives the data of the objects in a context and not
+  the objects, and what an exception says in place of the exception. This is an exception
+  to the compatibility promise, named in the README (ADR-025).
+- An `ArrayObject` or `ArrayIterator` with list keys is a JSON object also when something
+  in it was masked, as it is when nothing was. 7.1.0 wrote a JSON list then (ADR-025).
+
+### Fixed
+
+- An object that the application changed after the log call and before the export of a
+  `BufferedLogger` was exported as changed, without a second redaction.
+- An exception in the context of an entry was written as `{}`. `JsonFormatter`, and with it
+  `StreamHandler`, `FileHandler` and `JsonExporter`, writes its class, message, code, file,
+  line, calls without their arguments, public properties and previous exception, masked.
+- A label value that is not a string, against the documented type, made
+  `PrometheusExporter::render()` fail with a `TypeError`, and the scrape had no metrics.
+  The series keeps it as the text that its key has: `200`, or `1` for true.
+- A resource, `INF`, `NAN`, an enum without a value, an object that refers back to itself
+  or a `JsonSerializable` that throws kept the whole entry out of a JSON log. Each is
+  named in the entry now.
+
 ### Documentation
 
 - The README, under *Compatibility*, ADR-002, ADR-014, ADR-025 and the new ADR-026 name what 7.1.0

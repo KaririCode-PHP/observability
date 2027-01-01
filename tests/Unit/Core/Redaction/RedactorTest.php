@@ -192,11 +192,29 @@ final class RedactorTest extends TestCase
         $order = (object) ['id' => 7, 'token' => 'hunter2'];
         $order->items = new \ArrayObject([['order' => $order]]);
 
-        self::assertSame(
-            ['order' => ['id' => 7, 'token' => '[SECRET_REDACTED]', 'items' => [['order' => '[CIRCULAR stdClass]']]]],
+        self::assertEquals(
+            ['order' => ['id' => 7, 'token' => '[SECRET_REDACTED]', 'items' => new \ArrayObject([['order' => '[CIRCULAR stdClass]']])]],
             new Redactor()->fields(['order' => $order]),
         );
         self::assertCount(1, $order->items, 'the collection of the caller is not changed');
+    }
+
+    /** @return iterable<string, array{object, object}> the same object with nothing to mask and with something */
+    public static function objectsWithListKeys(): iterable
+    {
+        yield 'ArrayObject' => [new \ArrayObject(['a', 'b']), new \ArrayObject(['a', 'ana@example.com'])];
+        yield 'ArrayIterator' => [new \ArrayIterator(['a', 'b']), new \ArrayIterator(['a', 'ana@example.com'])];
+        yield 'stdClass' => [(object) ['a', 'b'], (object) ['a', 'ana@example.com']];
+    }
+
+    /** It was a JSON object, and a list once something was masked: a log store that fixes the type of a field refuses one of the two. */
+    #[DataProvider('objectsWithListKeys')]
+    #[Test]
+    public function anObjectHasOneJsonShapeWhetherSomethingIsMaskedOrNot(object $harmless, object $personal): void
+    {
+        $fields = new Redactor()->fields(['harmless' => $harmless, 'personal' => $personal]);
+
+        self::assertSame('{"harmless":{"0":"a","1":"b"},"personal":{"0":"a","1":"[EMAIL_REDACTED]"}}', json_encode($fields, JSON_THROW_ON_ERROR));
     }
 
     #[Test]

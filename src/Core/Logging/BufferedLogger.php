@@ -6,6 +6,8 @@ namespace KaririCode\Observability\Core\Logging;
 
 use KaririCode\Observability\Contract\Exporter;
 use KaririCode\Observability\Contract\Logger;
+use KaririCode\Observability\Core\Redaction\RedactionPass;
+use KaririCode\Observability\Core\Redaction\Redactor;
 use KaririCode\Observability\Enum\LogLevel;
 use KaririCode\Observability\ValueObject\LogEntry;
 
@@ -18,7 +20,9 @@ use KaririCode\Observability\ValueObject\LogEntry;
  * logger, redaction included; an entry below its minimum level, dropped by
  * a processor or over the rate limit is not exported. A Logger of the
  * application does not tell what it wrote: its copy is redacted here with
- * the built-in rule of RedactionProcessor.
+ * the built-in rule of RedactionProcessor. The buffer holds the data of the
+ * objects in a context and not the objects, so what the application changes
+ * in them before the export changes nothing in the entry.
  *
  * The batch goes to the exporter when it reaches batchSize, as soon as an
  * entry at or above immediateFlushLevel arrives (Critical by default, so a
@@ -87,7 +91,7 @@ final class BufferedLogger implements EntryRecorder
     {
         $entry = WrittenEntry::by(logger: $this->delegate, level: $level, message: $message, context: $context);
         if ($entry !== null) {
-            $this->buffer[] = $entry;
+            $this->buffer[] = self::withoutObjects($entry);
         }
 
         // Flush on critical+ or batch threshold
@@ -96,6 +100,21 @@ final class BufferedLogger implements EntryRecorder
         }
 
         return $entry;
+    }
+
+    private static function withoutObjects(LogEntry $entry): LogEntry
+    {
+        $data = new RedactionPass(new Redactor(), asData: true)->fields($entry->context);
+
+        return $data === $entry->context ? $entry : new LogEntry(
+            level: $entry->level,
+            message: $entry->message,
+            context: $data,
+            timestamp: $entry->timestamp,
+            traceId: $entry->traceId,
+            spanId: $entry->spanId,
+            channel: $entry->channel,
+        );
     }
 
     #[\Override]

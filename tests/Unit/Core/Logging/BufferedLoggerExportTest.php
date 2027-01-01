@@ -220,11 +220,11 @@ final class BufferedLoggerExportTest extends TestCase
             }
         };
 
-        $lines = $this->exported([['n' => 1], new LogEntry(level: LogLevel::Info, message: 'broken', context: ['own' => $broken]), INF, ['n' => 2]]);
+        $lines = $this->exported([['n' => 1], new LogEntry(level: LogLevel::Info, message: 'broken', context: ['own' => $broken], timestamp: 0.0), INF, ['n' => 2]]);
 
         self::assertSame([
             '{"n":1}',
-            '{"export_error":"LogicException","item":"KaririCode\\\\Observability\\\\ValueObject\\\\LogEntry"}',
+            '{"@timestamp":"1970-01-01T00:00:00.000000Z","level":"Info","message":"broken","channel":"app","context":{"own":"[UNREADABLE JsonSerializable@anonymous]"}}',
             '{"export_error":"JsonException","item":"float"}',
             '{"n":2}',
         ], $lines);
@@ -322,5 +322,50 @@ final class BufferedLoggerExportTest extends TestCase
         }
 
         return $entries;
+    }
+
+    /** @return iterable<string, array{object, \Closure(): mixed, string}> an object, what the application does with it after the log call, and what it was */
+    public static function objectsThatChange(): iterable
+    {
+        $line = (object) ['n' => 1];
+        $order = (object) ['status' => 'paid'];
+        yield 'a plain object' => [$order, static fn(): string => $order->status = 'password=hunter2', '{"status":"paid"}'];
+        yield 'an object inside an array inside an object' => [(object) ['lines' => [$line]], static fn(): int => $line->n = 2, '{"lines":[{"n":1}]}'];
+
+        $list = new \ArrayObject(['a']);
+        $empty = new \ArrayObject();
+        $date = new \DateTime('2026-12-28 12:00:00 UTC');
+        $own = new class implements \JsonSerializable {
+            public int $n = 1;
+
+            #[\Override]
+            public function jsonSerialize(): object
+            {
+                return (object) ['own' => $this->n];
+            }
+        };
+        yield 'a collection' => [$list, static fn() => $list->append('b'), '{"0":"a"}'];
+        yield 'an empty collection' => [$empty, static fn() => $empty->append('b'), '{}'];
+        yield 'a date' => [$date, static fn(): \DateTime => $date->modify('+1 day'), '{"date":"2026-12-28 12:00:00.000000","timezone_type":3,"timezone":"UTC"}'];
+        yield 'an object with a form of its own' => [$own, static fn(): int => $own->n = 2, '{"own":1}'];
+    }
+
+    #[DataProvider('objectsThatChange')]
+    #[Test]
+    #[Group('fail-closed')]
+    public function anObjectThatChangesBeforeTheExportChangesNothingInTheEntry(object $object, \Closure $change, string $was): void
+    {
+        $exporter = new SpyExporter();
+        $logger = new StructuredLogger();
+        $logger->addProcessor(new RedactionProcessor());
+        $buffered = new BufferedLogger($logger, $exporter);
+
+        $buffered->info('Order placed', ['object' => $object]);
+        $change();
+        $buffered->flush();
+
+        $entry = $exporter->batches[0][0];
+        self::assertInstanceOf(LogEntry::class, $entry);
+        self::assertSame('{"object":' . $was . '}', json_encode($entry->context, JSON_THROW_ON_ERROR));
     }
 }
