@@ -104,7 +104,7 @@ final class MetricRegistry implements MetricCollector
         $key = $this->labelKey($name, $labels);
 
         if (!isset($this->counters[$key])) {
-            $this->counters[$key] = new Counter($name, $labels);
+            $this->counters[$key] = new Counter($name, self::asText($labels));
         }
 
         $this->counters[$key]->add($value);
@@ -126,7 +126,7 @@ final class MetricRegistry implements MetricCollector
         $key = $this->labelKey($name, $labels);
 
         if (!isset($this->counters[$key])) {
-            $this->counters[$key] = new Counter($name, $labels);
+            $this->counters[$key] = new Counter($name, self::asText($labels));
         }
 
         $this->counters[$key]->add($value, $exemplar);
@@ -138,7 +138,7 @@ final class MetricRegistry implements MetricCollector
         $this->validateName($name);
         $labels = $this->applyViews($name, $labels);
         $key = $this->labelKey($name, $labels);
-        $this->gauges[$key] = new Gauge(name: $name, value: $value, labels: $labels);
+        $this->gauges[$key] = new Gauge(name: $name, value: $value, labels: self::asText($labels));
     }
 
     #[\Override]
@@ -149,7 +149,7 @@ final class MetricRegistry implements MetricCollector
         $key = $this->labelKey($name, $labels);
 
         if (!isset($this->histograms[$key])) {
-            $this->histograms[$key] = new Histogram(name: $name, labels: $labels, boundaries: $this->defaultBuckets);
+            $this->histograms[$key] = new Histogram(name: $name, labels: self::asText($labels), boundaries: $this->defaultBuckets);
         }
 
         $this->histograms[$key]->observe($value);
@@ -169,7 +169,7 @@ final class MetricRegistry implements MetricCollector
         $key = $this->labelKey($name, $labels);
 
         if (!isset($this->histograms[$key])) {
-            $this->histograms[$key] = new Histogram(name: $name, labels: $labels, boundaries: $this->defaultBuckets);
+            $this->histograms[$key] = new Histogram(name: $name, labels: self::asText($labels), boundaries: $this->defaultBuckets);
         }
 
         $this->histograms[$key]->observe($value, $exemplar);
@@ -232,6 +232,24 @@ final class MetricRegistry implements MetricCollector
         ksort($labels);
 
         return $labels;
+    }
+
+    /**
+     * The labels a series keeps. A value that is not a string, against the documented type, would fail only when the
+     * metrics are rendered, and the scrape would lose all of them: it is kept as the text its key has.
+     *
+     * @param array<string, scalar|\Stringable|null> $labels
+     * @return array<string, string>
+     */
+    private static function asText(array $labels): array
+    {
+        $texts = [];
+
+        foreach ($labels as $name => $value) {
+            $texts[$name] = (string) $value;
+        }
+
+        return $texts;
     }
 
     /** @param array<string, string> $labels */

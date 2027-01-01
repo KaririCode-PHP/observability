@@ -134,7 +134,7 @@ No readonly class declares hooks.
 
 - **Instruments:** Counter (monotonic; a negative increment → 8221), Gauge, and Histogram (explicit buckets, per-bucket exemplars).
 - **Names:** must match `[a-zA-Z_:][a-zA-Z0-9_:.]*` (8220); dots are allowed internally and sanitized at exposition.
-- **Labels:** sorted before storage. Cardinality has no hard per-metric limit: `MetricView` allow-lists label keys; its other fields have no effect (§14).
+- **Labels:** sorted before storage. The documented type of a value is text; a number, a boolean, null or a `Stringable` is kept as the text PHP gives it, so that one value cannot empty a scrape. Cardinality has no hard per-metric limit: `MetricView` allow-lists label keys; its other fields have no effect (§14).
 - **Collection:** `collect()` returns a `MetricSnapshot` of clones, so a scrape renders consistent values while requests keep recording.
 - **HTTP labels:** method plus the matched route from the request attribute, never the raw path; unmatched requests are labelled `unmatched`, and a method outside RFC 9110, PATCH and QUERY is labelled `_OTHER`.
 
@@ -163,7 +163,9 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 
 **Rate limiting.** `RateLimitedLogger` asks a contract `RateLimiter` (key `observability.log`) or applies a token bucket (`LogRate`). Error and above always pass, and a failing limiter lets lines through.
 
-**Buffered export.** `BufferedLogger` logs at once and exports in batches the entry that the wrapped logger wrote, after its processors; a dropped entry is not exported. A batch whose export fails is dropped without an exception (ADR-003). The copy for a `Logger` of the application is redacted with the rule of `RedactionProcessor`.
+**JSON form of a context.** `JsonFormatter` writes every context. An exception is an object with its public properties, `class`, `message`, `code`, `file`, `line`, `trace` (at most 50 calls, without arguments) and `previous`; its text and properties are masked with the built-in rule and the patterns given to the formatter. An object is a JSON object whatever its keys are; `SplFixedArray` is a list. A resource, a number that is not finite, an enum without a value, an object that refers back to itself and one that cannot be read are named (ADR-025).
+
+**Buffered export.** `BufferedLogger` logs at once and exports in batches the entry that the wrapped logger wrote, after its processors; a dropped entry is not exported. A batch whose export fails is dropped without an exception (ADR-003). The copy for a `Logger` of the application is redacted with the rule of `RedactionProcessor`. The buffer holds data and no object of the caller (ADR-025).
 
 **Security events** (ADR-018). `SecurityEventRecorder` writes OWASP Logging Vocabulary events (`authn_login_fail:joebob1`) to a `security` channel that accepts Info and above and is never rate limited, and counts them in `security_events_total{event}`. With a recorder configured, `RequestIdMiddleware` reports a replaced header and `QueueWorker` a failed signature check.
 
@@ -176,7 +178,7 @@ Entries are stamped by the injected `Clock`. Redaction is on by default, and the
 | Exporter | Transport | Notes |
 |---|---|---|
 | `OtlpJsonExporter` | OTLP/HTTP JSON | success = final status line 2xx, redirects included; epoch timestamps; `withTransport()` takes a closure, such as `HttpClientTransport`, in place of the PHP-stream request (ADR-023) |
-| `JsonExporter` | NDJSON stream | spans, and log entries as `JsonFormatter` writes them; stdout, file or any stream URI; an item without a JSON form leaves a line with `export_error` |
+| `JsonExporter` | NDJSON stream | spans, and log entries as `JsonFormatter` writes them; stdout, file or any stream URI; any other item without a JSON form leaves a line with `export_error` |
 | `PrometheusExporter` | pull | text 0.0.4 by default; `openMetrics: true` for exemplars, `# UNIT`, `# EOF` |
 | `BatchExporter` | decorator | batching; `RetryPolicy`, default `ExponentialBackoffPolicy` (2 retries, 10 ms base, ±25 %) |
 | `AsyncBatchExporter` | decorator | as above with 3 retries, 100 ms base; counts dropped batches; blocking despite its name |
