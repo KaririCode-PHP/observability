@@ -66,7 +66,7 @@ closure, never against another component (§31):
    failed delivery. Without the closure, the PHP-stream transport stays.
 
 `composer.json` suggests `kariricode/logging` and `psr/http-client`;
-The tests take the PSR-18 interfaces from `kariricode/http` 6.2, whose `HttpClient` implements them.
+The tests take the PSR-18 interfaces from `kariricode/http` 6.2 or later, 7.0 included, whose `HttpClient` implements them.
 
 ## Consequences
 

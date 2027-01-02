@@ -36,7 +36,7 @@
         "psr/log": "^3.0"
     },
     "require-dev": {
-        "kariricode/http": "^6.2"
+        "kariricode/http": "^6.2 || ^7.0"
     },
     "suggest": {
         "kariricode/processor-pipeline": "Pipeline-level tracing/metrics via TracingProcessor and MetricsProcessor",
