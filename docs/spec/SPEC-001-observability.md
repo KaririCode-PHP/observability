@@ -8,7 +8,7 @@
 
 Three-pillar observability — traces, metrics, structured logs — for KaririCode applications.
 
-**Runtime dependencies:** ext-mbstring, `kariricode/contract ^2.11`, `kariricode/exception ^3.0` and the PSR-3, PSR-7, PSR-15 and PSR-20 interfaces.
+**Runtime dependencies:** ext-mbstring, `kariricode/contract ^3.0`, `kariricode/exception ^3.0` and the PSR-3, PSR-7, PSR-15 and PSR-20 interfaces.
 
 **Integration:** ecosystem packages plug in through contract ports, a local port or typed closures. All are optional, and each has a built-in fallback (ADR-012, ADR-013).
 
@@ -331,7 +331,7 @@ Every exception extends the kariricode/exception base of its family and keeps a 
 | Complexity gate | 553 methods, 0 breaches, empty baseline |
 | Core\Security | no advisories in the runtime or toolchain lock; secret scan clean; `fail-closed` group green |
 | Infection 0.35.5 | MSI 83.11 % (2,149 mutants: 1,772 killed, 5 timed out, 9 errors, 363 escaped, 0 not covered), one run over all of `src` |
-| Lowest dependencies | the suites pass with kariricode/contract 2.11.0, psr/log 3.0.0 and psr/http-factory 1.1.0 |
+| Lowest dependencies | the suites pass with kariricode/contract 3.0.0, psr/log 3.0.0 and psr/http-factory 1.1.0 |
 | Size | src 131 files / 8,921 lines · tests 79 files / 7,696 lines |
 
 Performance (`benchmarks/run.php`, measured 2026-10-01 on PHP 8.4.23, static CLI build without opcache/JIT, median of five runs):
