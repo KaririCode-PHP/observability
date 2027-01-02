@@ -40,6 +40,12 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
 - SECURITY.md describes the supply chain: why each runtime dependency is needed, how the locks are
   audited, how the SBOM is written and how releases are signed.
 
+### Tests
+
+- The development requirement on `kariricode/http` accepts 7.0 beside 6.x. `HttpClientTransport`
+  counts any exception of a PSR-18 client as a failed delivery, so the new family of
+  `UnparsableResponseException` (1782) changes nothing for it.
+
 ## [7.1.0] - 2026-12-28
 
 ### Security
