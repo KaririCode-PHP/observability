@@ -16,6 +16,9 @@ All notable changes to `kariricode/observability`. Format: [Keep a Changelog](ht
   to the compatibility promise, named in the README (ADR-025).
 - An `ArrayObject` or `ArrayIterator` with list keys is a JSON object also when something
   in it was masked, as it is when nothing was. 7.1.0 wrote a JSON list then (ADR-025).
+- `kariricode/contract` ^3.0 is required, and 2.x is no longer accepted. This package used none of the types that 3.0
+  removes, so nothing else changes with it. While another package of a project asks for 2.x, Composer keeps the release
+  before this one.
 
 ### Fixed
 
